@@ -11,17 +11,16 @@
   let { size = 24 }: { size?: number } = $props();
   const uid = `kq-logo-${next++}`;
 
-  // Each face is drawn smaller around its own middle (S) and then "inflated" by a thick round
+  // Each face is drawn smaller around its own middle (s) and then "inflated" by a thick round
   // stroke (R): that gives the soft round corners and leaves the gaps between the faces.
   const FACES = [
-    { d: "M256 80 L408 168 L256 256 L104 168 Z", c: [256, 168], fill: 0.42 }, // top
-    { d: "M104 168 L256 256 L256 432 L104 344 Z", c: [180, 300], fill: 0.24 }, // left
-    { d: "M408 168 L408 344 L256 432 L256 256 Z", c: [332, 300], fill: 0.12 }, // right
+    { d: "M256 80 L408 168 L256 256 L104 168 Z", c: [256, 168], fill: 0.42, s: 0.74 }, // top: bigger, it is the face you look at
+    { d: "M104 168 L256 256 L256 432 L104 344 Z", c: [180, 300], fill: 0.24, s: 0.6 }, // left
+    { d: "M408 168 L408 344 L256 432 L256 256 Z", c: [332, 300], fill: 0.12, s: 0.6 }, // right
   ];
-  const S = 0.6;
   const R = 74; // stroke width = corner roundness
   const RIM = 9;
-  const tf = (c: number[]) => `translate(${c[0]} ${c[1]}) scale(${S}) translate(${-c[0]} ${-c[1]})`;
+  const tf = (c: number[], s: number) => `translate(${c[0]} ${c[1]}) scale(${s}) translate(${-c[0]} ${-c[1]})`;
 </script>
 
 <span class="logo" style="width:{size}px;height:{size}px;border-radius:{(size * 116) / 512}px">
@@ -30,14 +29,14 @@
       {#each FACES as f, i (f.d)}
         <!-- rim = the rounded face a little bigger, minus the face itself -->
         <mask id="{uid}-{i}" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
-          <path d={f.d} transform={tf(f.c)} fill="#fff" stroke="#fff" stroke-width={R + RIM} stroke-linejoin="round" />
-          <path d={f.d} transform={tf(f.c)} fill="#000" stroke="#000" stroke-width={R - RIM} stroke-linejoin="round" />
+          <path d={f.d} transform={tf(f.c, f.s)} fill="#fff" stroke="#fff" stroke-width={R + RIM} stroke-linejoin="round" />
+          <path d={f.d} transform={tf(f.c, f.s)} fill="#000" stroke="#000" stroke-width={R - RIM} stroke-linejoin="round" />
         </mask>
       {/each}
     </defs>
     <g transform="translate(256 262) scale(0.92) translate(-256 -256)">
       {#each FACES as f, i (f.d)}
-        <path d={f.d} transform={tf(f.c)} fill="#fff" stroke="#fff" stroke-width={R} stroke-linejoin="round" opacity={f.fill} />
+        <path d={f.d} transform={tf(f.c, f.s)} fill="#fff" stroke="#fff" stroke-width={R} stroke-linejoin="round" opacity={f.fill} />
         <rect width="512" height="512" fill="#fff" opacity="0.85" mask="url(#{uid}-{i})" />
       {/each}
     </g>

@@ -1,11 +1,11 @@
 {
-    "version":  "0.8.2",
-    "notes":  "Check for updates in the settings now installs a found update right away. Sharp pixel icons like Fabric API, and the banner no longer shines through mod icons.",
-    "pub_date":  "2026-12-12T12:39:38Z",
+    "version":  "0.8.3",
+    "notes":  "No more false red for Create and other mods with bundled libraries, one-click update for too-old dependencies, smooth Install all in FPS tips, glass logo.",
+    "pub_date":  "2026-12-12T15:20:13Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCtYUFJCK1haVmxPWFJoaEc2WnRKbTBaV2QwMVM5cnVqUThaS1FoS09tVG5xNVUxSHNESzhXN0FZYWVhVmg4V2ZhKzNxL2xaamdzTGJFdCtpbGJ6T0FRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc5MTc4CWZpbGU6S3ViaXFfMC44LjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4yClRWVStxUmp1Z2hON3lNNnhERDNQNHltSi9Gb0dFUkpDNk8zdjlNMzZyMW9ZeHUyYkJ6S2pSSU54WXpJZGp4YnY3R3l6SUZzN0RFZ0tGdGMzSEdINERBPT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.2_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHcrY0RjdFhuczBadllYam5GWGVJZ05kYklreTg5UE9DM3I0Q3BrQWlqczdoNW1IUkJBajBPWFMvaDI1QjdTMGVRR2pDWWJocEpZQU5VUkh4dkMxY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDg4ODEzCWZpbGU6S3ViaXFfMC44LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4zCkxYb2JML0RBbjk2TitPRVY2U3haSlp3K2VKTk1abXc4RHRjUElzdlJ4cERsV3dsVFFkS2JXTVp5UWhRS3kxczRvdDNCMEZUejJHZVFnb1c2Q0kxZEN3PT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.3_x64-setup.exe"
                                          }
                   }
 }
