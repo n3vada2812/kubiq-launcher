@@ -14,6 +14,8 @@
     listInstalledMods,
     loaderLabel,
     searchProjects,
+    curseforgeAvailable,
+    curseforgeSearch,
     projectCategories,
     type Category,
     type Instance,
@@ -30,6 +32,8 @@
   import EmptyState from "./EmptyState.svelte";
   import ProjectView from "./ProjectView.svelte";
   import AddModDialog from "./AddModDialog.svelte";
+  import PickInstanceDialog from "./PickInstanceDialog.svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import FavStar from "./FavStar.svelte";
   import FavoriteList from "./FavoriteList.svelte";
   import { canTake, installOne, KIND_TEXT } from "$lib/content";
@@ -57,6 +61,33 @@
 
   // Filter bar (like Prism): source, Minecraft version, loader, categories. With a target
   // instance, version (and for mods the loader) come from it and can't be changed here.
+  // Where the search goes. CurseForge only when this build has its key, and not for modpacks
+  // (they would need their own import).
+  let source = $state<"modrinth" | "curseforge">("modrinth");
+  let cfReady = $state(false);
+  curseforgeAvailable().then((v) => (cfReady = v)).catch(() => {});
+  const cf = $derived(source === "curseforge" && mode !== "modpack");
+  // CurseForge pages for a find (there is no detail view for them inside Kubiq yet).
+  const CF_PATH = { mod: "mc-mods", resourcepack: "texture-packs", shader: "shaders", modpack: "modpacks" } as const;
+  function openCurseForge(hit: SearchHit) {
+    openUrl(`https://www.curseforge.com/minecraft/${CF_PATH[mode]}/${encodeURIComponent(hit.slug)}`).catch((e) => toast(String(e), "bad"));
+  }
+  /** CurseForge find whose "Hinzufügen" asks for the instance. */
+  let cfAdding = $state<SearchHit | null>(null);
+  let cfBusy = $state<string | null>(null);
+  async function cfInstallInto(hit: SearchHit, i: Instance) {
+    if (mode === "modpack") return;
+    cfBusy = i.id;
+    try {
+      const deps = await installOne(i, mode, hit.project_id);
+      toast(t("{title} ist jetzt in „{name}“.", { title: hit.title, name: i.name }) + (deps.length ? t(" Automatisch dazu: {list}.", { list: deps.join(", ") }) : "") + (mode !== "mod" ? " " + t(KIND_TEXT[mode].enable) : ""));
+      cfAdding = null;
+    } catch (e) {
+      toast(String(e), "bad");
+    } finally {
+      cfBusy = null;
+    }
+  }
   let packGame = $state("");
   let packLoader = $state("");
   let picked = $state<string[]>([]);
@@ -159,7 +190,9 @@
     error = "";
     try {
       const offset = append ? hits.length : 0;
-      const result = await searchProjects(mode, query, { gameVersion: gameFilter || null, loader: loaderFilter || null, categories: picked }, sort, offset);
+      const result = cf && mode !== "modpack"
+        ? await curseforgeSearch(mode, query, gameFilter || null, loaderFilter || null, sort, offset)
+        : await searchProjects(mode, query, { gameVersion: gameFilter || null, loader: loaderFilter || null, categories: picked }, sort, offset);
       if (mine !== request) return; // a newer search was started meanwhile
       hits = append ? [...hits, ...result.hits] : result.hits;
       total = result.total_hits;
@@ -173,7 +206,7 @@
   // The values the search really uses: the instance's when one is chosen, else the bar's.
   const gameFilter = $derived(selected ? selected.gameVersion : packGame);
   const loaderFilter = $derived(mode === "mod" && selected ? selected.loader : mode === "mod" || mode === "modpack" ? packLoader : "");
-  const filterCount = $derived(picked.length + (packGame && !selected ? 1 : 0) + (packLoader && !(mode === "mod" && selected) && (mode === "mod" || mode === "modpack") ? 1 : 0));
+  const filterCount = $derived((cf ? 0 : picked.length) + (packGame && !selected ? 1 : 0) + (packLoader && !(mode === "mod" && selected) && (mode === "mod" || mode === "modpack") ? 1 : 0));
   function resetFilters() { picked = []; packGame = ""; packLoader = ""; }
 
   // Search again (with a short pause while typing) whenever tab, query, sort, filters or instance change.
@@ -185,6 +218,7 @@
     void packGame;
     void packLoader;
     void selected;
+    void cf;
     loading = true; // no "nothing found" flash during the pause
     const timer = setTimeout(() => load(false), 300);
     return () => clearTimeout(timer);
@@ -234,7 +268,7 @@
     </button>
   {:else}
     <!-- No target chosen: pick an instance (and version) in the dialog. -->
-    <button class="btn primary" class:small onclick={() => { if (mode !== "modpack") adding = { id, title, iconUrl, kind: mode }; }}>
+    <button class="btn primary" class:small onclick={() => { if (mode === "modpack") return; if (id.startsWith("cf:")) cfAdding = hits.find((h) => h.project_id === id) ?? null; else adding = { id, title, iconUrl, kind: mode }; }}>
       <Icon name="plus" size={16} /> {t("Hinzufügen")}
     </button>
   {/if}
@@ -283,7 +317,7 @@
   <div>
     <h1>{mine ? t("Meine {v}", { v: t(TAB_TITLE[mode]) }) : t("{v} entdecken", { v: t(TAB_TITLE[mode]) })}</h1>
     <p class="sub">
-      {mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Jedes wird mit einem Klick zu einer eigenen Instanz.")}
+      {cf && !mine ? t("Von CurseForge. Ein Klick auf eine Karte öffnet ihre CurseForge-Seite.") : mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Jedes wird mit einem Klick zu einer eigenen Instanz.")}
     </p>
   </div>
   {#if mode !== "modpack" && targets.length}
@@ -314,6 +348,18 @@
     </div>
   {/if}
 </header>
+
+{#if cfAdding}
+  {@const hit = cfAdding}
+  <PickInstanceDialog
+    title={hit.title}
+    iconUrl={hit.icon_url}
+    instances={mode === "modpack" ? [] : targets.filter((i) => canTake(i, mode as "mod"))}
+    busyId={cfBusy}
+    onPick={(i) => cfInstallInto(hit, i)}
+    onClose={() => (cfAdding = null)}
+  />
+{/if}
 
 {#if adding}
   <AddModDialog
@@ -352,8 +398,8 @@
         <div class="fgroup">
           <span class="flabel">{t("Quelle")}</span>
           <div class="seg">
-            <button class="on" aria-pressed="true">Modrinth</button>
-            <button disabled title={t("Kommt, sobald CurseForge Kubiq für die Suche freischaltet.")}>CurseForge <span class="soon">{t("bald")}</span></button>
+            <button class:on={!cf} aria-pressed={!cf} onclick={() => (source = "modrinth")}>Modrinth</button>
+            <button class:on={cf} aria-pressed={cf} disabled={!cfReady || mode === "modpack"} title={!cfReady ? t("In dieser Version nicht eingerichtet.") : mode === "modpack" ? t("Modpacks von CurseForge kommen später.") : ""} onclick={() => (source = "curseforge")}>CurseForge</button>
           </div>
         </div>
         <div class="fgroup">
@@ -380,7 +426,7 @@
         {/if}
         {#if filterCount}<button class="reset" onclick={resetFilters}>{t("Filter zurücksetzen")}</button>{/if}
       </div>
-      {#each categoryGroups as g (g.header)}
+      {#each cf ? [] : categoryGroups as g (g.header)}
         <div class="fgroup cats">
           <span class="flabel">{headerLabel(g.header)}</span>
           <div class="chips">
@@ -412,11 +458,11 @@
     {#each hits as hit (hit.project_id)}
       <!-- Click anywhere on the card (except its button) opens the detail page. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="card" onclick={(e) => { if (!(e.target as HTMLElement).closest("button")) openId = hit.project_id; }}>
+      <div class="card" onclick={(e) => { if ((e.target as HTMLElement).closest("button")) return; if (hit.project_id.startsWith("cf:")) openCurseForge(hit); else openId = hit.project_id; }}>
         <!-- Banner: the project's title picture, or a flat tint of its own color. -->
         <div class="banner" style="background-color: {bannerColor(hit)}">
           {#if hit.featured_gallery}<img src={hit.featured_gallery} alt="" loading="lazy" />{/if}
-          <span class="fav"><FavStar fav={{ kind: mode, id: hit.project_id, title: hit.title, iconUrl: hit.icon_url, author: hit.author }} size={16} /></span>
+          {#if !hit.project_id.startsWith("cf:")}<span class="fav"><FavStar fav={{ kind: mode, id: hit.project_id, title: hit.title, iconUrl: hit.icon_url, author: hit.author }} size={16} /></span>{/if}
         </div>
         <div class="head">
           <span class="ico"><ModIcon url={hit.icon_url} title={hit.title} size={64} /></span>
@@ -556,7 +602,6 @@
   .seg button:hover:not(:disabled):not(.on) { color: var(--text); }
   .seg button.on { background: var(--accent); color: #fff; }
   .seg button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .soon { font-size: 11px; font-weight: 500; margin-left: 4px; }
   .reset { margin-left: auto; color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
   .reset:hover { text-decoration: underline; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -31,6 +31,9 @@ pub struct ModEntry {
     /// Installed automatically because another mod needs it.
     #[serde(default)]
     pub dependency: bool,
+    /// CurseForge project id, for mods installed from CurseForge (curseforge.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cf_id: Option<u64>,
 }
 
 /// What the UI gets: the entry plus whether the file is currently enabled.
@@ -105,6 +108,7 @@ pub fn list(mods: &Path) -> Vec<InstalledMod> {
             icon_url: None,
             sha1: None,
             dependency: false,
+            cf_id: None,
         });
         out.push(InstalledMod { entry, enabled });
     }
@@ -354,6 +358,7 @@ pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String
             icon_url: project.and_then(|p| p.icon_url.clone()),
             sha1: Some(file.hashes.sha1.clone()),
             dependency: is_dep,
+            cf_id: None,
         };
         index.push(entry.clone());
         write_index(&mods, &index)?; // save after every file, so a failure halfway keeps what worked
@@ -457,6 +462,7 @@ pub async fn identify(mods: &Path) -> Result<usize, String> {
             icon_url: project.and_then(|p| p.icon_url.clone()),
             sha1: Some(sha1),
             dependency: false,
+            cf_id: None,
         });
         count += 1;
     }
@@ -473,6 +479,8 @@ pub struct ModUpdate {
     pub title: String,
     pub current: Option<String>,
     pub new_version: String,
+    /// The new version's release notes (Markdown, cut to 4000 characters), if the author wrote any.
+    pub changelog: Option<String>,
 }
 
 /// For every Modrinth mod in the folder: the newest fitting version, if it's different from the
@@ -519,7 +527,13 @@ pub async fn check_updates(app: AppHandle, instance_id: String) -> Result<Vec<Mo
     let found = newer_versions(&mods, instance.loader, &instance.game_version).await?;
     Ok(found
         .into_iter()
-        .map(|(e, v)| ModUpdate { file_name: e.file_name, title: e.title, current: e.version_number, new_version: v.version_number })
+        .map(|(e, v)| ModUpdate {
+            file_name: e.file_name,
+            title: e.title,
+            current: e.version_number,
+            new_version: v.version_number,
+            changelog: v.changelog.map(|c| c.trim().chars().take(4000).collect::<String>()).filter(|c| !c.is_empty()),
+        })
         .collect())
 }
 

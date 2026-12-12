@@ -15,6 +15,7 @@
     type ModUpdate,
   } from "$lib/api";
   import Icon from "./Icon.svelte";
+  import { mdLines } from "$lib/mdLite";
   import ModIcon from "./ModIcon.svelte";
 
   let { instanceId, mod, report, update, busy, onClose, onToggle, onRemove, onFix, onOpenConfig }: {
@@ -104,6 +105,16 @@
     <section class="update">
       <Icon name="up" size={16} /> {t("Neue Version verfügbar:")} <b>{update.newVersion}</b>
     </section>
+    {#if update.changelog}
+      <section>
+        <h3>{t("Was ist neu in {version}", { version: update.newVersion })}</h3>
+        <div class="notes">
+          {#each mdLines(update.changelog) as l, i (i)}
+            {#if l.kind === "head"}<b>{l.text}</b>{:else if l.kind === "item"}<span class="li">{l.text}</span>{:else}<span>{l.text}</span>{/if}
+          {/each}
+        </div>
+      </section>
+    {/if}
   {/if}
 
   {#if d}
@@ -186,6 +197,10 @@
   .actions .btn { height: 34px; }
   .danger-ghost:hover:not(:disabled), .danger-ghost.confirm { color: #ff8a80; border-color: rgb(239 83 80 / 0.5); }
   section { display: flex; flex-direction: column; gap: var(--s2); border-top: 1px solid var(--border); padding-top: var(--s4); }
+  .notes { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); max-height: 260px; overflow: auto; padding: var(--s2) var(--s3); background: var(--bg-field); border-radius: var(--radius-sm); }
+  .notes b { color: var(--text); margin-top: 4px; }
+  .notes .li { padding-left: 14px; position: relative; }
+  .notes .li::before { content: ""; position: absolute; left: 3px; top: 0.6em; width: 4px; height: 4px; border-radius: 50%; background: var(--text-faint, var(--text-dim)); }
   section.update { flex-direction: row; align-items: center; gap: var(--s2); color: var(--accent-soft); }
   h3 { margin: 0; font-size: 13px; color: var(--text-dim); font-weight: 700; }
   .hint { margin: 0; color: var(--text-faint); font-size: 12px; }

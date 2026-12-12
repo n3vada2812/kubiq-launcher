@@ -114,6 +114,7 @@ pub async fn install_kubiq_client(app: AppHandle, instance_id: String) -> Result
         icon_url: None,
         sha1: None,
         dependency: false,
+        cf_id: None,
     });
     mods::write_index(&dir, &index)
 }
@@ -149,6 +150,7 @@ pub fn create_client_instance(app: AppHandle, loader_version: String) -> Result<
         jvm_args: Some(crate::jvmargs::FAST_GC.into()),
         memory_mb: None,
         managed: true,
+        group: None,
     };
     instances::save(&app, &instance)?;
     Ok(instance)

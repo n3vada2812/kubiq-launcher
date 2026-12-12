@@ -21,6 +21,7 @@
     onOpenFolder,
     onDelete,
     onDuplicate,
+    onMoveToFolder,
     onOpen,
     updates = 0,
     picked = false,
@@ -38,6 +39,8 @@
     onDelete: () => void;
     /** Copy the whole instance (to try mods without risking it). */
     onDuplicate: () => void;
+    /** "In Ordner …": put the tile into a library folder. */
+    onMoveToFolder: () => void;
     onOpen: () => void;
     /** Number of mod updates found in the background (0 = no hint). */
     updates?: number;
@@ -150,6 +153,7 @@
         <button onclick={() => { menuOpen = false; onShowLog(); }}><Icon name="log" size={16} /> {t("Log anzeigen")}</button>
         <button onclick={() => { menuOpen = false; onOpenFolder(); }}><Icon name="folder" size={16} /> {t("Ordner öffnen")}</button>
         <button onclick={() => { menuOpen = false; onDuplicate(); }}><Icon name="copy" size={16} /> {t("Duplizieren")}</button>
+        <button onclick={() => { menuOpen = false; onMoveToFolder(); }}><Icon name="folder" size={16} /> {t("In Ordner …")}</button>
         <button onclick={changeCover}><Icon name="import" size={16} /> {t("Bild ändern …")}</button>
         {#if coverUrl}<button onclick={resetCover}><Icon name="undo" size={16} /> {t("Standardbild")}</button>{/if}
         <div class="sep"></div>

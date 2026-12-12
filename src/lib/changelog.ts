@@ -2,6 +2,13 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.9.0": [
+    "CurseForge in Entdecken: Mods, Ressourcenpakete und Shader suchen und mit einem Klick installieren (Filter → Quelle).",
+    "Ordner in der Bibliothek: Instanzen über das Kachel-Menü oder die Auswahl in Ordner sortieren.",
+    "Speicherplatz-Übersicht in den Einstellungen: was wie viel Platz braucht, alte Logs mit einem Klick weg.",
+    "„Was ist neu“ bei Mod-Updates: die Notizen des Autors direkt im Mod-Fenster.",
+    "Mod-Liste als Link teilen: Freunde sehen sie im Browser, Kubiq liest sie mit „Code einfügen“.",
+  ],
   "0.8.3": [
     "Der Mod-Check zählt mitgelieferte Bibliotheken jetzt wie Minecraft: kein falsches Rot mehr bei Create und Co.",
     "Ist eine benötigte Mod zu alt, holt ein Klick die passende neue Version.",

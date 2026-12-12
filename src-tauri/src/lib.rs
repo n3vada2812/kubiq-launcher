@@ -39,6 +39,8 @@ mod updater;
 mod mixin;
 mod ping;
 mod shots;
+mod storage;
+mod curseforge;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -63,6 +65,12 @@ pub fn run() {
             instances::create_instance,
             instances::delete_instance,
             instances::open_instance_folder,
+            instances::set_instance_group,
+            storage::storage_overview,
+            curseforge::curseforge_available,
+            curseforge::curseforge_search,
+            curseforge::curseforge_install,
+            storage::clear_instance_logs,
             instances::update_loader_version,
             auth::get_account,
             auth::login_start,

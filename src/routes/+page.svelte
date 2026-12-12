@@ -18,6 +18,7 @@
   } from "$lib/api";
   import { runs, startListening } from "$lib/game.svelte";
   import InstanceCard from "$lib/components/InstanceCard.svelte";
+  import FolderDialog from "$lib/components/FolderDialog.svelte";
   import AskHost from "$lib/components/AskHost.svelte";
   import { refreshUpdateCounts, updateCounts } from "$lib/updates.svelte";
   import { SvelteSet } from "svelte/reactivity";
@@ -44,7 +45,7 @@
   import Toasts from "$lib/components/Toasts.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { duplicateInstance, addLocalMods } from "$lib/api";
+  import { duplicateInstance, addLocalMods, setInstanceGroup } from "$lib/api";
   import { getVersion } from "@tauri-apps/api/app";
   import { CHANGELOG } from "$lib/changelog";
   import WhatsNewDialog from "$lib/components/WhatsNewDialog.svelte";
@@ -220,6 +221,31 @@
         i.name.toLowerCase().includes(search.trim().toLowerCase()),
     ),
   );
+
+  // ── Library folders (instance.json "group"). A folder exists while an instance names it. ──
+  const folders = $derived([...new Set(library.map((i) => i.group).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b)));
+  const sections = $derived([
+    { name: null as string | null, items: filtered.filter((i) => !i.group || !folders.includes(i.group)) },
+    ...folders.map((name) => ({ name: name as string | null, items: filtered.filter((i) => i.group === name) })),
+  ].filter((sec) => sec.items.length > 0));
+  // Closed folders are remembered on this PC.
+  let closedFolders = $state<string[]>(JSON.parse(localStorage.getItem("kubiq.closedFolders") ?? "[]"));
+  function toggleFolder(name: string) {
+    closedFolders = closedFolders.includes(name) ? closedFolders.filter((n) => n !== name) : [...closedFolders, name];
+    localStorage.setItem("kubiq.closedFolders", JSON.stringify(closedFolders));
+  }
+  let folderFor = $state<Instance[] | null>(null);
+  async function moveToFolder(list: Instance[], folder: string | null) {
+    folderFor = null;
+    try {
+      await Promise.all(list.map((i) => setInstanceGroup(i.id, folder)));
+      picked.clear();
+      await refresh();
+      showToast(folder ? t("In „{folder}“ verschoben.", { folder }) : t("Aus dem Ordner genommen."));
+    } catch (e) {
+      showToast(String(e), "bad");
+    }
+  }
 
   async function refresh() {
     try {
@@ -500,6 +526,7 @@
         <!-- Selection bar replaces search + buttons while cards are ticked. -->
         <div class="tools selbar">
           <label class="pickall"><input type="checkbox" checked={allPicked} onchange={() => (allPicked ? picked.clear() : filtered.forEach((i) => picked.add(i.id)))} /> <b>{t("{size} ausgewählt", { size: picked.size })}</b></label>
+          <button class="btn" onclick={() => (folderFor = instances.filter((i) => picked.has(i.id)))}><Icon name="folder" /> {t("In Ordner …")}</button>
           <button class="btn danger-ghost" onclick={() => (toDelete = instances.filter((i) => picked.has(i.id)))}><Icon name="trash" /> {t("Löschen")}</button>
           <button class="icon-btn" aria-label={t("Auswahl aufheben")} title={t("Auswahl aufheben")} onclick={() => picked.clear()}><Icon name="close" /></button>
         </div>
@@ -536,8 +563,7 @@
           </div>
         </div>
       {:else}
-        <div class="grid stagger">
-          {#each filtered as instance (instance.id)}
+        {#snippet card(instance: Instance)}
             <InstanceCard
               {instance}
               run={runs[instance.id]}
@@ -548,6 +574,7 @@
               onOpenFolder={() => openFolder(instance)}
               onDelete={() => (toDelete = [instance])}
               onDuplicate={() => duplicate(instance)}
+              onMoveToFolder={() => (folderFor = [instance])}
               updates={updateCounts[instance.id] ?? 0}
               onOpen={() => openInstance(instance)}
               picked={picked.has(instance.id)}
@@ -555,8 +582,22 @@
               onPick={(shift) => pick(instance, shift)}
               fresh={freshId === instance.id}
             />
-          {/each}
-        </div>
+        {/snippet}
+        {#each sections as sec (sec.name ?? "")}
+          {#if sec.name}
+            {@const name = sec.name}
+            {@const open = !closedFolders.includes(name)}
+            <button class="folder-head" aria-expanded={open} onclick={() => toggleFolder(name)}>
+              <svg class="chev" class:open width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <Icon name="folder" size={16} /> <b>{name}</b> <span>{sec.items.length}</span>
+            </button>
+            {#if open}
+              <div class="grid stagger">{#each sec.items as instance (instance.id)}{@render card(instance)}{/each}</div>
+            {/if}
+          {:else}
+            <div class="grid stagger">{#each sec.items as instance (instance.id)}{@render card(instance)}{/each}</div>
+          {/if}
+        {/each}
         {#if loaded && filtered.length === 0}
           <EmptyState kind="search" title={t("Nichts gefunden")} text={search ? t("Keine Instanz passt zu „{search}“.", { search }) : t("Keine Instanz mit diesem Loader.")} />
         {/if}
@@ -578,6 +619,12 @@
     onClose={() => { showImport = false; importPath = null; }}
     onImported={imported}
   />
+{/if}
+
+{#if folderFor}
+  {@const list = folderFor}
+  {@const shared = list.every((i) => i.group === list[0].group) ? (list[0].group ?? null) : null}
+  <FolderDialog {folders} current={shared} count={list.length} onPick={(f) => moveToFolder(list, f)} onClose={() => (folderFor = null)} />
 {/if}
 
 {#if crashFor}
@@ -745,6 +792,13 @@
   .tools { display: flex; gap: var(--s2); }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s4); }
+  .grid + .folder-head, .folder-head + .folder-head { margin-top: var(--s5); }
+  .folder-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); padding: 4px 8px 4px 4px; border-radius: var(--radius-sm); color: var(--text-dim); }
+  .folder-head:hover { background: var(--bg-hover); color: var(--text); }
+  .folder-head b { color: var(--text); font-size: 15px; }
+  .folder-head span { font-size: 13px; color: var(--text-faint); }
+  .chev { transition: transform 160ms var(--ease-out, ease); }
+  .chev.open { transform: rotate(90deg); }
 
   .empty { text-align: center; margin-top: 12dvh; color: var(--text-dim); }
   .empty-art { width: 360px; max-width: 100%; margin: 0 auto; border-radius: var(--radius); overflow: hidden; }

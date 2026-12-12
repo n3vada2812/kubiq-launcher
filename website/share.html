@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shared mod list · Kubiq</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="kubiq.svg" />
+  <style>
+    /* Same look as index.html: dark, thin borders, one flat purple. The shared list lives in the
+       part after "#", which browsers never send to the server: the page decodes it itself. */
+    @font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    :root {
+      --bg: #0e0c13; --bg-card: #191621; --bg-inset: #110f17;
+      --border: #262230; --border-strong: #363044;
+      --text: #efedf4; --text-dim: #a9a4b8; --text-faint: #7a7590;
+      --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #b8a3ff;
+      --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+      --radius: 14px; --radius-sm: 9px;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; }
+    a { color: inherit; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--s5); }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 76px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 19px; text-decoration: none; }
+    .brand img { width: 30px; height: 30px; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 12px 20px; border-radius: 11px; font: inherit; font-weight: 700; text-decoration: none; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+    .btn:hover { border-color: #4a4260; background: #1f1b29; }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    main { padding: var(--s7) 0; }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 var(--s2); }
+    .meta { color: var(--text-dim); margin: 0 0 var(--s5); }
+    .actions { display: flex; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s6); }
+    .how { color: var(--text-dim); font-size: 15px; margin: 0 0 var(--s5); }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+    li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    li img, li .ph { width: 36px; height: 36px; border-radius: 8px; flex: none; background: var(--bg-inset); object-fit: cover; }
+    li .t { display: flex; flex-direction: column; min-width: 0; }
+    li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li span { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li i { margin-left: auto; font-style: normal; font-size: 12px; color: var(--text-faint); }
+    .err { padding: var(--s4); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-dim); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav><a class="brand" href="/"><img src="kubiq.svg" alt="" /> Kubiq</a><a class="btn" href="/">About Kubiq</a></nav>
+    <main id="main"><p class="meta">Loading …</p></main>
+  </div>
+  <script>
+    // Same format as src/lib/share.ts: "KUBIQ:" + base64url(deflate-raw(JSON)).
+    const KIND = { m: "Mod", r: "Resource pack", s: "Shader" };
+    const LOADERS = { fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", quilt: "Quilt", vanilla: "Vanilla" };
+    const main = document.getElementById("main");
+
+    function el(tag, props = {}, ...kids) {
+      const n = document.createElement(tag);
+      Object.assign(n, props);
+      for (const k of kids) n.append(k);
+      return n;
+    }
+
+    async function decode(text) {
+      const m = text.match(/KUBIQ:([A-Za-z0-9_-]+)/);
+      if (!m || m[1].length > 200000) throw new Error("This link does not contain a Kubiq list.");
+      const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const out = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return JSON.parse(await new Response(out).text());
+    }
+
+    async function show() {
+      const code = decodeURIComponent(location.hash.slice(1));
+      let data;
+      try {
+        data = await decode(code);
+        if (data.t !== "p" || !Array.isArray(data.i)) throw new Error("This link is not a mod list.");
+      } catch (e) {
+        main.replaceChildren(el("div", { className: "err", textContent: "This link is broken or was cut off when copying. Ask for it again." }));
+        return;
+      }
+      const items = data.i.filter((x) => typeof x === "string" && /^[mrs]:[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 300);
+      const name = typeof data.n === "string" && data.n ? data.n.slice(0, 60) : "Shared mod list";
+      document.title = name + " · Kubiq";
+
+      const parts = [items.length + (items.length === 1 ? " entry" : " entries")];
+      if (typeof data.l === "string" && LOADERS[data.l]) parts.push(LOADERS[data.l]);
+      if (typeof data.g === "string" && /^[\w.\- ]{1,32}$/.test(data.g)) parts.push("Minecraft " + data.g);
+
+      const copy = el("button", { className: "btn primary", textContent: "Copy code for Kubiq" });
+      copy.onclick = async () => {
+        await navigator.clipboard.writeText(code);
+        copy.textContent = "Copied";
+        setTimeout(() => (copy.textContent = "Copy code for Kubiq"), 2000);
+      };
+      const list = el("ul");
+      main.replaceChildren(
+        el("h1", { textContent: name }),
+        el("p", { className: "meta", textContent: parts.join(" · ") }),
+        el("div", { className: "actions" }, copy, el("a", { className: "btn", href: "/Kubiq-Setup.exe", textContent: "Download Kubiq" })),
+        el("p", { className: "how", textContent: "In Kubiq: Manager, then \"Paste code\". Kubiq installs every entry in the right version and checks that they work together." }),
+        list,
+      );
+
+      // Names and icons straight from Modrinth (public API, no login).
+      const ids = items.map((x) => x.slice(2));
+      let info = {};
+      try {
+        const r = await fetch("https://api.modrinth.com/v2/projects?ids=" + encodeURIComponent(JSON.stringify(ids)));
+        for (const p of await r.json()) { info[p.id] = p; info[p.slug] = p; }
+      } catch {}
+      for (const x of items) {
+        const p = info[x.slice(2)];
+        const icon = p && typeof p.icon_url === "string" && p.icon_url.startsWith("https://cdn.modrinth.com/")
+          ? el("img", { src: p.icon_url, alt: "", loading: "lazy" }) : el("span", { className: "ph" });
+        const title = el("div", { className: "t" }, el("b", { textContent: p ? p.title : x.slice(2) }), el("span", { textContent: p ? p.description : "" }));
+        const row = p ? el("a", { href: "https://modrinth.com/project/" + encodeURIComponent(p.slug), target: "_blank", rel: "noopener", style: "text-decoration:none;display:contents" }) : null;
+        const li = el("li", {}, icon, title, el("i", { textContent: KIND[x[0]] }));
+        if (row) { row.append(li); list.append(row); } else list.append(li);
+      }
+    }
+    show();
+    addEventListener("hashchange", show);
+  </script>
+</body>
+</html>

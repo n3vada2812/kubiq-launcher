@@ -43,6 +43,8 @@ export interface Instance {
   memoryMb?: number;
   /** Run by Kubiq itself (the Kubiq Client): hidden in the library. */
   managed: boolean;
+  /** Library folder ("Mit Freunden" …), if any. */
+  group?: string;
 }
 
 /** Own cover picture as a data URL, or null. */
@@ -251,6 +253,17 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const saveSettings = (settings: Settings) => invoke<Settings>("save_settings", { settings });
 /** Kubiq's data folder and how much space it takes (bytes). */
 export const dataInfo = () => invoke<{ path: string; size: number }>("data_info");
+
+/** Puts an instance into a library folder; null takes it out. */
+export const setInstanceGroup = (id: string, group: string | null) => invoke<void>("set_instance_group", { id, group });
+
+// ── Storage overview (see src-tauri/src/storage.rs) ──
+export interface StoragePart { key: string; size: number }
+export interface InstanceStorage { id: string; name: string; size: number; parts: StoragePart[] }
+export interface StorageOverview { total: number; shared: StoragePart[]; instances: InstanceStorage[] }
+export const storageOverview = () => invoke<StorageOverview>("storage_overview");
+/** Deletes old game logs of an instance (not latest.log, not crash reports). Returns freed bytes. */
+export const clearInstanceLogs = (id: string) => invoke<number>("clear_instance_logs", { id });
 export const openDataFolder = () => invoke<void>("open_data_folder");
 
 // Events sent by Rust while preparing / running the game (see src-tauri/src/launch.rs).
@@ -322,6 +335,8 @@ export interface ModUpdate {
   title: string;
   current: string | null;
   newVersion: string;
+  /** The author's release notes (Markdown), shown as "Was ist neu". */
+  changelog: string | null;
 }
 
 /** Newer versions on Modrinth. Also recognizes jars that came from elsewhere. */
@@ -746,6 +761,14 @@ export const deleteSkin = (id: string) => invoke<void>("delete_skin", { id });
 export const applySkin = (id: string) => invoke<void>("apply_skin", { id });
 
 /** One search for every kind with the filter bar's values (empty = no filter). */
+// ── CurseForge (see src-tauri/src/curseforge.rs). Ids are "cf:<number>". ──
+export const curseforgeAvailable = () => invoke<boolean>("curseforge_available");
+export const curseforgeSearch = (kind: "mod" | "resourcepack" | "shader", query: string, gameVersion: string | null, loader: string | null, sort: string, offset: number) =>
+  invoke<SearchResult>("curseforge_search", { kind, query, gameVersion, loader, sort, offset });
+/** Installs a CurseForge project (mods with their required dependencies). Returns the installed titles. */
+export const curseforgeInstall = (kind: "mod" | "resourcepack" | "shader", instanceId: string, projectId: string) =>
+  invoke<string[]>("curseforge_install", { kind, instanceId, projectId });
+
 export const searchProjects = (
   kind: "mod" | "modpack" | "resourcepack" | "shader",
   query: string,

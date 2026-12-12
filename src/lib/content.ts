@@ -1,7 +1,7 @@
 import { t } from "$lib/i18n.svelte";
 // Putting Modrinth things into an instance: mods (with their required dependencies), resource
 // packs and shaders. Shared by Entdecken, the "Meine …" lists and the Manager's own packs.
-import { installContent, installMod, type ContentKind, type Favorite, type Instance } from "$lib/api";
+import { curseforgeInstall, installContent, installMod, type ContentKind, type Favorite, type Instance } from "$lib/api";
 
 /** German words per kind, for headings and messages. */
 export const KIND_TEXT: Record<ContentKind, { one: string; many: string; mine: string; enable: string }> = {
@@ -17,6 +17,8 @@ export function canTake(i: Instance, kind: ContentKind) {
 
 /** One item into one instance (newest fitting version). Returns the names of added dependencies. */
 export async function installOne(i: Instance, kind: ContentKind, projectId: string, versionId?: string): Promise<string[]> {
+  // From CurseForge: the first title is the item itself, the rest are its dependencies.
+  if (projectId.startsWith("cf:")) return (await curseforgeInstall(kind, i.id, projectId)).slice(1);
   if (kind === "mod") {
     const added = await installMod(i.id, projectId, versionId);
     return added.filter((m) => m.dependency).map((m) => m.title);

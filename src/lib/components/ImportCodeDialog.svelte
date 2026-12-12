@@ -102,6 +102,7 @@
     {:else if item?.t === "p"}
       <div class="packshow">
         <div><span class="eyebrow">{t("Pack")}</span> <b>{item.n}</b> <span class="dim">{t("· {length} Einträge", { length: items.length })}</span></div>
+        {#if item.g || item.l}<span class="dim">{t("Gemacht für {what}", { what: [item.l ? item.l[0].toUpperCase() + item.l.slice(1).replace("forge", "Forge") : "", item.g ?? ""].filter(Boolean).join(" ") })}</span>{/if}
         {#if items.length < item.i.length}<span class="dim">{t("{v} gibt es auf Modrinth nicht mehr.", { v: item.i.length - items.length })}</span>{/if}
         <ul>
           {#each items as f (f.kind + f.id)}

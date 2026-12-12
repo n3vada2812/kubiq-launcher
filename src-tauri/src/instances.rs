@@ -78,6 +78,9 @@ pub struct Instance {
     /// up to date from the "Kubiq Client" page.
     #[serde(default)]
     pub managed: bool,
+    /// Folder in the library ("PvP", "Mit Freunden" …). None = not in a folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default)]
@@ -282,6 +285,7 @@ pub fn create(app: &AppHandle, new: NewInstance) -> Result<Instance, String> {
         jvm_args: None,
         memory_mb: None,
         managed: false,
+        group: None,
     };
 
     let folder = dir.join(&id);
@@ -398,6 +402,15 @@ pub fn discard(app: &AppHandle, id: &str) {
 pub fn game_dir(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
     check_id(id)?;
     Ok(instances_dir(app)?.join(id).join("minecraft"))
+}
+
+/// Puts an instance into a library folder (or takes it out with None / an empty name).
+#[tauri::command]
+pub fn set_instance_group(app: AppHandle, id: String, group: Option<String>) -> Result<(), String> {
+    let mut instance = load(&app, &id)?;
+    let group = group.map(|g| g.trim().chars().take(40).collect::<String>()).filter(|g| !g.is_empty());
+    instance.group = group;
+    save(&app, &instance)
 }
 
 /// Opens the instance's game folder in Explorer (handy for dropping in mods by hand).

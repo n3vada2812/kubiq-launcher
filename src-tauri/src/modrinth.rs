@@ -89,6 +89,9 @@ pub struct Version {
     pub project_id: String,
     pub version_number: String,
     pub version_type: String,
+    /// Release notes written by the mod author (Markdown). Shown as "Was ist neu".
+    #[serde(default)]
+    pub changelog: Option<String>,
     pub files: Vec<VersionFile>,
     #[serde(default)]
     pub dependencies: Vec<Dependency>,

@@ -21,6 +21,7 @@
   } from "$lib/api";
   import { getVersion } from "@tauri-apps/api/app";
   import MemoryPicker from "./MemoryPicker.svelte";
+  import StorageOverview from "./StorageOverview.svelte";
   import { selfUpdate, lookForUpdate, installSelfUpdate } from "$lib/selfupdate.svelte";
   import Icon from "./Icon.svelte";
   import SkinHead from "./SkinHead.svelte";
@@ -327,6 +328,15 @@
             <span>{t("Instanzen, Welten, Java und Spieldateien. Gelöschte Welten liegen als Sicherung in „world-backups“.")}</span>
           </div>
           <button class="btn" type="button" onclick={() => openDataFolder().catch((e) => toast(String(e), "bad"))}><Icon name="folder" size={16} /> {t("Öffnen")}</button>
+        </div>
+      </div>
+      <div class="group" style="margin-top: var(--s3)">
+        <div class="row column">
+          <div class="label">
+            <b>{t("Speicherplatz")}</b>
+            <span>{t("Was wie viel Platz braucht. Klick auf eine Instanz zeigt die Einzelteile.")}</span>
+          </div>
+          <StorageOverview />
         </div>
       </div>
     </section>

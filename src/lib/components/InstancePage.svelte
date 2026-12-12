@@ -32,6 +32,7 @@
   import { setUpdateCount } from "$lib/updates.svelte";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import type { InstanceRun } from "$lib/game.svelte";
+  import { copyCode } from "$lib/share";
   import ModIcon from "./ModIcon.svelte";
   import Icon from "./Icon.svelte";
   import SearchField from "./SearchField.svelte";
@@ -240,6 +241,23 @@
     }
   }
 
+  // "Link teilen": the switched-on Modrinth mods as a link (website shows the list, Kubiq
+  // reads it with "Code einfügen"). Mods from elsewhere have no Modrinth id and are left out.
+  async function shareLink() {
+    const ids = [...new Set(mods.filter((m) => m.enabled && m.projectId).map((m) => "m:" + m.projectId))];
+    if (!ids.length) {
+      toast(t("Keine Mods von Modrinth zum Teilen."), "bad");
+      return;
+    }
+    try {
+      await copyCode({ t: "p", n: instance.name, i: ids, g: instance.gameVersion, l: instance.loader });
+      const left = mods.filter((m) => m.enabled && !m.projectId).length;
+      toast(left ? t("Link kopiert. {left} Mods ohne Modrinth-Eintrag fehlen darin.", { left }) : t("Link kopiert. Einfach in Discord oder im Chat einfügen."));
+    } catch (e) {
+      toast(String(e), "bad");
+    }
+  }
+
   async function share() {
     exporting = true;
     error = "";
@@ -336,6 +354,7 @@
       <button class="btn" disabled={exporting} onclick={share} title={t("Als .mrpack speichern, zum Teilen mit Freunden")}>
         <Icon name="share" size={16} /> {exporting ? t("Exportiere …") : t("Teilen")}
       </button>
+      <button class="btn" onclick={shareLink} title={t("Mod-Liste als Link kopieren")}><Icon name="link" size={16} /> {t("Link")}</button>
     {/if}
     <button class="btn" onclick={onOpenFolder}><Icon name="folder" size={16} /> {t("Ordner")}</button>
     <button class="btn" onclick={onShowLog}><Icon name="log" size={16} /> {t("Log")}</button>
