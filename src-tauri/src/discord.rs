@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use tauri::AppHandle;
 
 /// Discord application id from discord.com/developers (Kubiq app). Empty = feature off.
-pub const APP_ID: &str = "";
+pub const APP_ID: &str = "1581431514506207346";
 
 #[cfg(windows)]
 type Pipe = std::fs::File;
