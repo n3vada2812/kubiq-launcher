@@ -71,6 +71,9 @@ pub struct Instance {
     /// separated by spaces. Empty = Kubiq's defaults.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jvm_args: Option<String>,
+    /// Own RAM for this instance in MB (big modpacks need more). None = the value from the settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_mb: Option<u32>,
     /// Run by Kubiq itself (the Kubiq Client): hidden in the library, set up and kept
     /// up to date from the "Kubiq Client" page.
     #[serde(default)]
@@ -118,7 +121,22 @@ pub fn load(app: &AppHandle, id: &str) -> Result<Instance, String> {
     check_id(id)?;
     let file = instances_dir(app)?.join(id).join("instance.json");
     let text = fs::read_to_string(&file).map_err(|_| tr!("Instanz nicht gefunden.", "Instance not found."))?;
-    serde_json::from_str(&text).map_err(|e| tr!("instance.json ist kaputt: {e}", "instance.json is broken: {e}"))
+    let mut instance: Instance = serde_json::from_str(&text).map_err(|e| tr!("instance.json ist kaputt: {e}", "instance.json is broken: {e}"))?;
+    move_old_memory(&mut instance);
+    Ok(instance)
+}
+
+/// Before RAM per instance existed, Auto-Tune put "-Xmx4096M" into the Java arguments. Read it
+/// as the instance's memory, so the RAM field shows it and the settings don't secretly lose.
+fn move_old_memory(instance: &mut Instance) {
+    let Some(args) = &instance.jvm_args else { return };
+    if instance.memory_mb.is_none() {
+        instance.memory_mb = args.split_whitespace().rev().find_map(|a| {
+            let v = a.strip_prefix("-Xmx")?.to_ascii_uppercase();
+            if let Some(m) = v.strip_suffix('M') { m.parse().ok() } else { v.strip_suffix('G')?.parse::<u32>().ok().map(|g| g * 1024) }
+        });
+    }
+    instance.jvm_args = Some(crate::jvmargs::without_memory(args)).filter(|a| !a.is_empty());
 }
 
 pub fn save(app: &AppHandle, instance: &Instance) -> Result<(), String> {
@@ -205,6 +223,7 @@ pub fn list_instances(app: AppHandle) -> Result<Vec<Instance>, String> {
         // Folders without a readable instance.json are skipped instead of crashing the list.
         if let Ok(text) = fs::read_to_string(&file) {
             if let Ok(mut instance) = serde_json::from_str::<Instance>(&text) {
+                move_old_memory(&mut instance);
                 instance.mod_count = count_mods(&dir.join(&instance.id).join("minecraft").join("mods"));
                 instance.has_cover = cover_path(&dir.join(&instance.id)).is_some();
                 list.push(instance);
@@ -261,6 +280,7 @@ pub fn create(app: &AppHandle, new: NewInstance) -> Result<Instance, String> {
         last_check: None,
         has_cover: false,
         jvm_args: None,
+        memory_mb: None,
         managed: false,
     };
 
@@ -506,5 +526,18 @@ mod cover_tests {
         assert_eq!(super::image_kind(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("jpg"));
         assert_eq!(super::image_kind(b"RIFF0000WEBPVP8 "), Some("webp"));
         assert_eq!(super::image_kind(b"MZ not a picture"), None);
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+
+    #[test]
+    fn old_xmx_becomes_memory() {
+        let mut i: Instance = serde_json::from_str(r#"{"id":"a","name":"a","gameVersion":"1.21","loader":"fabric","createdAt":0,"jvmArgs":"-Xmx6G -XX:+UseZGC"}"#).unwrap();
+        move_old_memory(&mut i);
+        assert_eq!(i.memory_mb, Some(6144));
+        assert_eq!(i.jvm_args.as_deref(), Some("-XX:+UseZGC"));
     }
 }

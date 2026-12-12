@@ -39,6 +39,8 @@ export interface Instance {
   hasCover: boolean;
   /** Own Java arguments, e.g. ZGC for FPS instances. */
   jvmArgs?: string;
+  /** Own RAM in MB; missing = the value from the settings. */
+  memoryMb?: number;
   /** Run by Kubiq itself (the Kubiq Client): hidden in the library. */
   managed: boolean;
 }
@@ -157,6 +159,7 @@ export const downloadModFile = (versionId: string) => invoke<string | null>("dow
 export const installKubiqClient = (instanceId: string) => invoke<void>("install_kubiq_client", { instanceId });
 
 /** Own Java arguments for one instance (null = Kubiq defaults). */
+export const setInstanceMemory = (instanceId: string, memoryMb: number | null) => invoke<void>("set_instance_memory", { instanceId, memoryMb });
 export const setJvmArgs = (instanceId: string, args: string | null) => invoke<void>("set_jvm_args", { instanceId, args });
 
 /** The hidden instance behind the "Kubiq Client" page, or null if not set up yet. */
@@ -741,6 +744,17 @@ export const updateSkin = (id: string, change: { name?: string; variant?: "class
 export const deleteSkin = (id: string) => invoke<void>("delete_skin", { id });
 /** Puts the skin on the Microsoft account. */
 export const applySkin = (id: string) => invoke<void>("apply_skin", { id });
+
+/** One search for every kind with the filter bar's values (empty = no filter). */
+export const searchProjects = (
+  kind: "mod" | "modpack" | "resourcepack" | "shader",
+  query: string,
+  f: { gameVersion: string | null; loader: string | null; categories: string[] },
+  sort: string,
+  offset: number,
+) => invoke<SearchResult>("search_projects", { kind, query, ...f, sort, offset });
+export interface Category { name: string; project_type: string; header: string }
+export const projectCategories = () => invoke<Category[]>("project_categories");
 
 /** Resource pack or shader search. */
 export const searchContent = (kind: "resourcepack" | "shader", query: string, gameVersion: string | null, sort: string, offset: number) =>

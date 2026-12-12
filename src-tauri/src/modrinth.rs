@@ -214,6 +214,76 @@ pub async fn search_mods(
     search(&query, loader, game_version.as_deref(), &sort, offset).await
 }
 
+// ───────────────────────── One search for every kind, with filters ─────────────────────────
+//
+// Entdecken's filter bar (like Prism): Minecraft version, loader and categories ("adventure",
+// "magic", "optimization" …) for mods, modpacks, resource packs and shaders alike.
+
+/// Safe Modrinth tag: lowercase letters, digits and dashes (goes into the facet JSON).
+fn plain_tag(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 40 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn search_projects(
+    kind: String,
+    query: String,
+    game_version: Option<String>,
+    loader: Option<String>,
+    categories: Vec<String>,
+    sort: String,
+    offset: u32,
+) -> Result<SearchResult, String> {
+    if !["mod", "modpack", "resourcepack", "shader"].contains(&kind.as_str()) {
+        return Err(tr!("Unbekannte Art.", "Unknown kind."));
+    }
+    // Facets: inner lists are OR, outer list is AND (so every picked category must match).
+    let mut facets: Vec<Vec<String>> = vec![vec![format!("project_type:{kind}")]];
+    if let Some(g) = game_version.filter(|g| !g.is_empty()) {
+        facets.push(vec![format!("versions:{g}")]);
+    }
+    if let Some(l) = loader.filter(|l| ["fabric", "quilt", "forge", "neoforge"].contains(&l.as_str())) {
+        // Quilt runs Fabric mods too, so a Quilt filter also shows those (only for mods).
+        if l == "quilt" && kind == "mod" {
+            facets.push(vec!["categories:quilt".into(), "categories:fabric".into()]);
+        } else {
+            facets.push(vec![format!("categories:{l}")]);
+        }
+    }
+    for c in categories.iter().take(8) {
+        if !plain_tag(c) {
+            return Err(tr!("Ungültige Kategorie.", "Invalid category."));
+        }
+        facets.push(vec![format!("categories:{c}")]);
+    }
+    let facets = serde_json::to_string(&facets).map_err(|e| e.to_string())?;
+    let index = match sort.as_str() {
+        "downloads" | "newest" | "updated" | "follows" => sort.as_str(),
+        _ => "relevance",
+    };
+    let url = reqwest::Url::parse_with_params(
+        &format!("{API}/search"),
+        &[("query", query.as_str()), ("facets", &facets), ("index", index), ("limit", "20"), ("offset", &offset.to_string())],
+    )
+    .map_err(|e| e.to_string())?;
+    download::get_json(url.as_str()).await.map_err(|e| tr!("Modrinth-Suche fehlgeschlagen: {e}", "Modrinth search failed: {e}"))
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Category {
+    pub name: String,
+    pub project_type: String,
+    /// "categories", "features", "resolutions", "performance impact" …
+    pub header: String,
+}
+
+/// Modrinth's category list (all kinds); the UI picks the ones for the current tab.
+#[tauri::command]
+pub async fn project_categories() -> Result<Vec<Category>, String> {
+    download::get_json(&format!("{API}/tag/category")).await
+}
+
 // ───────────────────────── Project pages (mod/modpack detail view) ─────────────────────────
 //
 // Everything the detail page shows: long description (Markdown), picture gallery, numbers,

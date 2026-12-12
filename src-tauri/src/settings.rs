@@ -135,8 +135,8 @@ pub fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, Str
     if !valid_player_name(&settings.player_name) {
         return Err(tr!("Spielername: 3–16 Zeichen, nur Buchstaben, Zahlen und _.", "Player name: 3–16 characters, only letters, digits and _."));
     }
-    if !(1024..=32768).contains(&settings.memory_mb) {
-        return Err(tr!("Arbeitsspeicher muss zwischen 1024 und 32768 MB liegen.", "Memory must be between 1024 and 32768 MB."));
+    if !(512..=65536).contains(&settings.memory_mb) {
+        return Err(tr!("Arbeitsspeicher muss zwischen 512 und 65536 MB liegen.", "Memory must be between 512 and 65536 MB."));
     }
     if !["off", "calm"].contains(&settings.motion.as_str()) {
         return Err(tr!("Unbekannte Animations-Einstellung.", "Unknown animation setting."));

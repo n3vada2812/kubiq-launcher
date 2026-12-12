@@ -147,6 +147,7 @@ pub fn create_client_instance(app: AppHandle, loader_version: String) -> Result<
         last_check: None,
         has_cover: false,
         jvm_args: Some(crate::jvmargs::FAST_GC.into()),
+        memory_mb: None,
         managed: true,
     };
     instances::save(&app, &instance)?;

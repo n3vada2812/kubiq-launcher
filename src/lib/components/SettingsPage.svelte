@@ -20,6 +20,7 @@
     type Settings,
   } from "$lib/api";
   import { getVersion } from "@tauri-apps/api/app";
+  import MemoryPicker from "./MemoryPicker.svelte";
   import Icon from "./Icon.svelte";
   import SkinHead from "./SkinHead.svelte";
   import LoginDialog from "./LoginDialog.svelte";
@@ -76,10 +77,12 @@
   // ---- This PC (for the memory recommendation) ----
   let pcRamGb = $state<number | null>(null);
   let recMemory = $state<number | null>(null);
+  let pcMb = $state<number | null>(null);
   detectHardware()
     .then((r) => {
       pcRamGb = Math.round(r.hardware.ramMb / 1024);
       recMemory = r.recommendation.memoryMb;
+      pcMb = r.hardware.ramMb;
     })
     .catch(() => {});
 
@@ -160,7 +163,7 @@
 {/snippet}
 
 <div class="page">
-  <nav class="side" aria-label={t("Bereiche")}>
+  <nav class="secnav" aria-label={t("Bereiche")}>
     <h1>{t("Einstellungen")}</h1>
     {#each SECTIONS as s (s.id)}
       <button class:on={active === s.id} onclick={() => jump(s.id)}><Icon name={s.icon} size={16} /> {t(s.label)}</button>
@@ -216,18 +219,9 @@
                   {#if pcRamGb}{t("Dein PC hat {pcRamGb} GB.", { pcRamGb })}{/if}
                 </span>
               </div>
-              <span class="value">{t("{v} GB", { v: (settings.memoryMb / 1024).toFixed(1) })}</span>
             </div>
-            <input type="range" min="1024" max="16384" step="512" bind:value={settings.memoryMb} oninput={() => changed()} aria-label={t("Arbeitsspeicher")} />
-            <div class="scale">
-              <span>{t("1 GB")}</span>
-              {#if recMemory && recMemory !== settings.memoryMb}
-                <button class="link" type="button" onclick={() => { if (settings && recMemory) { settings.memoryMb = recMemory; changed(); } }}>
-                  {t("Empfehlung für deinen PC: {v} GB übernehmen", { v: (recMemory / 1024).toFixed(0) })}
-                </button>
-              {/if}
-              <span>{t("16 GB")}</span>
-            </div>
+            <MemoryPicker value={settings.memoryMb} {pcMb} recMb={recMemory} onchange={(mb) => { if (settings) { settings.memoryMb = mb; changed(); } }} />
+            <span class="hint-small">{t("Gilt für alle Instanzen ohne eigenen Wert (Instanz → Werkzeuge → Arbeitsspeicher).")}</span>
           </div>
 
           <div class="row">
@@ -365,11 +359,11 @@
 <style>
   .page { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: var(--s6); align-items: start; }
   /* Section list: stays in place while the right side scrolls. */
-  .side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
-  .side h1 { margin: 0 0 var(--s4); font-size: 22px; }
-  .side button { display: flex; align-items: center; gap: var(--s2); padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text-dim); font-weight: 500; text-align: left; }
-  .side button:hover { background: var(--bg-hover); color: var(--text); }
-  .side button.on { background: var(--bg-hover); color: var(--text); font-weight: 600; }
+  .secnav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+  .secnav h1 { margin: 0 0 var(--s4); font-size: 22px; }
+  .secnav button { display: flex; align-items: center; gap: var(--s2); padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text-dim); font-weight: 500; text-align: left; }
+  .secnav button:hover { background: var(--bg-hover); color: var(--text); }
+  .secnav button.on { background: var(--bg-hover); color: var(--text); font-weight: 600; }
   .status { display: flex; align-items: center; gap: 4px; margin-top: var(--s4); min-height: 18px; padding: 0 10px; font-size: 12px; color: var(--text-faint); }
 
   .content { display: flex; flex-direction: column; gap: var(--s6); }
@@ -385,12 +379,8 @@
   .label b { font-weight: 600; }
   .label span { font-size: 13px; color: var(--text-dim); }
   .path { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px !important; color: var(--text-faint) !important; word-break: break-all; }
-  .value { font-weight: 700; color: var(--accent-soft); white-space: nowrap; }
   .avatar { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-hover); font-weight: 700; color: var(--text-dim); flex: none; }
-  input[type="range"] { width: 100%; padding: 0; accent-color: var(--accent); }
-  .scale { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-faint); }
-  .link { color: var(--accent-soft); font-size: 12px; font-weight: 600; }
-  .link:hover { text-decoration: underline; }
+  .hint-small { display: block; margin-top: var(--s2); font-size: 12px; color: var(--text-faint); }
   select { min-width: 220px; }
   .name { width: 180px; }
   .seg { display: inline-flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex: none; }
@@ -411,7 +401,7 @@
   .error { background: oklch(0.64 0.2 25 / 0.12); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); }
   @media (max-width: 760px) {
     .page { grid-template-columns: 1fr; }
-    .side { position: static; flex-direction: row; flex-wrap: wrap; }
-    .side h1 { width: 100%; }
+    .secnav { position: static; flex-direction: row; flex-wrap: wrap; }
+    .secnav h1 { width: 100%; }
   }
 </style>

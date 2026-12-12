@@ -339,7 +339,8 @@ pub async fn apply_tuning(app: AppHandle, instance_id: String, quality: String) 
     std::fs::write(&file, patch_options(&existing, &values)).map_err(|e| e.to_string())?;
     let vulkan = patch_vulkanmod(&file.with_file_name("config"), &quality)?;
 
-    instance.jvm_args = Some(format!("-Xmx{}M {}", rec.memory_mb, crate::jvmargs::FAST_GC));
+    instance.memory_mb = Some(rec.memory_mb);
+    instance.jvm_args = Some(crate::jvmargs::FAST_GC.to_string());
     instances::save(&app, &instance)?;
     let mut lines = summary(&values, rec.memory_mb);
     if vulkan {

@@ -8,13 +8,13 @@
     installModpackVersion,
     listGameVersions,
     projectVersions,
-    searchModpacks,
     type GameVersion,
     type VersionInfo,
     listInstalledMods,
     loaderLabel,
-    searchMods,
-    searchContent,
+    searchProjects,
+    projectCategories,
+    type Category,
     type Instance,
     type ModSort,
     type SearchHit,
@@ -34,6 +34,7 @@
   import { canTake, installOne, KIND_TEXT } from "$lib/content";
   import { listen } from "@tauri-apps/api/event";
   import { onDestroy } from "svelte";
+  import { categoryLabel, headerLabel } from "$lib/categories";
 
   let { instances, initialId, initialQuery = null, onOpenInstance, onInstancesChanged }: {
     instances: Instance[];
@@ -53,9 +54,26 @@
   // Detail page that is open (Modrinth project id), null = search results.
   let openId = $state<string | null>(null);
 
-  // Modpack filters (optional).
+  // Filter bar (like Prism): source, Minecraft version, loader, categories. With a target
+  // instance, version (and for mods the loader) come from it and can't be changed here.
   let packGame = $state("");
   let packLoader = $state("");
+  let picked = $state<string[]>([]);
+  let allCategories = $state<Category[]>([]);
+  projectCategories().then((c) => (allCategories = c)).catch(() => {});
+  const HEADER_ORDER = ["categories", "features", "resolutions", "performance impact"];
+  const categoryGroups = $derived.by(() => {
+    const groups = new Map<string, string[]>();
+    for (const c of allCategories.filter((c) => c.project_type === mode)) {
+      if (!groups.has(c.header)) groups.set(c.header, []);
+      groups.get(c.header)!.push(c.name);
+    }
+    return [...groups].sort((a, b) => HEADER_ORDER.indexOf(a[0]) - HEADER_ORDER.indexOf(b[0])).map(([h, names]) => ({ header: h, names: names.sort((x, y) => categoryLabel(x).localeCompare(categoryLabel(y))) }));
+  });
+  function toggleCategory(name: string) {
+    picked = picked.includes(name) ? picked.filter((p) => p !== name) : [...picked, name];
+  }
+  let filtersOpen = $state(false);
   let gameVersions = $state<GameVersion[]>([]);
   listGameVersions().then((v) => (gameVersions = v.filter((x) => x.kind === "release"))).catch(() => {});
 
@@ -140,11 +158,7 @@
     error = "";
     try {
       const offset = append ? hits.length : 0;
-      const result = mode === "mod"
-        ? await searchMods(query, selected?.loader ?? null, selected?.gameVersion ?? null, sort, offset)
-        : mode === "resourcepack" || mode === "shader"
-        ? await searchContent(mode, query, selected?.gameVersion ?? null, sort, offset)
-        : await searchModpacks(query, packGame || null, packLoader || null, sort, offset);
+      const result = await searchProjects(mode, query, { gameVersion: gameFilter || null, loader: loaderFilter || null, categories: picked }, sort, offset);
       if (mine !== request) return; // a newer search was started meanwhile
       hits = append ? [...hits, ...result.hits] : result.hits;
       total = result.total_hits;
@@ -155,9 +169,16 @@
     }
   }
 
-  // Search again (with a short pause while typing) whenever tab, query, sort or instance change.
+  // The values the search really uses: the instance's when one is chosen, else the bar's.
+  const gameFilter = $derived(selected ? selected.gameVersion : packGame);
+  const loaderFilter = $derived(mode === "mod" && selected ? selected.loader : mode === "mod" || mode === "modpack" ? packLoader : "");
+  const filterCount = $derived(picked.length + (packGame && !selected ? 1 : 0) + (packLoader && !(mode === "mod" && selected) && (mode === "mod" || mode === "modpack") ? 1 : 0));
+  function resetFilters() { picked = []; packGame = ""; packLoader = ""; }
+
+  // Search again (with a short pause while typing) whenever tab, query, sort, filters or instance change.
   $effect(() => {
     void mode;
+    void picked;
     void query;
     void sort;
     void packGame;
@@ -248,7 +269,7 @@
 <div class="tabsrow">
   <div class="modes" role="tablist" aria-label={t("Was suchen")}>
     {#each (["mod", "modpack", "resourcepack", "shader"] as const).filter((m) => m !== "modpack" || !selected) as m (m)}
-      <button role="tab" aria-selected={mode === m} class:on={mode === m} onclick={() => { mode = m; hits = []; }}>{t(TAB_TITLE[m])}</button>
+      <button role="tab" aria-selected={mode === m} class:on={mode === m} onclick={() => { mode = m; hits = []; picked = []; }}>{t(TAB_TITLE[m])}</button>
     {/each}
   </div>
   <!-- Own favorites of the current kind; the label follows the tab (Meine Mods, Meine Shader …). -->
@@ -264,21 +285,7 @@
       {mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Jedes wird mit einem Klick zu einer eigenen Instanz.")}
     </p>
   </div>
-  {#if mode === "modpack"}
-    <div class="filters">
-      <select bind:value={packGame} aria-label={t("Minecraft-Version")}>
-        <option value="">{t("Alle Versionen")}</option>
-        {#each gameVersions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}
-      </select>
-      <select bind:value={packLoader} aria-label={t("Loader")}>
-        <option value="">{t("Alle Loader")}</option>
-        <option value="fabric">{t("Fabric")}</option>
-        <option value="neoforge">{t("NeoForge")}</option>
-        <option value="forge">{t("Forge")}</option>
-        <option value="quilt">{t("Quilt")}</option>
-      </select>
-    </div>
-  {:else if targets.length}
+  {#if mode !== "modpack" && targets.length}
     <!-- Install target, deliberately quiet: just a hint and the 4-block button. -->
     <div class="target">
       <span class="hint">{t("Installieren in")}</span>
@@ -338,7 +345,60 @@
       <option value="updated">{t("Zuletzt aktualisiert")}</option>
       <option value="newest">{t("Neueste")}</option>
     </select>
+    <button class="filter-btn" class:on={filtersOpen || filterCount > 0} aria-expanded={filtersOpen} onclick={() => (filtersOpen = !filtersOpen)}>
+      <Icon name="sliders" size={18} /> {t("Filter")}{#if filterCount}<span class="count">{filterCount}</span>{/if}
+    </button>
   </div>
+
+  {#if filtersOpen}
+    <div class="filterbar">
+      <div class="frow">
+        <div class="fgroup">
+          <span class="flabel">{t("Quelle")}</span>
+          <div class="seg">
+            <button class="on" aria-pressed="true">Modrinth</button>
+            <button disabled title={t("Kommt, sobald CurseForge Kubiq für die Suche freischaltet.")}>CurseForge <span class="soon">{t("bald")}</span></button>
+          </div>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{t("Minecraft-Version")}</span>
+          {#if selected}
+            <span class="fixed" title={t("Kommt von der gewählten Instanz")}>{selected.gameVersion}</span>
+          {:else}
+            <select bind:value={packGame} aria-label={t("Minecraft-Version")}>
+              <option value="">{t("Alle Versionen")}</option>
+              {#each gameVersions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}
+            </select>
+          {/if}
+        </div>
+        {#if mode === "mod" || mode === "modpack"}
+          <div class="fgroup">
+            <span class="flabel">{t("Loader")}</span>
+            {#if mode === "mod" && selected}
+              <span class="fixed" title={t("Kommt von der gewählten Instanz")}>{loaderLabel(selected.loader)}</span>
+            {:else}
+              <div class="seg">
+                {#each [["", t("Alle")], ["fabric", "Fabric"], ["neoforge", "NeoForge"], ["forge", "Forge"], ["quilt", "Quilt"]] as [id, label] (id)}
+                  <button class:on={packLoader === id} aria-pressed={packLoader === id} onclick={() => (packLoader = id)}>{label}</button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
+        {#if filterCount}<button class="reset" onclick={resetFilters}>{t("Filter zurücksetzen")}</button>{/if}
+      </div>
+      {#each categoryGroups as g (g.header)}
+        <div class="fgroup cats">
+          <span class="flabel">{headerLabel(g.header)}</span>
+          <div class="chips">
+            {#each g.names as name (name)}
+              <button class="fchip" class:on={picked.includes(name)} aria-pressed={picked.includes(name)} onclick={() => toggleCategory(name)}>{categoryLabel(name)}</button>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   {#if error}<div class="notice bad">{error}</div>{/if}
 
@@ -489,8 +549,27 @@
   .modes { display: inline-flex; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: 999px; padding: 3px; margin-bottom: var(--s4); }
   .modes button { padding: 6px var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); }
   .modes button.on { background: var(--accent); color: #fff; }
-  .filters { display: flex; gap: var(--s2); }
-  .filters select { height: 40px; background: var(--bg-card); box-shadow: var(--depth); border-radius: var(--radius); }
+  .filter-btn { height: 50px; display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s4); border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); font-weight: 600; color: var(--text-dim); }
+  .filter-btn:hover, .filter-btn.on { color: var(--text); }
+  .filter-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  .filterbar { margin: calc(var(--s3) * -1) 0 var(--s5); padding: var(--s4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--depth); display: flex; flex-direction: column; gap: var(--s4); }
+  .frow { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-end; }
+  .fgroup { display: flex; flex-direction: column; gap: var(--s2); }
+  .flabel { font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  .fgroup select { height: 34px; min-width: 150px; border-radius: var(--radius-sm); }
+  .fixed { height: 34px; display: inline-flex; align-items: center; padding: 0 var(--s3); border-radius: var(--radius-sm); background: var(--bg); color: var(--text-dim); font-weight: 600; font-size: 13px; }
+  .seg { display: inline-flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .seg button { padding: 5px 12px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--text-dim); }
+  .seg button:hover:not(:disabled):not(.on) { color: var(--text); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .soon { font-size: 11px; font-weight: 500; margin-left: 4px; }
+  .reset { margin-left: auto; color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
+  .reset:hover { text-decoration: underline; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fchip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); font-size: 13px; font-weight: 500; }
+  .fchip:hover { color: var(--text); background: var(--bg-hover); }
+  .fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .small { font-size: 12px; }
   .head { display: flex; gap: var(--s3); align-items: flex-end; min-width: 0; padding: 0 var(--s4); }
   .title { display: flex; flex-direction: column; min-width: 0; }

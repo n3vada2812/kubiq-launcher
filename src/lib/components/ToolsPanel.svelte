@@ -9,6 +9,8 @@
     buildServer,
     compareModpacks,
     detectHardware,
+    getSettings,
+    setInstanceMemory,
     listInstalledMods,
     securityScan,
     type Quality,
@@ -22,6 +24,7 @@
   import { toast } from "$lib/toast.svelte";
   import CrashSearch from "./CrashSearch.svelte";
   import GraphView from "./GraphView.svelte";
+  import MemoryPicker from "./MemoryPicker.svelte";
 
   let { instance, instances, busy, onChanged, onDelete }: {
     instance: Instance;
@@ -31,6 +34,21 @@
     onChanged: () => void;
     onDelete?: () => void;
   } = $props();
+
+  // ---- Arbeitsspeicher (own RAM for this instance, else the settings value) ----
+  let globalMb = $state(4096);
+  let pcMb = $state<number | null>(null);
+  let ownMb = $state<number | null>(null);
+  $effect(() => { ownMb = instance.memoryMb ?? null; });
+  getSettings().then((s) => (globalMb = s.memoryMb)).catch(() => {});
+  detectHardware().then((r) => (pcMb = r.hardware.ramMb)).catch(() => {});
+  let memTimer: ReturnType<typeof setTimeout> | undefined;
+  function setMemory(mb: number | null) {
+    ownMb = mb;
+    clearTimeout(memTimer);
+    // Slider sends many values while dragging: save once it rests.
+    memTimer = setTimeout(() => setInstanceMemory(instance.id, mb).then(onChanged).catch((e) => (error = String(e))), 400);
+  }
 
   let showSearch = $state(false);
   let showGraph = $state(false);
@@ -175,6 +193,16 @@
     </section>
   {/if}
 
+  <section class="card wide">
+    {@render head("sliders", t("Arbeitsspeicher"), ownMb == null ? t("Nutzt den Wert aus den Einstellungen ({v} GB). Große Modpacks brauchen oft 6–10 GB.", { v: (globalMb / 1024).toLocaleString() }) : t("Eigener Wert nur für diese Instanz."))}
+    {#if ownMb == null}
+      <button class="btn" onclick={() => setMemory(globalMb)}>{t("Eigenen Wert einstellen")}</button>
+    {:else}
+      <MemoryPicker value={ownMb} {pcMb} onchange={(mb) => setMemory(mb)} />
+      <button class="btn" onclick={() => setMemory(null)}>{t("Wie in den Einstellungen")}</button>
+    {/if}
+  </section>
+
   {#if modded}
     <section class="card feature">
       {@render head("target", "Crash-Suche", t("Startet das Spiel mit immer weniger Mods, bis der Schuldige feststeht. Vollautomatisch."))}
@@ -282,6 +310,8 @@
 
 <style>
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); margin-bottom: var(--s5); }
+  .card.wide { grid-column: 1 / -1; justify-content: flex-start; }
+  .card.wide > .btn { align-self: flex-start; }
   .card { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s4); }
   /* The headline tool gets the purple frame. */
   .card.feature { border-color: var(--accent); }

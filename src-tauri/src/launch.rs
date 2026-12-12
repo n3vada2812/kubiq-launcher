@@ -458,7 +458,7 @@ async fn prepare(
         ("launcher_version", env!("CARGO_PKG_VERSION").into()),
     ]);
     emit_progress(app, id, &tr!("Bereite Schnellstart vor …", "Preparing quick start …"), 0, 0);
-    let mut args = build_args(&version, &vars, settings.memory_mb, logging.map(|(_, a)| a), instance.jvm_args.as_deref());
+    let mut args = build_args(&version, &vars, instance.memory_mb.unwrap_or(settings.memory_mb), logging.map(|(_, a)| a), instance.jvm_args.as_deref());
     // Own window size (Einstellungen → Spielfenster). Minecraft reads --width/--height in every
     // version; the version JSON's own resolution arguments stay off, so there are no doubles.
     if settings::valid_window_size(settings.window_width, settings.window_height) && settings.window_width > 0 {
