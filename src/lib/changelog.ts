@@ -2,6 +2,11 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.10.3": [
+    "Kacheln in der Bibliothek sind aufgeräumt: Loader und Version, Anzahl der Mods und wann du zuletzt gespielt hast, nichts wird mehr abgeschnitten.",
+    "Keine Punkte und Plaketten mehr: wenn das Spiel läuft, sagt es der Knopf selbst.",
+    "Neue Instanz ist wieder ganz einfach: Loader wählen, Version aus der Liste, fertig. Keine Bildkarten mehr.",
+  ],
   "0.10.1": [
     "Aufgeräumt: die Seite Versionen und der große Kasten oben in der Bibliothek sind weg.",
     "Ein paar Texte, die auf Englisch noch deutsch waren, sind jetzt übersetzt.",

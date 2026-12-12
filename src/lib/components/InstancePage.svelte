@@ -343,7 +343,6 @@
     <div class="meta">
       <span class="badge">{loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}</span>
       <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}{#if dropFor(instance.gameVersion)} · {dropFor(instance.gameVersion)?.name}{/if}</span>
-      {#if run?.state === "running"}<span class="running"><i></i>{t("Im Spiel")}</span>{/if}
       {#if run?.state === "crashed"}<button class="crashed" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt: Warum?")}</button>{/if}
     </div>
     {#if mosaic.length > 0}
@@ -672,8 +671,6 @@
   h1 { margin: 0 0 var(--s1); font-size: 24px; line-height: 1.2; }
   .meta { display: flex; gap: var(--s3); align-items: center; color: rgb(255 255 255 / 0.8); }
   .badge { background: rgb(12 11 15 / 0.55); padding: 2px var(--s2); border-radius: var(--radius-sm); font-weight: 600; color: #fff; font-size: 12px; }
-  .running { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-weight: 600; }
-  .running i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-soft); }
   .actions { display: flex; gap: var(--s2); }
   .crashed { display: inline-flex; align-items: center; gap: var(--s1); color: #ff8a80; font-weight: 600; padding: 0; }
   .crashed:hover { text-decoration: underline; }

@@ -10,7 +10,6 @@
   import Icon from "./Icon.svelte";
   import GoArrow from "./GoArrow.svelte";
   import InstanceCover from "./InstanceCover.svelte";
-  import { dropFor } from "$lib/drops";
 
   let {
     instance,
@@ -136,9 +135,7 @@
     checked={picked}
     onclick={(e) => onPick?.(e.shiftKey) /* no preventDefault: the browser would then undo the tick after our update */}
   />
-  {#if run?.state === "running"}
-    <span class="pill"><i></i>{t("Im Spiel")}</span>
-  {:else if run?.state === "crashed"}
+  {#if run?.state === "crashed"}
     <button class="pill bad" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt: Warum?")} <GoArrow size={12} /></button>
   {:else if run?.state === "failed"}
     <span class="pill bad"><Icon name="alert" size={14} /> {t("Fehler")}</span>
@@ -169,19 +166,13 @@
     <div class="row">
       <div class="info">
         <button class="name" title={instance.name} onclick={onOpen}>{instance.name}</button>
+        <!-- Two short lines, nothing cut off by the play button: "Fabric 1.20.1   9 Mods", then when.
+             The exact loader version and the play time are in the tooltips. -->
         <div class="meta">
-          <span title={instance.loaderVersion ?? ""}>
-            {loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}
-          </span>
-          <span class="sep-dot"></span>
-          <span title={dropFor(instance.gameVersion)?.name ?? ""}>{instance.gameVersion}</span>
-          {#if instance.loader !== "vanilla"}
-            <span class="sep-dot"></span>
-            <span>{instance.modCount} {instance.modCount === 1 ? t("Mod") : t("Mods")}</span>
-          {/if}
+          <span class="ver" title={instance.loaderVersion ? `${loaderLabel(instance.loader)} ${shortLoaderVersion(instance)}` : ""}>{loaderLabel(instance.loader)} {instance.gameVersion}</span>
+          {#if instance.loader !== "vanilla"}<span>{instance.modCount} {instance.modCount === 1 ? t("Mod") : t("Mods")}</span>{/if}
         </div>
-        <!-- Last played + total play time, e.g. "Gestern · 12 Std gespielt". -->
-        <div class="played">{ago(instance.lastPlayed)}{#if playtime(instance.playtimeSecs ?? 0)} · {playtime(instance.playtimeSecs ?? 0)}{/if}</div>
+        <div class="played" title={playtime(instance.playtimeSecs ?? 0) || ""}>{ago(instance.lastPlayed)}</div>
         {#if updates > 0}
           <!-- Opens the instance; its mods tab shows the updates and "Alle aktualisieren". -->
           <button class="upd" onclick={onOpen}><Icon name="download" size={12} /> {updates === 1 ? t("1 Mod-Update") : t("{n} Mod-Updates", { n: updates })}</button>
@@ -263,7 +254,6 @@
     font-size: 12px;
     font-weight: 600;
   }
-  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-soft); }
   .pill.bad { color: #ff8a80; }
   button.pill:hover { text-decoration: underline; }
 
@@ -305,9 +295,9 @@
     text-overflow: ellipsis;
   }
   .name:hover { text-decoration: underline; }
-  .meta { display: flex; gap: 6px; align-items: center; margin-top: 2px; color: var(--text-dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
-  .sep-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-faint); flex-shrink: 0; }
-  .played { margin-top: 1px; font-size: 12px; color: var(--text-faint); }
+  .meta { display: flex; gap: var(--s3); align-items: baseline; margin-top: 2px; color: var(--text-faint); font-size: 13px; white-space: nowrap; overflow: hidden; }
+  .meta .ver { color: var(--text-dim); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .played { margin-top: 1px; font-size: 12.5px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .upd { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border: 0; border-radius: 999px; background: var(--bg-tint); color: var(--accent-soft); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
   .upd:hover { color: var(--text); }
 

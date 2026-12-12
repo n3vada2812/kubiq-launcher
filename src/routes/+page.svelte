@@ -538,10 +538,10 @@
           <h1>{t("Bibliothek")}</h1>
           {#if library.length}
             <p class="stats">
-              <b>{library.length}</b> {library.length === 1 ? t("Instanz") : t("Instanzen")}
-              <span class="dot"></span><b>{totalMods}</b> {t("Mods")}
-              {#if lastPlayed}<span class="dot"></span>{t("Zuletzt:")} <button class="link" onclick={() => openInstance(lastPlayed)}>{lastPlayed.name}</button>{/if}
-              <span class="dot"></span><button class="link" onclick={() => (showStats = true)}>{t("Deine Statistik")}</button>
+              <span><b>{library.length}</b> {library.length === 1 ? t("Instanz") : t("Instanzen")}</span>
+              <span><b>{totalMods}</b> {t("Mods")}</span>
+              {#if lastPlayed}<span>{t("Zuletzt:")} <button class="link" onclick={() => openInstance(lastPlayed)}>{lastPlayed.name}</button></span>{/if}
+              <button class="link" onclick={() => (showStats = true)}>{t("Deine Statistik")}</button>
             </p>
           {/if}
         </div>
@@ -804,9 +804,8 @@
   main { flex: 1; overflow-y: auto; padding: var(--s6); }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
   h1 { margin: 0; font-size: 24px; line-height: 1.2; }
-  .stats { margin: var(--s2) 0 0; color: var(--text-dim); display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .stats { margin: var(--s2) 0 0; color: var(--text-dim); display: flex; align-items: center; gap: var(--s2) var(--s5); flex-wrap: wrap; }
   .stats b { color: var(--text); }
-  .stats .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-faint); }
   .link { padding: 0; color: var(--accent-soft); font-weight: 600; }
   .link:hover { text-decoration: underline; }
 

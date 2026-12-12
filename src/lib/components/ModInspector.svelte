@@ -199,8 +199,8 @@
   section { display: flex; flex-direction: column; gap: var(--s2); border-top: 1px solid var(--border); padding-top: var(--s4); }
   .notes { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); max-height: 260px; overflow: auto; padding: var(--s2) var(--s3); background: var(--bg-field); border-radius: var(--radius-sm); }
   .notes b { color: var(--text); margin-top: 4px; }
-  .notes .li { padding-left: 14px; position: relative; }
-  .notes .li::before { content: ""; position: absolute; left: 3px; top: 0.6em; width: 4px; height: 4px; border-radius: 50%; background: var(--text-faint, var(--text-dim)); }
+  /* List items are just indented, no bullet dots (owner rule). */
+  .notes .li { padding-left: 14px; }
   section.update { flex-direction: row; align-items: center; gap: var(--s2); color: var(--accent-soft); }
   h3 { margin: 0; font-size: 13px; color: var(--text-dim); font-weight: 700; }
   .hint { margin: 0; color: var(--text-faint); font-size: 12px; }

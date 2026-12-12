@@ -230,11 +230,9 @@
       </div>
       <p class="sub">{t("We love simplicity.")}</p>
 
-      <!-- While the game runs: say so, and the button only offers "Beenden". A failed start
+      <!-- While the game runs the button itself says "Beenden" (no extra badge). A failed start
            shows its reason here (e.g. "Bitte anmelden"), so a click never seems to do nothing. -->
-      {#if run?.state === "running"}
-        <span class="ingame"><i></i>{t("Im Spiel")}</span>
-      {:else if run?.state === "failed" && run.message}
+      {#if run?.state === "failed" && run.message}
         <p class="failed">{run.message}</p>
       {/if}
 
@@ -398,9 +396,6 @@
 </div>
 
 <style>
-  .ingame { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 28px; padding: 0 12px; border-radius: 999px; background: oklch(0.62 0.17 289 / 0.18); color: var(--text); font-size: 13px; font-weight: 600; }
-  .ingame i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-soft); animation: ingame-pulse 1.6s ease-in-out infinite; }
-  @keyframes ingame-pulse { 50% { opacity: 0.35; } }
   .failed { margin: 0; max-width: 440px; font-size: 13px; color: var(--text-dim); padding: 8px 12px; border-radius: 10px; background: var(--bg-hover); }
   /*
    * Design notes for this page:
