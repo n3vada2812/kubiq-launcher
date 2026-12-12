@@ -3,7 +3,13 @@
 Sammlung von Ideen, die noch nicht gebaut sind. Erledigtes fliegt hier raus.
 
 ## Gerade dran
-- (nichts offen, Welten-Browser ist fertig)
+- CurseForge-Mods in Entdecken (wartet auf volle Freischaltung des API-Schlüssels)
+
+## Später (2026-12-12 gemerkt)
+- **Linux-Version**: baut GitHub Actions kostenlos mit.
+- **Discord-Status**: „Spielt Kubiq Client 1.21.11“ mit Kubiq-Logo.
+- Update-Hinweis auf den Kacheln, Mod-Profile pro Instanz, Welt-Backup vor dem Spielen,
+  Konfliktliste online, Mixin-Konflikte erkennen, „Hilfe holen“-Bericht nach Abstürzen.
 
 ## Optik
 - Erledigt: helles Design, Mod-Icons im Instanz-Banner, leere Zustände mit Block-Zeichnungen,
