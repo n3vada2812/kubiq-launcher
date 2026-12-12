@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   import { KIND_TEXT } from "$lib/content";
   // "Zu Modpack hinzufügen": a mod from Entdecken goes into an instance the player picks here.
@@ -171,11 +172,7 @@
 
       <label class="version">
         <span>{t("Version")}</span>
-        <select bind:value={versionId}>
-          {#each versions as v (v.id)}
-            <option value={v.id}>{label(v)}{chosen && fits(v, chosen) ? "  ✓" : ""}</option>
-          {/each}
-        </select>
+        <Select full bind:value={versionId} label={t("Version")} options={versions.map((v) => ({ value: v.id, label: label(v), hint: chosen && fits(v, chosen) ? t("passt") : undefined }))} />
       </label>
       {#if mismatch && chosen && version}
         <p class="warn">
@@ -228,7 +225,6 @@
   .state { white-space: nowrap; }
   .version { display: flex; flex-direction: column; gap: 4px; }
   .version span { font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .version select { width: 100%; }
   /* Not orange: green/orange/red belong to the mod check only. */
   .warn { margin: 0; font-size: 13px; color: var(--accent-soft); }
   .error { color: var(--danger); margin: 0; }

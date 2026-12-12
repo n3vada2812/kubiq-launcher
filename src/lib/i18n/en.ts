@@ -4,9 +4,6 @@
 //
 // Check for missing entries: node scripts/i18n-check.mjs
 export const en: Record<string, string> = {
-  "  (Snapshot)": "  (snapshot)",
-  "  (empfohlen)": "  (recommended)",
-  " (keine Mods möglich)": " (no mods possible)",
   " Automatisch dazu: {list}.": " Added automatically: {list}.",
   " Für Shader brauchst du noch Iris als Mod.": " For shaders you also need the Iris mod.",
   " {done} von {total}": " {done} of {total}",
@@ -456,6 +453,10 @@ export const en: Record<string, string> = {
   "Schick die Datei deinen Freunden. Sie können sie in Kubiq (Importieren), der Modrinth App oder in Prism öffnen.": "Send the file to your friends. They can open it in Kubiq (Import), the Modrinth App or Prism.",
   "Schließen": "Close",
   "Suche leeren": "Clear search",
+  "Suchen …": "Search …",
+  "empfohlen": "recommended",
+  "keine Mods möglich": "no mods possible",
+  "passt": "fits",
   "Entdecken hat jetzt Filter: Minecraft-Version, Loader und Kategorien wie Abenteuer oder Magie.": "Discover now has filters: Minecraft version, loader and categories like Adventure or Magic.",
   "Arbeitsspeicher aufs MB genau einstellen, und für jede Instanz einen eigenen Wert (Werkzeuge).": "Set memory to the exact MB, and give each instance its own value (Tools).",
   "Bevor eine Mod installiert wird, probiert Kubiq sie aus und fragt, wenn sie etwas kaputt machen würde.": "Before a mod is installed, Kubiq tries it first and asks if it would break something.",

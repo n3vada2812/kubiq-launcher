@@ -40,7 +40,7 @@
 </script>
 
 <div class="screen" role="dialog" aria-label={t("{name} wird gestartet", { name: instance.name })}>
-  <div class="box">
+  <div class="box launch-box">
     <div class="art"><InstanceCover name={instance.name} height={220} variant="banner" built={built} /></div>
     <div class="body">
       <h2>{instance.name}</h2>
@@ -73,7 +73,7 @@
   .body { padding: var(--s5); }
   h2 { margin: 0; font-size: 20px; }
   .stage { margin: var(--s1) 0 var(--s3); color: var(--text-dim); min-height: 1.5em; }
-  .bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .bar { height: 6px; background: var(--bg-field); border-radius: 3px; overflow: hidden; }
   .fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
   .steps { list-style: none; padding: 0; margin: var(--s5) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
   .steps li { display: flex; align-items: center; gap: var(--s2); color: var(--text-faint); font-weight: 600; font-size: 14px; }

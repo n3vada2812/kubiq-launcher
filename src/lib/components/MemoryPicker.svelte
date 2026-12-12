@@ -48,7 +48,7 @@
 <style>
   .mem { display: flex; align-items: center; gap: var(--s3); }
   .slider { flex: 1; min-width: 0; padding: 0; accent-color: var(--accent); }
-  .exact { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 10px 0 2px; flex: none; }
+  .exact { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-field); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 10px 0 2px; flex: none; }
   .exact:focus-within { border-color: var(--accent); }
   .exact.invalid { border-color: var(--danger); }
   .exact input { width: 72px; border: 0; background: none; padding: 6px 4px 6px 8px; text-align: right; font-variant-numeric: tabular-nums; outline: none; }

@@ -78,7 +78,7 @@
   .log {
     flex: 1;
     overflow: auto;
-    background: var(--bg);
+    background: var(--bg-field);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: var(--s3) var(--s3);

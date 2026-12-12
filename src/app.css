@@ -19,6 +19,9 @@
   --caption-bg: oklch(0.145 0.01 295 / 0.88);
   --mix-base: oklch(0.185 0.016 295);
   --bg-tint: oklch(0.255 0.06 293);
+  /* Inset surfaces: text fields, segmented controls, chips. A shade below the card in the
+     solid themes; in the glass themes a light veil, never a black hole in the glass. */
+  --bg-field: oklch(0.15 0.012 295);
 
   /* Depth in dark mode: shadows vanish on near-black, so raised surfaces are lighter and
      get a faint light edge on top instead. */
@@ -79,6 +82,7 @@ html[data-theme="light"] {
   --caption-bg: oklch(1 0 0 / 0.92);
   --mix-base: oklch(0.965 0.008 295);
   --bg-tint: oklch(0.94 0.04 293);
+  --bg-field: oklch(0.985 0.004 295);
   /* Light mode can use real shadows. */
   --depth: 0 1px 2px oklch(0.3 0.05 295 / 0.06);
   --depth-pop: 0 12px 32px oklch(0.3 0.05 295 / 0.14);
@@ -115,6 +119,7 @@ html[data-theme="glass"] {
   --caption-bg: oklch(0.14 0.015 295 / 0.7);
   --mix-base: oklch(0.2 0.025 295);
   --bg-tint: oklch(0.32 0.08 293 / 0.5);
+  --bg-field: oklch(1 0 0 / 0.055);
   /* Glass edge: a thin bright line on top (light hits the edge) + a soft drop shadow. */
   --depth: inset 0 1px 0 oklch(1 0 0 / 0.09);
   --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 16px 40px oklch(0 0 0 / 0.45);
@@ -139,6 +144,7 @@ html[data-theme="glass-light"] {
   --caption-bg: oklch(1 0 0 / 0.78);
   --mix-base: oklch(0.97 0.012 295);
   --bg-tint: oklch(0.93 0.05 293 / 0.7);
+  --bg-field: oklch(1 0 0 / 0.6);
   --depth: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 1px 3px oklch(0.3 0.05 295 / 0.08);
   --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 16px 40px oklch(0.3 0.06 295 / 0.16);
   --text: oklch(0.2 0.03 295);
@@ -181,11 +187,12 @@ html:is([data-theme="glass"], [data-theme="glass-light"]) body::after {
   width: 360px; height: 360px; left: 38%; top: 42%;
   background: var(--glow-3);
 }
-html:is([data-theme="glass"], [data-theme="glass-light"]) :is(.side, .titlebar, .overlay > .dialog, .overlay > .confirm, .menu, .packmenu, .target-menu, .toast, .inspector) {
+html:is([data-theme="glass"], [data-theme="glass-light"]) :is(.side, .titlebar, .dialog, .confirm, .menu, .packmenu, .target-menu, .sel-menu, .toast, .inspector, .launch-box) {
   backdrop-filter: var(--glass-blur);
 }
 /* Dialog backdrops: lighter and blurred instead of a plain dark sheet. */
-html:is([data-theme="glass"], [data-theme="glass-light"]) .overlay > .backdrop { background: var(--scrim) !important; backdrop-filter: blur(6px); }
+/* Every dialog backdrop (some dialogs sit inside theirs), not only the .overlay ones. */
+html:is([data-theme="glass"], [data-theme="glass-light"]) .backdrop:not(.lb-bg) { background: var(--scrim) !important; backdrop-filter: blur(6px); }
 
 * { box-sizing: border-box; }
 
@@ -210,17 +217,17 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
 input:focus-visible, select:focus-visible { outline: none; }
 
-input, select {
+input, select, textarea {
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--bg-field);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: var(--s2) var(--s3);
   outline: none;
 }
-input:hover, select:hover { border-color: var(--border-strong); }
-input:focus, select:focus { border-color: var(--accent); }
+input:hover, select:hover, textarea:hover { border-color: var(--border-strong); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
 /* Buttons: icon + text side by side. Hover changes the background, it doesn't "fade". */
 .btn {
@@ -372,3 +379,39 @@ html:is([data-theme="light"], [data-theme="glass-light"]) :is(.mod-icon-img, .wi
 /* Rows that scroll sideways fade out at the edge instead of being cut hard (a mask, not a
    visible color gradient). */
 .fade-x { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+
+/* Own checkbox and slider instead of the Windows ones (white box, grey track). Plain type
+   selectors beat the base input rule; a component's own scoped look (the mod switch) still wins. */
+input[type="checkbox"] {
+  appearance: none;
+  width: 18px; height: 18px; padding: 0; margin: 0; flex: none;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-field);
+  display: inline-grid; place-items: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+input[type="checkbox"]:hover { border-color: var(--accent-soft); }
+input[type="checkbox"]:is(:checked, :indeterminate) { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg) scale(0); transition: transform 0.12s var(--ease-out); }
+input[type="checkbox"]:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+input[type="checkbox"]:indeterminate::after { width: 9px; height: 0; border-left: 0; transform: none; }
+input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
+
+input[type="range"] {
+  appearance: none;
+  height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--bg-active); }
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px; height: 18px; margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transition: transform 0.12s var(--ease-out);
+}
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-soft); outline-offset: 2px; }

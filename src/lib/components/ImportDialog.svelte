@@ -152,7 +152,7 @@
 
   .busy { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) 0; }
   .stage { font-weight: 600; }
-  .bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .bar { height: 6px; background: var(--bg-field); border-radius: 3px; overflow: hidden; }
   .fill { height: 100%; background: var(--accent); transition: width 0.2s; }
   .fill.indeterminate { animation: slide 1.2s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }

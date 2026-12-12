@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   // "Neue Instanz" popup: name, Minecraft version, mod loader.
   // Second mode "FPS-Paket": a ready Fabric instance with performance mods (see fpsPack.ts).
@@ -200,11 +201,7 @@
       {:else if versions.length === 0}
         <div class="loading">{t("Lade Versionen von Mojang …")}</div>
       {:else}
-        <select bind:value={version}>
-          {#each shown as v (v.id)}
-            <option value={v.id}>{v.id}{v.kind === "snapshot" ? t("  (Snapshot)") : ""}</option>
-          {/each}
-        </select>
+        <Select full bind:value={version} label={t("Minecraft-Version")} options={shown.map((v) => ({ value: v.id, label: v.id, hint: v.kind === "snapshot" ? t("Snapshot") : undefined }))} />
       {/if}
     </label>
     <label class="check">
@@ -220,11 +217,7 @@
         {:else if loaderError}
           <div class="error">{loaderError}</div>
         {:else}
-          <select bind:value={loaderVersion}>
-            {#each loaderVersions as lv (lv.id)}
-              <option value={lv.id}>{lv.label}{lv.recommended ? t("  (empfohlen)") : ""}</option>
-            {/each}
-          </select>
+          <Select full bind:value={loaderVersion} label={t("{v}-Version", { v: loaderLabel(loader) })} options={loaderVersions.map((lv) => ({ value: lv.id, label: lv.label, hint: lv.recommended ? t("empfohlen") : undefined }))} />
         {/if}
       </label>
     {/if}
@@ -271,7 +264,7 @@
   .check { flex-direction: row; align-items: center; gap: var(--s2); margin-top: -8px; font-size: 14px; color: var(--text-dim); }
 
   .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
-  .segmented button { padding: 7px var(--s4); border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); font-size: 14px; }
+  .segmented button { padding: 7px var(--s4); border-radius: var(--radius-sm); background: var(--bg-field); border: 1px solid var(--border); font-size: 14px; }
   .segmented button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 
   .loading { color: var(--text-dim); padding: 9px 0; }

@@ -189,7 +189,7 @@
   .hint { margin: 0; color: var(--text-dim); font-size: 13px; }
   .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); }
 
-  .canvas { position: relative; flex: 1; min-height: 0; background: var(--bg); border-radius: var(--radius); overflow: hidden; cursor: grab; user-select: none; }
+  .canvas { position: relative; flex: 1; min-height: 0; background: var(--bg-field); border-radius: var(--radius); overflow: hidden; cursor: grab; user-select: none; }
   .canvas:active { cursor: grabbing; }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; }
   svg { width: 100%; height: 100%; display: block; }

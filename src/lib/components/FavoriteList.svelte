@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   // List of favorites with checkboxes: install one or many into an instance, or save the chosen
   // ones as an own pack. Used by the Manager (all kinds, grouped) and by Entdecken's
@@ -143,10 +144,7 @@
       </label>
       <div class="grow"></div>
       {#if !target}
-        <select bind:value={targetId} aria-label={t("Ziel-Instanz")}>
-          <option value="">{t("Instanz wählen …")}</option>
-          {#each instances as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-        </select>
+        <Select small bind:value={targetId} label={t("Ziel-Instanz")} placeholder={t("Instanz wählen …")} options={instances.map((i) => ({ value: i.id, label: i.name }))} />
       {/if}
       <button class="icon-btn" disabled={!picked.length} title={t("Auswahl als Code teilen")} aria-label={t("Auswahl teilen")} onclick={shareChosen}><Icon name="share" size={16} /></button>
       <div class="packwrap">
@@ -223,7 +221,6 @@
   .bar { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); padding: 8px 8px 8px 14px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); }
   .all { display: flex; align-items: center; gap: var(--s2); font-size: 13px; font-weight: 600; color: var(--text-dim); cursor: pointer; }
   .grow { flex: 1; }
-  .bar select { height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
   .into { margin: 0 0 var(--s4) 4px; font-size: 12px; color: var(--text-faint); }
   .into b { color: var(--text-dim); }
   .packwrap { position: relative; }

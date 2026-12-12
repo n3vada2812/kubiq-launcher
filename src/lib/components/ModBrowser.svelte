@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   // "Entdecken": search Modrinth for mods (that fit the chosen instance) or whole modpacks.
   // Clicking a card opens its detail page (ProjectView) with pictures, description and versions.
@@ -339,12 +340,7 @@
       <Icon name="search" size={20} />
       <SearchField bare style="height: 100%" placeholder={mode === "shader" ? t("Shader suchen, z. B. Complementary, BSL …") : mode === "resourcepack" ? t("Ressourcenpakete suchen, z. B. Faithful, Fresh Animations …") : mode === "mod" ? t("Mods suchen, z. B. Sodium, JEI, Create …") : t("Modpacks suchen, z. B. Fabulously Optimized, Cobblemon …")} bind:value={query} />
     </div>
-    <select bind:value={sort} aria-label={t("Sortierung")}>
-      <option value="relevance">{t("Relevanz")}</option>
-      <option value="downloads">{t("Downloads")}</option>
-      <option value="updated">{t("Zuletzt aktualisiert")}</option>
-      <option value="newest">{t("Neueste")}</option>
-    </select>
+    <Select bind:value={sort} height={50} label={t("Sortierung")} options={[{ value: "relevance", label: t("Relevanz") }, { value: "downloads", label: t("Downloads") }, { value: "updated", label: t("Zuletzt aktualisiert") }, { value: "newest", label: t("Neueste") }]} />
     <button class="filter-btn" class:on={filtersOpen || filterCount > 0} aria-expanded={filtersOpen} onclick={() => (filtersOpen = !filtersOpen)}>
       <Icon name="sliders" size={18} /> {t("Filter")}{#if filterCount}<span class="count">{filterCount}</span>{/if}
     </button>
@@ -365,10 +361,7 @@
           {#if selected}
             <span class="fixed" title={t("Kommt von der gewählten Instanz")}>{selected.gameVersion}</span>
           {:else}
-            <select bind:value={packGame} aria-label={t("Minecraft-Version")}>
-              <option value="">{t("Alle Versionen")}</option>
-              {#each gameVersions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}
-            </select>
+            <Select small bind:value={packGame} label={t("Minecraft-Version")} options={[{ value: "", label: t("Alle Versionen") }, ...gameVersions.map((v) => ({ value: v.id, label: v.id }))]} />
           {/if}
         </div>
         {#if mode === "mod" || mode === "modpack"}
@@ -505,7 +498,6 @@
   .search:focus-within { border-color: var(--accent); color: var(--accent-soft); }
   /* The input itself is SearchField (bare); it fills the rest of the box. */
   .search :global(.sf) { flex: 1; font-size: 15px; }
-  .searchbar select { height: 50px; border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--depth); }
 
   .notice {
     display: flex;
@@ -556,9 +548,8 @@
   .frow { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-end; }
   .fgroup { display: flex; flex-direction: column; gap: var(--s2); }
   .flabel { font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .fgroup select { height: 34px; min-width: 150px; border-radius: var(--radius-sm); }
-  .fixed { height: 34px; display: inline-flex; align-items: center; padding: 0 var(--s3); border-radius: var(--radius-sm); background: var(--bg); color: var(--text-dim); font-weight: 600; font-size: 13px; }
-  .seg { display: inline-flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .fixed { height: 34px; display: inline-flex; align-items: center; padding: 0 var(--s3); border-radius: var(--radius-sm); background: var(--bg-field); color: var(--text-dim); font-weight: 600; font-size: 13px; }
+  .seg { display: inline-flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
   .seg button { padding: 5px 12px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--text-dim); }
   .seg button:hover:not(:disabled):not(.on) { color: var(--text); }
   .seg button.on { background: var(--accent); color: #fff; }
@@ -567,7 +558,7 @@
   .reset { margin-left: auto; color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
   .reset:hover { text-decoration: underline; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .fchip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); font-size: 13px; font-weight: 500; }
+  .fchip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-field); color: var(--text-dim); font-size: 13px; font-weight: 500; }
   .fchip:hover { color: var(--text); background: var(--bg-hover); }
   .fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .small { font-size: 12px; }

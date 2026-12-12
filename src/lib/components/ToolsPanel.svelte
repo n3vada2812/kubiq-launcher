@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   // "Werkzeuge" tab: the bigger helpers for one instance, each as a card.
   import { onDestroy } from "svelte";
@@ -178,11 +179,7 @@
     <section class="card feature">
       {@render head("sliders", "Auto-Tune", t("Stellt Sichtweite, Grafik und Arbeitsspeicher passend zu deinem PC ein."))}
       <div class="row">
-        <select bind:value={tuneQuality} aria-label={t("Einstellung")}>
-          <option value="quality">{t("Beste Qualität")}</option>
-          <option value="balanced">{t("Ausgewogen")}</option>
-          <option value="performance">{t("Maximale Leistung")}</option>
-        </select>
+        <Select bind:value={tuneQuality} label={t("Einstellung")} options={[{ value: "quality", label: t("Beste Qualität") }, { value: "balanced", label: t("Ausgewogen") }, { value: "performance", label: t("Maximale Leistung") }]} />
         <button class="btn" disabled={busy || !!clientBusy} onclick={retune}>{t("Anwenden")}</button>
       </div>
     </section>
@@ -219,10 +216,7 @@
     {@render head("diff", t("Vergleichen"), t("Was ist anders als in einer anderen Instanz oder im Modpack eines Freundes?"))}
     <div class="row">
       {#if others.length}
-        <select bind:value={compareWith} aria-label={t("Instanz zum Vergleichen")}>
-          <option value="">{t("Instanz wählen …")}</option>
-          {#each others as o (o.id)}<option value={o.id}>{o.name}</option>{/each}
-        </select>
+        <Select bind:value={compareWith} label={t("Instanz zum Vergleichen")} placeholder={t("Instanz wählen …")} options={others.map((o) => ({ value: o.id, label: o.name }))} />
         <button class="btn" disabled={!compareWith || comparing} onclick={() => compare(compareWith)}>{t("Vergleichen")}</button>
       {/if}
       <button class="btn" disabled={comparing} onclick={() => compare(null)}><Icon name="import" size={16} /> {t(".mrpack")}</button>
@@ -323,7 +317,6 @@
   h4 { margin: var(--s3) 0 var(--s1); font-size: 13px; font-family: var(--font-display); }
   .hint { margin: 0; color: var(--text-dim); font-size: 13px; }
   .row { display: flex; gap: var(--s2); flex-wrap: wrap; }
-  .row select { height: 36px; flex: 1; min-width: 140px; }
   .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); white-space: pre-line; }
 
   .result { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); margin-bottom: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }

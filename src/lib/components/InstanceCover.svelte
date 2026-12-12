@@ -1,8 +1,12 @@
 <script lang="ts" module>
   // Each instance gets a stable color from its name, so covers are easy to tell apart
   // and stay the same after a restart. Same name = same color.
+  // Only hues that sit well next to the brand purple: no mustard, olive or green (those
+  // looked muddy on dark glass, and green is kept for nothing but the mod check).
+  const HUES = [250, 262, 274, 286, 298, 310, 322, 334, 346, 358, 200, 214, 228];
   export function instanceHue(name: string): number {
-    return [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+    const seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+    return HUES[seed % HUES.length];
   }
 
   // Small seeded random generator (mulberry32): the same name always gives the same

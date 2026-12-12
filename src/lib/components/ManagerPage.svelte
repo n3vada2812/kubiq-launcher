@@ -451,7 +451,7 @@
   .star { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--text-faint); flex: none; }
   .star:hover { background: var(--bg-hover); color: var(--text); }
   .star.on { color: var(--accent-soft); }
-  .seg { display: flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
+  .seg { display: flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
   .seg button { flex: 1; padding: 4px 0; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
   .seg button.on { background: var(--bg-active); color: var(--text); }
   .sbtns { display: flex; gap: var(--s2); align-items: center; }

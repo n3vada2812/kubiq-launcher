@@ -794,7 +794,7 @@
   .confirm h2 { margin: 0 0 var(--s2); font-size: 18px; }
   .confirm p { color: var(--text-dim); margin: 0 0 var(--s4); }
   .buttons { display: flex; justify-content: flex-end; gap: var(--s2); }
-  .problems { margin: 0 0 var(--s5); padding: var(--s3) var(--s3) var(--s3) var(--s6); background: var(--bg); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: var(--s2); }
+  .problems { margin: 0 0 var(--s5); padding: var(--s3) var(--s3) var(--s3) var(--s6); background: var(--bg-field); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: var(--s2); }
   .problems li::marker { color: var(--danger); }
   .problems .more { color: var(--text-dim); list-style: none; }
 </style>

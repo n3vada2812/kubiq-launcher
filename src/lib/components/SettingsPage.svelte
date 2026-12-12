@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t, applyLanguage } from "$lib/i18n.svelte";
   // Einstellungen: grouped like system settings. A small section list on the left, on the right
   // cards with one row per setting (what it does on the left, the control on the right).
@@ -229,10 +230,7 @@
               <b>{t("Spielfenster")}</b>
               <span>{t("Größe des Fensters beim Start. Steht Minecraft auf Vollbild, gilt das Vollbild.")}</span>
             </div>
-            <select value={sizeId} onchange={(e) => setSize((e.currentTarget as HTMLSelectElement).value)} aria-label={t("Spielfenster")}>
-              {#each SIZES as s (s.id)}<option value={s.id}>{t(s.label)}</option>{/each}
-              {#if !SIZES.some((s) => s.id === sizeId)}<option value={sizeId}>{settings.windowWidth} × {settings.windowHeight}</option>{/if}
-            </select>
+            <Select value={sizeId} onchange={setSize} label={t("Spielfenster")} options={[...SIZES.map((s) => ({ value: s.id, label: t(s.label) })), ...(SIZES.some((s) => s.id === sizeId) ? [] : [{ value: sizeId, label: `${settings.windowWidth} × ${settings.windowHeight}` }])]} />
           </div>
 
           <div class="row">
@@ -381,9 +379,8 @@
   .path { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px !important; color: var(--text-faint) !important; word-break: break-all; }
   .avatar { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-hover); font-weight: 700; color: var(--text-dim); flex: none; }
   .hint-small { display: block; margin-top: var(--s2); font-size: 12px; color: var(--text-faint); }
-  select { min-width: 220px; }
   .name { width: 180px; }
-  .seg { display: inline-flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex: none; }
+  .seg { display: inline-flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex: none; }
   /* Segment radius 10, padding 3 → buttons 7 (concentric). */
   .seg button { padding: 5px 14px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--text-dim); }
   .seg button.on { background: var(--accent); color: #fff; }

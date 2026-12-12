@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from "./Select.svelte";
   import { t } from "$lib/i18n.svelte";
   // Own pack → somewhere: into an existing instance, or a brand-new instance built from it
   // (Minecraft version + loader chosen here, then every item goes in one after another).
@@ -98,21 +99,17 @@
     {#if where === "existing"}
       <label class="field">
         <span>{t("Instanz")}</span>
-        <select bind:value={targetId}>
-          {#each instances as i (i.id)}
-            <option value={i.id} disabled={hasMods && !canTake(i, "mod")}>{i.name} · {loaderLabel(i.loader)} {i.gameVersion}{hasMods && !canTake(i, "mod") ? t(" (keine Mods möglich)") : ""}</option>
-          {/each}
-        </select>
+        <Select full bind:value={targetId} label={t("Instanz")} options={instances.map((i) => ({ value: i.id, label: i.name, hint: hasMods && !canTake(i, "mod") ? t("keine Mods möglich") : `${loaderLabel(i.loader)} ${i.gameVersion}`, disabled: hasMods && !canTake(i, "mod") }))} />
       </label>
       <p class="dim small">{t("Für jede Mod wird die passende Version gesucht. Was es für diese Instanz nicht gibt, wird übersprungen.")}</p>
     {:else}
       <label class="field"><span>{t("Name")}</span><input maxlength="60" bind:value={name} /></label>
       <div class="row">
         <label class="field"><span>{t("Minecraft")}</span>
-          <select bind:value={gameVersion}>{#each versions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}</select>
+          <Select full bind:value={gameVersion} label={t("Minecraft")} options={versions.map((v) => ({ value: v.id, label: v.id }))} />
         </label>
         <label class="field"><span>{t("Loader")}</span>
-          <select bind:value={loader}>{#each LOADER_CHOICES as l (l)}<option value={l}>{loaderLabel(l)}</option>{/each}</select>
+          <Select full bind:value={loader} label={t("Loader")} options={LOADER_CHOICES.map((l) => ({ value: l, label: loaderLabel(l) }))} />
         </label>
       </div>
       <p class="dim small">{t("Tipp: Nimm eine Version, für die es deine Mods gibt. Neueste Versionen haben oft noch nicht alle.{v}", { v: hasShaders ? t(" Für Shader brauchst du noch Iris als Mod.") : "" })}</p>
@@ -142,7 +139,7 @@
   h2 { margin: 2px 0; font-size: 20px; }
   .dim { color: var(--text-dim); font-size: 13px; }
   .small { margin: 0; font-size: 12px; }
-  .seg { display: flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+  .seg { display: flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
   .seg button { flex: 1; padding: 8px 0; border-radius: 9px; font-weight: 600; color: var(--text-dim); }
   .seg button.on { background: var(--accent); color: #fff; }
   .field { display: flex; flex-direction: column; gap: 6px; flex: 1; }

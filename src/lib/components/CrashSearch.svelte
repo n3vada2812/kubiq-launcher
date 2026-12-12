@@ -289,7 +289,7 @@
   .facts { margin: 0; padding-left: var(--s5); color: var(--text-dim); display: flex; flex-direction: column; gap: var(--s1); }
   .buttons { display: flex; justify-content: flex-end; gap: var(--s2); }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, 14px); gap: 4px; padding: var(--s3); background: var(--bg); border-radius: var(--radius); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 14px); gap: 4px; padding: var(--s3); background: var(--bg-field); border-radius: var(--radius); }
   .cell { width: 14px; height: 14px; border-radius: 3px; background: var(--bg-hover); transition: background 0.3s, outline-color 0.3s; outline: 2px solid transparent; outline-offset: -2px; }
   .cell.suspect { background: var(--accent); }
   .cell.on { outline-color: #fff; }
