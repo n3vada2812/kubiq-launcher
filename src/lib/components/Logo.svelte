@@ -20,7 +20,15 @@
       </mask>
     </defs>
     <rect class="tile" width="512" height="512" rx="116" fill="#7a4cf0" />
-    <path d="M256 80 L408 168 L408 344 L256 432 L104 344 L104 168 Z" fill="#ffffff" mask="url(#{mask})" />
+    <!-- The block as three faces (top, left, right). Solid themes: all white, looks exactly like
+         the one-piece silhouette. Glass themes: each face is frosted white at its own strength,
+         so it reads as a glass cube; still flat colors, no gradients. -->
+    <g mask="url(#{mask})">
+      <path class="face top" d="M256 80 L408 168 L256 256 L104 168 Z" fill="#ffffff" />
+      <path class="face left" d="M104 168 L256 256 L256 432 L104 344 Z" fill="#ffffff" />
+      <path class="face right" d="M408 168 L408 344 L256 432 L256 256 Z" fill="#ffffff" />
+      <path class="edge" d="M256 80 L408 168 L408 344 L256 432 L104 344 L104 168 Z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" />
+    </g>
   </svg>
 </span>
 
@@ -33,4 +41,9 @@
     box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.22), inset 0 1px 0 oklch(1 0 0 / 0.35), 0 4px 14px oklch(0.4 0.2 293 / 0.35);
   }
   :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .tile { fill: transparent; }
+  .edge { opacity: 0; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .top { fill-opacity: 0.92; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .left { fill-opacity: 0.62; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .right { fill-opacity: 0.42; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .edge { opacity: 0.55; }
 </style>
