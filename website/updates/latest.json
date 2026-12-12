@@ -1,11 +1,11 @@
 {
-    "version":  "0.8.3",
-    "notes":  "No more false red for Create and other mods with bundled libraries, one-click update for too-old dependencies, smooth Install all in FPS tips.",
-    "pub_date":  "2026-12-12T15:29:50Z",
+    "version":  "0.9.0",
+    "notes":  "CurseForge in Discover, folders in the library, storage overview, what\u0027s new for mod updates, share mod lists as a link.",
+    "pub_date":  "2026-12-12T15:43:55Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCtiME1mNFJoL2xIY2paS00veXFoTTBpai92NkVueCtxU29hOFY2SUVKSVpBa2xaTVltR3pDazJaVnNOekhjWkN6bjRsdVN3dDVFTmxXMnoxTkJLc0FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDg5MzkwCWZpbGU6S3ViaXFfMC44LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4zCjVnY2NhRU1nNHcxRUhhRnQyd2N6dVpWTFJ3TGRsZUdzVjNGT3oyNllxU3dxd1VpQTlVR0ZueG40dElqd2NuRnhyaVprbGtUcFgzVGJsblZkTEgxZUNBPT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.3_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDVQM3FxRVJldUlhaHJJbHIrVDZjTVoydjN2RlBqUURzTlRFdnFST0hDUGpRQW4xdmZHNkJldU9XZ2JaQ1RldXRLcmFKMXA4RkQ1MUJ2bUtpanNVb3dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkwMjM1CWZpbGU6S3ViaXFfMC45LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOS4wCkdDdjAxamxlbExrNnR6eFZ2VHF1S3Z3a3B0ZnNGc0p3Zkc4bTA1emdxc2lTVkVIRko3dnc5azJBaDcwb1g4ZHoxcmpPcm9DNG85WCtkdzlJdW5ab0JnPT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.9.0_x64-setup.exe"
                                          }
                   }
 }
