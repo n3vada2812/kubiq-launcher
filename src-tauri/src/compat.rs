@@ -20,7 +20,7 @@ use crate::instances::{self, Loader};
 use crate::modmeta::{self, DepKind, JarMeta, Kind, ModMeta, Req};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering::{self, Equal, Greater, Less};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use tauri::AppHandle;
 
 // ───────────────────────── versions ─────────────────────────
@@ -287,6 +287,7 @@ fn chosen<'a>(metas: &'a [ModMeta], accepted: &[Kind]) -> Vec<&'a ModMeta> {
 }
 
 /// Something that counts as installed: a mod, something bundled in a mod, or the game/loader itself.
+#[derive(Clone)]
 struct Provider {
     name: String,
     version: Option<String>,
@@ -489,12 +490,27 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
         }
     }
     // Bundled mods only after all top-level ones, so a separately installed copy wins.
+    // When several jars bundle the same library (Create and an addon both carry Porting Lib),
+    // the loader takes the NEWEST bundled copy, so we do too. Before, the first jar's older
+    // copy counted and Create was wrongly red ("needs Porting Lib 2.3.13, installed is 2.3.12").
+    let mut from_nested: HashSet<String> = HashSet::new();
     for jar in jars.iter().filter(|j| j.enabled) {
         for m in jar.meta.nested.iter().filter(|m| accepted.contains(&m.kind)) {
-            let provider = || Provider { name: m.name.clone(), version: m.version.clone(), file: Some(jar.file_name.clone()) };
-            present.entry(m.id.clone()).or_insert_with(provider);
-            for p in &m.provides {
-                present.entry(p.clone()).or_insert_with(provider);
+            let provider = Provider { name: m.name.clone(), version: m.version.clone(), file: Some(jar.file_name.clone()) };
+            for id in std::iter::once(&m.id).chain(m.provides.iter()) {
+                let newer = match present.get(id) {
+                    None => true,
+                    Some(old) if from_nested.contains(id) => match (&old.version, &m.version) {
+                        (Some(o), Some(n)) => cmp_versions(n, o) == Ordering::Greater,
+                        (None, Some(_)) => true,
+                        _ => false,
+                    },
+                    Some(_) => false, // a top-level jar or the loader itself: that one counts
+                };
+                if newer {
+                    present.insert(id.clone(), provider.clone());
+                    from_nested.insert(id.clone());
+                }
             }
         }
     }
@@ -593,8 +609,16 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                             };
                             // Mod loader too old → one click to the newest loader version.
                             let loader_fix = (p.file.is_none() && ["fabricloader", "quilt_loader", "forge", "neoforge"].contains(&d.id.as_str()))
-                                .then(|| Fix { action: "loader", target: String::new(), label: format!("{} aktualisieren", p.name) });
-                            add(Level::Error, text, loader_fix);
+                                .then(|| Fix { action: "loader", target: String::new(), label: tr!("{} aktualisieren", "Update {}", p.name) });
+                            // A mod that is too old: one click fetches the newest fitting version
+                            // from Modrinth (it replaces the old file, and a separate copy wins
+                            // over an old one bundled inside another mod). Not for Minecraft/Java.
+                            let update_fix = (p.file.is_some() && !is_builtin(&d.id)).then(|| Fix {
+                                action: "install",
+                                target: modrinth_slug(&d.id),
+                                label: tr!("{} aktualisieren", "Update {}", p.name),
+                            });
+                            add(Level::Error, text, loader_fix.or(update_fix));
                         }
                         Some(_) => {}
                         None if d.kind == DepKind::Optional => {}
@@ -602,14 +626,14 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                             Some((name, file)) => add(
                                 Level::Error,
                                 tr!("{} braucht {name}, aber {name} ist ausgeschaltet.", "{} needs {name}, but {name} is switched off.", m.name),
-                                Some(Fix { action: "enable", target: file.to_string(), label: format!("{name} einschalten") }),
+                                Some(Fix { action: "enable", target: file.to_string(), label: tr!("{name} einschalten", "Switch on {name}") }),
                             ),
                             None => {
                                 let name = missing_name(&d.id);
                                 let fix = (!is_builtin(&d.id)).then(|| Fix {
                                     action: "install",
                                     target: modrinth_slug(&d.id),
-                                    label: format!("{name} installieren"),
+                                    label: tr!("{name} installieren", "Install {name}"),
                                 });
                                 add(Level::Error, tr!("{} braucht {name}{spaced}, ist aber nicht installiert.", "{} needs {name}{spaced}, but it is not installed.", m.name), fix);
                             }
@@ -927,6 +951,16 @@ mod tests {
         api.meta.nested.push(fabric_mod("fabric-networking-api-v1", "4.0.0", vec![]));
         let r = run(&[api, jar("m.jar", true, vec![fabric_mod("m", "1", vec![("fabric-networking-api-v1", DepKind::Required, "*")])])]);
         assert_eq!(r["m.jar"].status, Status::Ok);
+    }
+
+    #[test]
+    fn newest_bundled_copy_counts() {
+        // An addon bundles an older Porting Lib, Create the newer one it needs (real case: Create 6).
+        let mut addon = jar("addon.jar", true, vec![fabric_mod("addon", "1", vec![])]);
+        addon.meta.nested.push(fabric_mod("porting_lib_base", "2.3.12+1.20.1", vec![]));
+        let mut create = jar("create.jar", true, vec![fabric_mod("create", "6.0.8", vec![("porting_lib_base", DepKind::Required, ">=2.3.13+1.20.1")])]);
+        create.meta.nested.push(fabric_mod("porting_lib_base", "2.3.13+1.20.1", vec![]));
+        assert_eq!(run(&[addon, create])["create.jar"].status, Status::Ok);
     }
 
     #[test]

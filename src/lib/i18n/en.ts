@@ -452,6 +452,7 @@ export const en: Record<string, string> = {
   "Schick die Datei deinen Freunden. Sie können sie in Kubiq (Importieren), der Modrinth App oder in Prism öffnen.": "Send the file to your friends. They can open it in Kubiq (Import), the Modrinth App or Prism.",
   "Schließen": "Close",
   "Suche leeren": "Clear search",
+  "Installiere {done} von {total} …": "Installing {done} of {total} …",
   "Mod-Symbole in Entdecken: Pixel-Logos wie Fabric API sind scharf, und das Banner scheint nicht mehr durch.": "Mod icons in Discover: pixel logos like Fabric API are sharp, and the banner no longer shines through.",
   "„Nach Updates suchen“ in den Einstellungen installiert ein gefundenes Update jetzt direkt, ohne Neustart von Kubiq.": "\"Check for updates\" in the settings now installs a found update right away, no Kubiq restart needed.",
   "Auf {version} aktualisieren": "Update to {version}",

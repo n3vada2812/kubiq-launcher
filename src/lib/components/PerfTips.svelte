@@ -12,29 +12,44 @@
   let hidden = $state(false);
   let installing = $state<string | null>(null);
   let error = $state("");
+  // "Alle installieren": done / total while it runs.
+  let allProgress = $state<{ done: number; total: number } | null>(null);
 
+  // Only a different instance loads the tips again. The parent hands over a fresh instance
+  // object after every change; reacting to that emptied and refilled the list (flicker).
+  const id = $derived(instance.id);
   $effect(() => {
-    void instance.id;
+    const current = id;
     tips = [];
-    performanceTips(instance.id).then((t) => (tips = t)).catch(() => (tips = []));
+    performanceTips(current).then((t) => { if (current === id) tips = t; }).catch(() => (tips = []));
   });
 
-  async function install(t: PerfTip) {
+  /** Installs one tip. `quiet`: don't reload the instance yet (Alle installieren does it once). */
+  async function install(t: PerfTip, quiet = false): Promise<boolean> {
     installing = t.projectId;
     error = "";
     try {
       await installMod(instance.id, t.projectId);
       tips = tips.filter((x) => x.projectId !== t.projectId);
-      onInstalled();
+      if (!quiet) onInstalled();
+      return true;
     } catch (e) {
       error = String(e);
+      return false;
     } finally {
       installing = null;
     }
   }
 
   async function installAll() {
-    for (const t of [...tips]) await install(t);
+    const list = [...tips];
+    allProgress = { done: 0, total: list.length };
+    for (const t of list) {
+      await install(t, true);
+      allProgress = { done: allProgress.done + 1, total: list.length };
+    }
+    allProgress = null;
+    onInstalled(); // one reload at the end, not one per mod
   }
 </script>
 
@@ -46,7 +61,9 @@
         <h3>{t("Mehr FPS holen")}</h3>
         <p>{t("Diese bewährten Mods fehlen noch und passen zu {gameVersion}.", { gameVersion: instance.gameVersion })}</p>
       </div>
-      <button class="btn small primary" disabled={!!installing || busy} onclick={installAll}>{t("Alle installieren")}</button>
+      <button class="btn small primary" disabled={!!installing || busy || !!allProgress} onclick={installAll}>
+        {allProgress ? t("Installiere {done} von {total} …", { done: Math.min(allProgress.done + 1, allProgress.total), total: allProgress.total }) : t("Alle installieren")}
+      </button>
       <button class="icon-btn" aria-label={t("Ausblenden")} title={t("Ausblenden")} onclick={() => (hidden = true)}><Icon name="close" size={16} /></button>
     </div>
     {#if error}<div class="err">{error}</div>{/if}
@@ -58,7 +75,7 @@
             <b>{tip.title}</b>
             <span>{tip.why}</span>
           </div>
-          <button class="btn small" disabled={!!installing || busy} onclick={() => install(tip)}>
+          <button class="btn small" disabled={!!installing || busy || !!allProgress} onclick={() => install(tip)}>
             {installing === tip.projectId ? t("Installiere …") : t("Installieren")}
           </button>
         </div>
@@ -68,7 +85,8 @@
 {/if}
 
 <style>
-  .tips { border: 1px solid var(--accent); border-radius: var(--radius); background: rgb(122 76 240 / 0.07); padding: var(--s4); margin-bottom: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+  /* Tint + icon color, no colored border (design rule). */
+  .tips { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-tint); padding: var(--s4); margin-bottom: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
   .head { display: flex; gap: var(--s3); align-items: center; }
   .badge { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius); background: var(--accent); color: #fff; display: grid; place-items: center; }
   .text { flex: 1; }
