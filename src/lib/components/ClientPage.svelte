@@ -29,6 +29,7 @@
   import { toast } from "$lib/toast.svelte";
   import { blur } from "svelte/transition";
   import ClientLogo from "./ClientLogo.svelte";
+  import ClientExtras from "./ClientExtras.svelte";
   import HeroScene from "./HeroScene.svelte";
   import Icon from "./Icon.svelte";
 
@@ -212,9 +213,9 @@
 
   // Short "what's new" list for the current client version (shown under the hero).
   const NEWS = [
+    { title: "Mit Freunden spielen", text: "Im Pause-Menü öffnet ein Klick deine Welt für Freunde und kopiert die Adresse." },
     { title: "Eigenes Hauptmenü und Ladebildschirm", text: "Kubiq Client statt Minecraft-Logo, glatte Schrift statt Pixeln." },
     { title: "Partikel- und Sound-Sparmodus", text: "Doppelte Effekte werden zusammengefasst, das spart FPS in großen Farmen." },
-    { title: "11 Leistungs-Mods eingebaut", text: "Lithium, FerriteCore, C2ME und mehr: immer dabei, nichts zu installieren." },
   ];
 </script>
 
@@ -382,6 +383,8 @@
       </div>
     </section>
   {/if}
+
+  {#if inst && loaded}<ClientExtras {inst} running={running || busy} {renderer} />{/if}
 
   <section>
     <h3>{t("Neu im Kubiq Client")}</h3>

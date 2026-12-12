@@ -23,6 +23,10 @@ final class ScreenButtons {
 		return 6 + 12 + 6 + Ui.width(font, "Kubiq Client") + 8;
 	}
 
+	private static int shareWidth(net.minecraft.client.Minecraft mc) {
+		return 8 + Ui.width(mc.font, ShareWorld.label(mc)) + 8;
+	}
+
 	static void install() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, sw, sh) -> {
 			// Pause menu opened with F3+Esc has no buttons: leave it empty there too.
@@ -37,11 +41,23 @@ final class ScreenButtons {
 				Ui.round(g, X, Y, w, H, hover ? 0xF0262033 : 0xD01C1825);
 				g.blit(RenderPipelines.GUI_TEXTURED, LOGO, X + 6, Y + 4, 0, 0, 12, 12, 256, 256, 256, 256);
 				Ui.drawBold(g, mc.font, "Kubiq Client", X + 24, Y + 6, Ui.TEXT);
+				if (ShareWorld.available(mc)) {
+					// Second chip: open the world to friends (e4mc), then copy its address.
+					int sx = X + w + 6, sw2 = shareWidth(mc);
+					boolean shareHover = Ui.inside(mx, my, sx, Y, sw2, H);
+					Ui.round(g, sx, Y, sw2, H, shareHover ? 0xFF8B62F3 : Ui.ACCENT);
+					Ui.drawBold(g, mc.font, ShareWorld.label(mc), sx + 8, Y + 6, 0xFFFFFFFF);
+				}
 				g.pose().popMatrix();
 			});
 			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
 				if (e.button() == 0 && Ui.inside(e.x() / f, e.y() / f, X, Y, width(mc.font), H)) {
 					mc.setScreen(new KubiqScreen(screen));
+					return false;
+				}
+				int sx = X + width(mc.font) + 6;
+				if (e.button() == 0 && ShareWorld.available(mc) && Ui.inside(e.x() / f, e.y() / f, sx, Y, shareWidth(mc), H)) {
+					ShareWorld.click(mc);
 					return false;
 				}
 				return true;

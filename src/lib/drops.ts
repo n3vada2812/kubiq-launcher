@@ -58,3 +58,52 @@ export function dropFor(version: string | null | undefined): Drop | null {
   }
   return null;
 }
+
+/** All updates, newest first, each once (for the "Versionen" page). */
+export function allDrops(): { prefix: string; drop: Drop }[] {
+  const seen = new Set<string>();
+  const out: { prefix: string; drop: Drop }[] = [];
+  for (const [prefix, drop] of TABLE) {
+    if (seen.has(drop.name)) continue;
+    seen.add(drop.name);
+    out.push({ prefix, drop });
+  }
+  return out;
+}
+
+/** Same update? ("1.21.9" and "1.21.10" are both The Copper Age.) */
+export const sameDrop = (version: string, drop: Drop) => dropFor(version)?.name === drop.name;
+
+export interface About {
+  /** German key, shown with t(). Our own short words, not Mojang's texts. */
+  text: string;
+  /** German keys too. */
+  tags: string[];
+  /** Version most mods exist for, if this update is a popular one for modding. */
+  modded?: string;
+}
+
+// Only updates we can describe for sure; newer ones show just their name and versions.
+export const ABOUT: Record<string, About> = {
+  "Mounts of Mayhem": { text: "Speere als neue Waffe, reitbare Nautilusse und Zombie-Reiter auf Pferden.", tags: ["Kampf", "Mobs"] },
+  "The Copper Age": { text: "Kupfergolems, die Kisten sortieren, Werkzeuge und Rüstung aus Kupfer, Regale zum Ausstellen.", tags: ["Bauen", "Technik", "Mobs"] },
+  "Chase the Skies": { text: "Glückliche Ghasts zum Reiten durch die Luft, Leinen für mehr Tiere und ein Locator-Balken für Freunde.", tags: ["Erkundung", "Mobs", "Mehrspieler"] },
+  "Spring to Life": { text: "Tiere in Varianten je nach Klima, fallende Blätter, Glühwürmchen und neue Pflanzen.", tags: ["Natur", "Mobs"] },
+  "The Garden Awakens": { text: "Der blasse Garten mit dem Knarzer, einem Wächter, der sich nur bewegt, wenn du wegschaust.", tags: ["Erkundung", "Mobs", "Bauen"] },
+  "Bundles of Bravery": { text: "Bündel zum Sortieren im Inventar, Bündel in allen Farben und viele Feinschliffe.", tags: ["Inventar"] },
+  "Tricky Trials": { text: "Prüfungskammern mit Tresoren, der Breeze, der Streitkolben als Waffe und der Crafter für Automatik.", tags: ["Kampf", "Technik", "Erkundung"], modded: "1.21.1" },
+  "Trails & Tales": { text: "Kirschblüten-Wälder, Archäologie mit Pinsel, Kamele, Sniffer und Rüstungsverzierungen.", tags: ["Erkundung", "Bauen", "Natur"], modded: "1.20.1" },
+  "The Wild Update": { text: "Die Tiefe Dunkelheit mit dem Wächter, Mangroven-Sümpfe, Frösche und Allays.", tags: ["Erkundung", "Mobs"], modded: "1.19.2" },
+  "Caves & Cliffs: Part II": { text: "Die Welt wird höher und tiefer: riesige Höhlen, hohe Berge und neue Erzverteilung.", tags: ["Erkundung", "Höhlen"], modded: "1.18.2" },
+  "Caves & Cliffs: Part I": { text: "Kupfer, Amethyst, Axolotl, Ziegen und Tropfstein.", tags: ["Höhlen", "Bauen", "Mobs"] },
+  "Nether Update": { text: "Neue Nether-Biome, Piglins, Bastionen und Netherit als beste Ausrüstung.", tags: ["Nether", "Kampf"], modded: "1.16.5" },
+  "Buzzy Bees": { text: "Bienen, Bienennester und Honig, mit dem sich auch Redstone bauen lässt.", tags: ["Natur", "Mobs"] },
+  "Village & Pillage": { text: "Dörfer neu gebaut, Berufe für Dorfbewohner, Plünderer-Überfälle und viele neue Blöcke.", tags: ["Mobs", "Bauen", "Kampf"] },
+  "Update Aquatic": { text: "Lebendige Ozeane mit Korallen, Schiffswracks, Delfinen und dem Dreizack.", tags: ["Unterwasser", "Erkundung"] },
+  "World of Color": { text: "Glasierte Keramik, Beton in 16 Farben und Errungenschaften als Fortschritte.", tags: ["Bauen"], modded: "1.12.2" },
+  "Exploration Update": { text: "Waldanwesen, Kartografen mit Schatzkarten, Totem der Unsterblichkeit.", tags: ["Erkundung", "Kampf"] },
+  "Frostburn Update": { text: "Eisbären, Magmablöcke und Fossilien im Untergrund.", tags: ["Natur", "Mobs"] },
+  "Combat Update": { text: "Neuer Kampf mit Abklingzeit, zweite Hand, Schild und das End wird größer.", tags: ["Kampf", "Erkundung"] },
+  "Bountiful Update": { text: "Ozeanmonumente, neue Gesteinsarten, Rüstungsständer und Banner.", tags: ["Bauen", "Erkundung"], modded: "1.8.9" },
+  "The Update that Changed the World": { text: "Viele neue Biome und eine neue Weltgenerierung.", tags: ["Erkundung", "Natur"], modded: "1.7.10" },
+};

@@ -2,6 +2,14 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.10.0": [
+    "Neue Seite Versionen: jedes große Update als Bild, mit kurzer Beschreibung, und gleich eine Instanz damit erstellen.",
+    "Bibliothek: oben groß die zuletzt gespielte Instanz zum Weiterspielen.",
+    "Neue Tabs Texturen und Shader in jeder Instanz: ansehen, ein- und ausschalten, löschen.",
+    "Deine Statistik über alle Instanzen, Tage in Folge und Meilensteine. Dazu eine Glocke für alle Mitteilungen.",
+    "Kubiq Client: Extras wie Controller und Voice Chat per Schalter, festes Menü, und Mit Freunden spielen im Pause-Menü.",
+    "Entdecken: Kategorien als Liste links, Kacheln oder Liste.",
+  ],
   "0.9.2": [
     "Das Glas-Design ist weg: Kubiq sieht wieder ruhig und fest aus, dunkel oder hell.",
     "Neue Instanz: Versionskarten mit dem Namen jedes Updates, und jede Instanz bekommt das Bild ihres Updates.",

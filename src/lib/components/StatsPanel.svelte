@@ -4,6 +4,7 @@
   // One series, so no legend; values sit in tooltips (hover) and the totals above.
   import { t } from "$lib/i18n.svelte";
   import { instanceSessions, type Instance, type Session } from "$lib/api";
+  import { dayKey, duration as dur, streak } from "$lib/playstats";
 
   let { instance }: { instance: Instance } = $props();
 
@@ -13,16 +14,7 @@
     instanceSessions(id).then((s) => (sessions = s)).catch(() => (sessions = []));
   });
 
-  function dur(secs: number): string {
-    if (secs < 60) return t("{n} Sek.", { n: Math.round(secs) });
-    const m = Math.round(secs / 60);
-    if (m < 60) return t("{n} Min.", { n: m });
-    const h = Math.floor(m / 60);
-    // From 10 hours on the minutes don't matter (and the number fits its tile).
-    return m % 60 && h < 10 ? t("{h} Std. {m} Min.", { h, m: m % 60 }) : t("{h} Std.", { h });
-  }
 
-  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
   const s = $derived.by(() => {
     const list = sessions ?? [];
@@ -50,6 +42,7 @@
       count: list.length,
       avg: list.length ? recorded / list.length : 0,
       activeDays: days.size,
+      streak: streak(list),
       joins: [...servers.values()].reduce((a, b) => a + b, 0),
       topServers: [...servers].sort((a, b) => b[1] - a[1]).slice(0, 5),
       weekday,
@@ -90,6 +83,7 @@
     <div class="tile"><span>{t("Sitzungen")}</span><b>{s.count}</b></div>
     <div class="tile"><span>{t("Schnitt pro Sitzung")}</span><b>{s.count ? dur(s.avg) : "–"}</b></div>
     <div class="tile"><span>{t("Aktive Tage")}</span><b>{s.activeDays}</b></div>
+    <div class="tile"><span>{t("Tage in Folge")}</span><b>{s.streak}</b></div>
     <div class="tile"><span>{t("Server-Beitritte")}</span><b>{s.joins}</b></div>
   </div>
 

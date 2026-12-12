@@ -149,6 +149,12 @@ struct GameLog<'a> {
 }
 
 fn emit_state(app: &AppHandle, id: &str, state: &str, code: Option<i32>, message: Option<String>) {
+    // Discord status follows the visible game ("warm" = hidden Schnellstart copy, not playing).
+    match state {
+        "running" => crate::discord::playing(app, id),
+        "stopped" | "crashed" | "failed" => crate::discord::stopped(id),
+        _ => {}
+    }
     let _ = app.emit("game-state", GameState { instance_id: id, state, code, message });
 }
 

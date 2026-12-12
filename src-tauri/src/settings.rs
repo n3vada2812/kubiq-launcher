@@ -37,6 +37,9 @@ pub struct Settings {
     /// "Welten vor dem Spielen sichern": zip every world before a start, at most about once a
     /// day per world, newest 3 automatic backups kept. Off by default (big worlds take disk space).
     pub backup_before_play: bool,
+    /// Show "Spielt Kubiq Client" on Discord while a game runs (discord.rs). On by default;
+    /// only does anything when Discord runs on this PC.
+    pub discord_status: bool,
 }
 
 impl Default for Settings {
@@ -54,6 +57,7 @@ impl Default for Settings {
             window_height: 0,
             language: "en".into(),
             backup_before_play: false,
+            discord_status: true,
         }
     }
 }

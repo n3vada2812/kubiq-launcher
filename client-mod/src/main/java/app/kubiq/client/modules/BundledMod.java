@@ -58,7 +58,7 @@ public final class BundledMod extends Module {
 			new BundledMod("clumps", "Clumps", "Erfahrungskugeln werden zusammengefasst", Category.PERFORMANCE, "MIT", true),
 			new BundledMod("dynamic_fps", "Dynamic FPS", "Weniger FPS, wenn das Spiel im Hintergrund ist", Category.PERFORMANCE, "MIT", true),
 			new BundledMod("fastquit", "FastQuit", "Welt verlassen ohne Warten", Category.PERFORMANCE, "MIT", true),
-			new BundledMod("e4mc", "e4mc", "Welt für Freunde öffnen: Esc → Im LAN öffnen", Category.NETWORK, "MIT", true)
+			new BundledMod("e4mc", "e4mc", "Welt für Freunde öffnen: Esc → Mit Freunden spielen", Category.NETWORK, "MIT", true)
 		);
 		List<BundledMod> loaded = new ArrayList<>();
 		for (BundledMod m : list) if (m.loaded()) loaded.add(m);

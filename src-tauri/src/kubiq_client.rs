@@ -10,7 +10,7 @@ use crate::mods::{self, ModEntry};
 use tauri::AppHandle;
 
 const JAR: &[u8] = include_bytes!("../resources/kubiq-client.jar");
-pub const VERSION: &str = "0.16.0";
+pub const VERSION: &str = "0.17.0";
 /// The mod is compiled against exactly this Minecraft version (see client-mod/gradle.properties).
 pub const GAME_VERSION: &str = "1.21.11";
 /// Folder of the hidden instance behind the "Kubiq Client" page (instance.json `managed: true`).

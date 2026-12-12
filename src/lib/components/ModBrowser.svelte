@@ -42,8 +42,10 @@
   import { onDestroy } from "svelte";
   import { categoryLabel, headerLabel } from "$lib/categories";
 
-  let { instances, initialId, initialQuery = null, onOpenInstance, onInstancesChanged }: {
+  let { instances, initialId, initialQuery = null, initialMode = "mod", onOpenInstance, onInstancesChanged }: {
     instances: Instance[];
+    /** Which kind to show first (the Shader/Texturen tabs open Entdecken on their kind). */
+    initialMode?: "mod" | "modpack" | "resourcepack" | "shader";
     initialId: string | null;
     /** Search text handed over from the quick search (Strg+K → "Mods suchen: …"). */
     initialQuery?: { text: string } | null;
@@ -53,7 +55,11 @@
   } = $props();
 
   // Mods (into an instance), modpacks (become a new instance), resource packs or shaders.
-  let mode = $state<"mod" | "modpack" | "resourcepack" | "shader">("mod");
+  // Results as tiles or as a compact list; remembered between visits.
+  let view = $state<"grid" | "list">(localStorage.getItem("kubiq.browseView") === "list" ? "list" : "grid");
+  $effect(() => localStorage.setItem("kubiq.browseView", view));
+  // svelte-ignore state_referenced_locally
+  let mode = $state<"mod" | "modpack" | "resourcepack" | "shader">(initialMode);
   // "Meine …": the favorites of the current kind instead of the Modrinth search.
   let mine = $state(false);
   const TAB_TITLE = { mod: "Mods", modpack: "Modpacks", resourcepack: "Ressourcenpakete", shader: "Shader" } as const;
@@ -394,6 +400,10 @@
     <button class="filter-btn" class:on={filtersOpen || filterCount > 0} aria-expanded={filtersOpen} onclick={() => (filtersOpen = !filtersOpen)}>
       <Icon name="sliders" size={18} /> {t("Filter")}{#if filterCount}<span class="count">{filterCount}</span>{/if}
     </button>
+    <div class="viewseg" role="group" aria-label={t("Ansicht")}>
+      <button class:on={view === "grid"} aria-pressed={view === "grid"} title={t("Kacheln")} aria-label={t("Kacheln")} onclick={() => (view = "grid")}><Icon name="grid" size={17} /></button>
+      <button class:on={view === "list"} aria-pressed={view === "list"} title={t("Liste")} aria-label={t("Liste")} onclick={() => (view = "list")}><Icon name="list" size={17} /></button>
+    </div>
   </div>
 
   {#if filtersOpen}
@@ -430,24 +440,29 @@
         {/if}
         {#if filterCount}<button class="reset" onclick={resetFilters}>{t("Filter zurücksetzen")}</button>{/if}
       </div>
-      {#each cf ? [] : categoryGroups as g (g.header)}
-        <div class="fgroup cats">
-          <span class="flabel">{headerLabel(g.header)}</span>
-          <div class="chips">
-            {#each g.names as name (name)}
-              <button class="fchip" class:on={picked.includes(name)} aria-pressed={picked.includes(name)} onclick={() => toggleCategory(name)}>{categoryLabel(name)}</button>
-            {/each}
-          </div>
-        </div>
-      {/each}
     </div>
   {/if}
 
+  <div class="body" class:nocats={cf || !categoryGroups.length}>
+  {#if !cf && categoryGroups.length}
+    <!-- Categories as a fixed list on the left (like OneClient): always visible, one click. -->
+    <aside class="catside" aria-label={t("Kategorien")}>
+      {#each categoryGroups as g (g.header)}
+        <span class="flabel">{headerLabel(g.header)}</span>
+        {#each g.names as name (name)}
+          <button class="cat" class:on={picked.includes(name)} aria-pressed={picked.includes(name)} onclick={() => toggleCategory(name)}>
+            <span class="box">{#if picked.includes(name)}<Icon name="check" size={12} />{/if}</span>{categoryLabel(name)}
+          </button>
+        {/each}
+      {/each}
+    </aside>
+  {/if}
+  <div class="main">
   {#if error}<div class="notice bad">{error}</div>{/if}
 
   {#if loading && hits.length === 0}
     <!-- Grey placeholder cards in the shape of the results, instead of "Suche …". -->
-    <div class="results" aria-label={t("Suche läuft")}>
+    <div class="results" class:list={view === "list"} aria-label={t("Suche läuft")}>
       {#each Array(6) as _, i (i)}
         <div class="card skeleton" aria-hidden="true">
           <div class="banner"></div>
@@ -458,7 +473,7 @@
     </div>
   {/if}
 
-  <div class="results stagger">
+  <div class="results stagger" class:list={view === "list"}>
     {#each hits as hit (hit.project_id)}
       <!-- Click anywhere on the card (except its button) opens the detail page. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -469,7 +484,7 @@
           {#if !hit.project_id.startsWith("cf:")}<span class="fav"><FavStar fav={{ kind: mode, id: hit.project_id, title: hit.title, iconUrl: hit.icon_url, author: hit.author }} size={16} /></span>{/if}
         </div>
         <div class="head">
-          <span class="ico"><ModIcon url={hit.icon_url} title={hit.title} size={64} /></span>
+          <span class="ico"><ModIcon url={hit.icon_url} title={hit.title} size={view === "list" ? 44 : 64} /></span>
           <div class="title">
             <b>{hit.title}</b>
             <span class="dim">{t("von {author}", { author: hit.author })}</span>
@@ -505,6 +520,8 @@
   {:else if hits.length < total}
     <div class="center"><button class="btn" onclick={() => load(true)}>{t("Mehr laden ({v} weitere)", { v: formatCount(total - hits.length) })}</button></div>
   {/if}
+  </div>
+  </div>
   {/if}
 {/if}
 
@@ -566,6 +583,31 @@
 
   /* Cards in a grid instead of one long list: more mods visible at once. */
   .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); }
+  .body { display: grid; grid-template-columns: 190px 1fr; gap: var(--s5); align-items: start; }
+  .body.nocats { grid-template-columns: 1fr; }
+  .main { min-width: 0; }
+  .catside { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: var(--s1); }
+  .catside .flabel { margin: var(--s3) 0 var(--s1) var(--s2); }
+  .catside .flabel:first-child { margin-top: 0; }
+  .cat { display: flex; align-items: center; gap: var(--s2); padding: 5px var(--s2); border-radius: var(--radius-sm); font-size: 13px; color: var(--text-dim); text-align: left; }
+  .cat:hover { background: var(--bg-hover); color: var(--text); }
+  .cat.on { color: var(--text); }
+  .box { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--border-strong); display: grid; place-items: center; flex-shrink: 0; color: #fff; }
+  .cat.on .box { background: var(--accent); border-color: var(--accent); }
+  @media (max-width: 900px) { .body { grid-template-columns: 1fr; } .catside { display: none; } }
+  .viewseg { display: inline-flex; gap: 2px; height: 50px; padding: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--depth); }
+  .viewseg button { width: 40px; display: grid; place-items: center; border-radius: 9px; color: var(--text-faint); }
+  .viewseg button:hover { color: var(--text); }
+  .viewseg button.on { background: var(--bg-active); color: var(--text); }
+  /* List view: one compact row per project, no banner. */
+  .results.list { grid-template-columns: 1fr; gap: var(--s2); }
+  .results.list .card { flex-direction: row; align-items: center; }
+  .results.list .banner { display: none; }
+  .results.list .head { padding: var(--s3); align-items: center; width: 320px; flex-shrink: 0; }
+  .results.list .ico { margin-top: 0; box-shadow: none; }
+  .results.list .text { flex-direction: row; align-items: center; padding: var(--s3) var(--s4) var(--s3) 0; }
+  .results.list .foot { flex-shrink: 0; }
+  .results.list .tags { display: none; }
   .card {
     display: flex;
     flex-direction: column;
@@ -609,10 +651,6 @@
   .seg button:disabled { opacity: 0.5; cursor: not-allowed; }
   .reset { margin-left: auto; color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
   .reset:hover { text-decoration: underline; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .fchip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-field); color: var(--text-dim); font-size: 13px; font-weight: 500; }
-  .fchip:hover { color: var(--text); background: var(--bg-hover); }
-  .fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .small { font-size: 12px; }
   .head { display: flex; gap: var(--s3); align-items: flex-end; min-width: 0; padding: 0 var(--s4); }
   .title { display: flex; flex-direction: column; min-width: 0; }

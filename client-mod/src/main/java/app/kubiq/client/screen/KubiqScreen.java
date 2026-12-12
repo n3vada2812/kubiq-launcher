@@ -39,7 +39,7 @@ public class KubiqScreen extends Screen {
 	private static final Identifier LOGO = Identifier.fromNamespaceAndPath("kubiqclient", "textures/gui/logo.png");
 
 	// Colors (ARGB). Kubiq purple + dark surfaces, the same look as the launcher.
-	private static final int SHADE = 0x60000000;
+	private static final int SHADE = 0x90000000;
 	private static final int PANEL = Ui.PANEL;
 	private static final int SIDEBAR = Ui.SIDEBAR;
 	private static final int CARD = Ui.CARD;
@@ -120,15 +120,12 @@ public class KubiqScreen extends Screen {
 	}
 
 	/**
-	 * Glass look (like the launcher): in a world the game behind the menu is blurred by
-	 * Minecraft's own menu blur (strength = the player's "Menu Background Blurriness" option,
-	 * 0 = no blur), with a lighter shade on top, and the panel itself is see-through. Without a
-	 * world (opened from the main menu) there is nothing behind it, so draw the same panorama
-	 * as the Kubiq main menu instead of leaving the screen black.
+	 * Solid look (like the launcher): in a world the game stays visible behind a dark shade and
+	 * the panel itself is solid. Without a world (opened from the main menu) there is nothing
+	 * behind it, so draw the same panorama as the Kubiq main menu instead of a black screen.
 	 */
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		if (minecraft.level != null) renderBlurredBackground(g);
 		g.pose().pushMatrix();
 		g.pose().scale(f, f);
 		if (minecraft.level == null) renderPanorama(g, delta);
@@ -149,7 +146,6 @@ public class KubiqScreen extends Screen {
 
 		box(g, px, py, pw, ph, PANEL);
 		box(g, px, py, sideW, ph, SIDEBAR);
-		g.fill(px + 12, py, px + pw - 12, py + 1, Ui.GLASS_EDGE);
 		sidebar(g, mouseX, mouseY);
 
 		// Search bar

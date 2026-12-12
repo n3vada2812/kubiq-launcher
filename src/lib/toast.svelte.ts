@@ -9,6 +9,8 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
+import { addNote } from "./notify.svelte";
+
 export const toasts = $state<Toast[]>([]);
 let nextId = 1;
 // Running close timers, so hovering a notice can stop its timer (you're about to click it).
@@ -23,6 +25,7 @@ function lifetime(t: Toast) {
 export function toast(text: string, tone: Toast["tone"] = "ok", action?: Toast["action"]) {
   const t: Toast = { id: nextId++, text, tone, action };
   toasts.push(t);
+  addNote(text, tone); // the bell keeps it after the notice is gone
   if (toasts.length > 4) dismiss(toasts[0].id); // never a wall of notices
   resume(t.id);
 }

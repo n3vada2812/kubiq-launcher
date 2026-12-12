@@ -35,6 +35,7 @@
   import { copyCode } from "$lib/share";
   import ModIcon from "./ModIcon.svelte";
   import StatsPanel from "./StatsPanel.svelte";
+  import PacksPanel from "./PacksPanel.svelte";
   import { dropFor } from "$lib/drops";
   import Icon from "./Icon.svelte";
   import SearchField from "./SearchField.svelte";
@@ -58,7 +59,7 @@
     run: InstanceRun | undefined;
     onBack: () => void;
     onPlay: () => void;
-    onBrowse: () => void;
+    onBrowse: (kind?: "resourcepack" | "shader") => void;
     onShowLog: () => void;
     onShowCrash: () => void;
     onOpenFolder: () => void;
@@ -71,12 +72,14 @@
   } = $props();
 
   // Which tab is open below the banner.
-  type Tab = "mods" | "configs" | "worlds" | "shots" | "stats" | "time" | "tools";
+  type Tab = "mods" | "packs" | "shaders" | "configs" | "worlds" | "shots" | "stats" | "time" | "tools";
   let tab = $state<Tab>("mods");
-  const TABS: { id: Tab; label: string; icon: "cube" | "clock" | "sliders" | "tool" | "world" | "image" | "chart" }[] = [
+  const TABS: { id: Tab; label: string; icon: "cube" | "clock" | "sliders" | "tool" | "world" | "image" | "chart" | "layers" | "sun" }[] = [
     { id: "mods", label: "Mods", icon: "cube" },
     { id: "configs", label: "Configs", icon: "sliders" },
     { id: "worlds", label: "Welten", icon: "world" },
+    { id: "packs", label: "Texturen", icon: "layers" },
+    { id: "shaders", label: "Shader", icon: "sun" },
     { id: "shots", label: "Screenshots", icon: "image" },
     { id: "stats", label: "Statistik", icon: "chart" },
     { id: "time", label: "Zeitmaschine", icon: "clock" },
@@ -418,6 +421,10 @@
   <WorldsPanel {instance} {busy} />
 {:else if tab === "shots"}
   <ScreenshotsPanel {instance} />
+{:else if tab === "packs"}
+  <PacksPanel {instance} kind="resourcepack" {busy} onBrowse={() => onBrowse("resourcepack")} />
+{:else if tab === "shaders"}
+  <PacksPanel {instance} kind="shader" {busy} onBrowse={() => onBrowse("shader")} />
 {:else if tab === "stats"}
   <StatsPanel {instance} />
 {:else if tab === "configs"}
@@ -458,7 +465,7 @@
           <Icon name="refresh" size={18} />
         </button>
       {/if}
-      <button class="btn primary" onclick={onBrowse}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
+      <button class="btn primary" onclick={() => onBrowse()}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
     </div>
   </div>
   {/if}
@@ -517,7 +524,7 @@
 
   {#if loaded && mods.length === 0}
     <EmptyState kind="blocks" title={t("Noch keine Mods")} text={t("Such dir welche bei „Mods hinzufügen“ aus. Was ein Mod zusätzlich braucht, wird automatisch mitinstalliert.")}>
-      <button class="btn primary" onclick={onBrowse}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
+      <button class="btn primary" onclick={() => onBrowse()}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
     </EmptyState>
   {:else}
     <div class="list stagger">

@@ -220,6 +220,8 @@ export interface Settings {
   fastStart: boolean;
   /** Zip every world before a start, about once a day (worlds.rs auto_backup_all). */
   backupBeforePlay: boolean;
+  /** Show the running game as Discord status (discord.rs). */
+  discordStatus: boolean;
   /** Page Kubiq opens on. */
   startPage: "client" | "library";
   /** After the game window opens: keep Kubiq open or minimize it (it comes back when the game closes). */
@@ -254,9 +256,21 @@ export const saveSettings = (settings: Settings) => invoke<Settings>("save_setti
 /** Kubiq's data folder and how much space it takes (bytes). */
 export const dataInfo = () => invoke<{ path: string; size: number }>("data_info");
 
+/** Is the Discord status built into this version (needs Kubiq's Discord app id)? */
+export const discordAvailable = () => invoke<boolean>("discord_available");
+
+// ── Resource packs + shaders of an instance (see src-tauri/src/packs.rs) ──
+export type PackKind = "resourcepack" | "shader";
+export interface PackEntry { file: string; size: number; enabled: boolean; description: string | null; icon: string | null; order: number | null }
+export const listPacks = (id: string, kind: PackKind) => invoke<PackEntry[]>("list_packs", { id, kind });
+export const setPackEnabled = (id: string, kind: PackKind, file: string, enabled: boolean) => invoke<void>("set_pack_enabled", { id, kind, file, enabled });
+export const deletePack = (id: string, kind: PackKind, file: string) => invoke<void>("delete_pack", { id, kind, file });
+export const openPackFolder = (id: string, kind: PackKind) => invoke<void>("open_pack_folder", { id, kind });
+
 // ── Play statistics (see src-tauri/src/stats.rs) ──
 export interface Session { start: number; secs: number; servers?: string[] }
 export const instanceSessions = (id: string) => invoke<Session[]>("instance_sessions", { id });
+export const allSessions = () => invoke<Record<string, Session[]>>("all_sessions");
 
 /** Puts an instance into a library folder; null takes it out. */
 export const setInstanceGroup = (id: string, group: string | null) => invoke<void>("set_instance_group", { id, group });

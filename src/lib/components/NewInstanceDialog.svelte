@@ -20,7 +20,12 @@
   import { toast } from "$lib/toast.svelte";
   import InstanceCover from "./InstanceCover.svelte";
 
-  let { onClose, onCreated }: { onClose: () => void; onCreated: (i: Instance) => void } = $props();
+  let { onClose, onCreated, initialVersion = null }: {
+    onClose: () => void;
+    onCreated: (i: Instance) => void;
+    /** Preselected Minecraft version (from the "Versionen" page). */
+    initialVersion?: string | null;
+  } = $props();
 
   let mode = $state<"custom" | "fps">("custom");
   const FPS_NAME = "Kubiq FPS";
@@ -57,7 +62,7 @@
   listGameVersions()
     .then((list) => {
       versions = list;
-      version = list.find((v) => v.kind === "release")?.id ?? "";
+      version = (initialVersion && list.some((v) => v.id === initialVersion) ? initialVersion : null) ?? list.find((v) => v.kind === "release")?.id ?? "";
     })
     .catch((e) => (loadError = String(e)));
 

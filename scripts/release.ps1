@@ -59,7 +59,8 @@ Write-Plain (Join-Path $out "latest.json") ($latest | ConvertTo-Json -Depth 5)
 # 4. Zip for the Cloudflare upload (forward slashes, otherwise Pages ignores subfolders).
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 # Website changelog page from src/lib/changelog.ts (English texts from i18n/en.ts).
-Push-Location $root; node scripts/make-changelog-page.mjs; Pop-Location
+# + the Kubiq Client as .mrpack for other launchers (needs internet: asks Modrinth for the mod files).
+Push-Location $root; node scripts/make-changelog-page.mjs; node scripts/make-client-mrpack.mjs; Pop-Location
 $zipPath = Join-Path $root "website-upload.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath }
 $site = Join-Path $root "website"

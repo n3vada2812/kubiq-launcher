@@ -32,6 +32,11 @@
   import Icon from "$lib/components/Icon.svelte";
   import GoArrow from "$lib/components/GoArrow.svelte";
   import SearchField from "$lib/components/SearchField.svelte";
+  import LibraryHero from "$lib/components/LibraryHero.svelte";
+  import NotificationBell from "$lib/components/NotificationBell.svelte";
+  import OverallStats from "$lib/components/OverallStats.svelte";
+  import { milestoneFor } from "$lib/playstats";
+  import VersionsPage from "$lib/components/VersionsPage.svelte";
   import InstanceCover from "$lib/components/InstanceCover.svelte";
   import Logo from "$lib/components/Logo.svelte";
   import ClientLogo from "$lib/components/ClientLogo.svelte";
@@ -112,7 +117,7 @@
   });
 
   // Kubiq opens on the client page, like a real client launcher.
-  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager">("client");
+  let page = $state<"client" | "library" | "browse" | "versions" | "instance" | "settings" | "manager">("client");
   // Instance shown on the detail page / preselected in the mod browser.
   let currentId = $state<string | null>(null);
   let instances = $state<Instance[]>([]);
@@ -123,6 +128,9 @@
   let error = $state("");
   let search = $state("");
   let showNew = $state(false);
+  let showStats = $state(false);
+  /** Version picked on the "Versionen" page, preselected in the new-instance dialog. */
+  let newVersion = $state<string | null>(null);
   // Instances waiting for the "really delete?" dialog (one from the card menu, or many ticked).
   let toDelete = $state<Instance[]>([]);
   let deleting = $state(false);
@@ -191,6 +199,8 @@
   const lastState: Record<string, string> = {};
   $effect(() => {
     for (const [id, run] of Object.entries(runs)) {
+      // Game closed: reload so play time, stats and milestones are current.
+      if (lastState[id] === "running" && run.state !== "running") setTimeout(refresh, 1500);
       if (run.state === "crashed" && lastState[id] !== "crashed") {
         const inst = instances.find((i) => i.id === id);
         if (inst) crashFor = inst;
@@ -210,9 +220,8 @@
   let loaderFilter = $state<string>("all");
   const loadersPresent = $derived([...new Set(library.map((i) => i.loader))]);
   const totalMods = $derived(library.reduce((n, i) => n + (i.modCount ?? 0), 0));
-  const lastPlayed = $derived(
-    library.filter((i) => i.lastPlayed).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0))[0],
-  );
+  const recentlyPlayed = $derived(library.filter((i) => i.lastPlayed).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)));
+  const lastPlayed = $derived(recentlyPlayed[0]);
 
   const filtered = $derived(
     library.filter(
@@ -255,6 +264,15 @@
       if (loaded) {
         const pos = new Map(instances.map((x, i) => [x.id, i]));
         list.sort((a, b) => (pos.get(a.id) ?? -1) - (pos.get(b.id) ?? -1));
+      }
+      // Hour milestone reached since the last load (game just closed): one quiet toast.
+      if (loaded) {
+        for (const i of list) {
+          const before = instances.find((x) => x.id === i.id);
+          const h = milestoneFor(i.playtimeSecs ?? 0);
+          if (before && h > milestoneFor(before.playtimeSecs ?? 0))
+            showToast(h === 1 ? t("Deine erste Stunde in „{name}“.", { name: i.managed ? "Kubiq Client" : i.name }) : t("{h} Stunden in „{name}“.", { h, name: i.managed ? "Kubiq Client" : i.name }));
+        }
       }
       instances = list;
       error = "";
@@ -407,8 +425,11 @@
     page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : t("Bibliothek"),
   );
 
+  /** Kind Entdecken opens on; set by the instance tabs, back to mods for the sidebar link. */
+  let browseMode = $state<"mod" | "resourcepack" | "shader">("mod");
   function goTo(p: typeof page) {
     page = p;
+    if (p !== "browse") browseMode = "mod";
     refreshAccount();
     // Back in the library: reload, so mod-check stripes and mod counts are current.
     if (p === "library") refresh();
@@ -442,14 +463,18 @@
   <!-- Sidebar with names next to the icons, so every page is findable at a glance. -->
   <aside class="side">
     <!-- The logo is a real button: it always brings you home to the library. -->
-    <button class="brand" aria-label={t("Kubiq: zur Bibliothek")} title={t("Zur Bibliothek")} onclick={() => goTo("library")}>
-      <Logo size={30} /><span>{t("Kubiq")}</span>
-    </button>
+    <div class="brandrow">
+      <button class="brand" aria-label={t("Kubiq: zur Bibliothek")} title={t("Zur Bibliothek")} onclick={() => goTo("library")}>
+        <Logo size={30} /><span>{t("Kubiq")}</span>
+      </button>
+      <NotificationBell {instances} onOpenInstance={openInstance} />
+    </div>
 
     <nav>
       <button class="nav" class:active={page === "client" || (page === "instance" && !!current?.managed)} onclick={() => goTo("client")}><ClientLogo size={20} /> {t("Kubiq Client")}</button>
       <button class="nav" class:active={page === "library" || (page === "instance" && !current?.managed)} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
       <button class="nav" class:active={page === "browse"} onclick={() => goTo("browse")}><Icon name="search" size={20} /> {t("Entdecken")}</button>
+      <button class="nav" class:active={page === "versions"} onclick={() => goTo("versions")}><Icon name="versions" size={20} /> {t("Versionen")}</button>
       <button class="nav" class:active={page === "manager"} onclick={() => goTo("manager")}><Icon name="star" size={20} /> {t("Manager")}</button>
       <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
     </nav>
@@ -494,7 +519,9 @@
     {:else if page === "manager"}
       <ManagerPage {instances} onInstancesChanged={refresh} onOpenInstance={openInstance} />
     {:else if page === "browse"}
-      <ModBrowser {instances} initialId={currentId} initialQuery={modQuery} onOpenInstance={openInstance} onInstancesChanged={refresh} />
+      <ModBrowser {instances} initialId={currentId} initialQuery={modQuery} initialMode={browseMode} onOpenInstance={openInstance} onInstancesChanged={refresh} />
+    {:else if page === "versions"}
+      <VersionsPage {instances} onCreate={(v) => { newVersion = v; showNew = true; }} onOpenInstance={openInstance} />
     {:else if page === "instance" && current}
       <InstancePage
         instance={current}
@@ -502,7 +529,7 @@
         run={runs[current.id]}
         onBack={() => goTo(current?.managed ? "client" : "library")}
         onPlay={() => current && play(current)}
-        onBrowse={() => goTo("browse")}
+        onBrowse={(kind) => { browseMode = kind ?? "mod"; goTo("browse"); }}
         onShowLog={() => (logFor = current ?? null)}
         onShowCrash={() => (crashFor = current ?? null)}
         onChanged={refresh}
@@ -519,6 +546,7 @@
               <b>{library.length}</b> {library.length === 1 ? t("Instanz") : t("Instanzen")}
               <span class="dot"></span><b>{totalMods}</b> {t("Mods")}
               {#if lastPlayed}<span class="dot"></span>{t("Zuletzt:")} <button class="link" onclick={() => openInstance(lastPlayed)}>{lastPlayed.name}</button>{/if}
+              <span class="dot"></span><button class="link" onclick={() => (showStats = true)}>{t("Deine Statistik")}</button>
             </p>
           {/if}
         </div>
@@ -538,6 +566,10 @@
         </div>
         {/if}
       </header>
+
+      {#if recentlyPlayed.length && !search && picked.size === 0 && loaderFilter === "all"}
+        <LibraryHero recent={recentlyPlayed} {runs} onPlay={play} onStop={(i) => stopInstance(i.id).catch((e) => (error = String(e)))} onOpen={openInstance} />
+      {/if}
 
       {#if loadersPresent.length > 1}
         <div class="chips" role="group" aria-label={t("Nach Loader filtern")}>
@@ -606,10 +638,13 @@
   </main>
 </div>
 
+{#if showStats}<OverallStats {instances} onClose={() => (showStats = false)} onOpenInstance={openInstance} />{/if}
+
 {#if showNew}
   <NewInstanceDialog
-    onClose={() => (showNew = false)}
-    onCreated={(i) => { showNew = false; freshId = i.id; refresh(); }}
+    initialVersion={newVersion}
+    onClose={() => { showNew = false; newVersion = null; }}
+    onCreated={(i) => { showNew = false; newVersion = null; freshId = i.id; refresh(); }}
   />
 {/if}
 
@@ -698,12 +733,12 @@
     padding: var(--s4) var(--s3);
     gap: var(--s1);
   }
+  .brandrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-bottom: var(--s4); }
   .brand {
     display: flex;
     align-items: center;
     gap: var(--s3);
     padding: var(--s1) var(--s2);
-    margin-bottom: var(--s4);
     border-radius: var(--radius-sm);
     font-size: 17px;
     font-weight: 800;

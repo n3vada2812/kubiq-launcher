@@ -5,6 +5,7 @@
   // cards with one row per setting (what it does on the left, the control on the right).
   // Everything saves by itself a moment after a change: no "Speichern" button to forget.
   import {
+    discordAvailable,
     applyMotion,
     applyTheme,
     dataInfo,
@@ -46,6 +47,8 @@
 
   // ---- Settings + auto save ----
   let settings = $state<Settings | null>(null);
+  let discordOn = $state(false);
+  discordAvailable().then((v) => (discordOn = v)).catch(() => {});
   let error = $state("");
   let status = $state<"" | "saving" | "saved">("");
   getSettings().then((s) => (settings = s)).catch((e) => (error = String(e)));
@@ -272,6 +275,20 @@
               changed();
             })}
           </div>
+
+          {#if discordOn}
+            <div class="row">
+              <div class="label">
+                <b>{t("Discord-Status")}</b>
+                <span>{t("Zeigt deinen Freunden auf Discord, was du gerade spielst. Nur wenn Discord auf diesem PC läuft.")}</span>
+              </div>
+              {@render toggle(settings.discordStatus, t("Discord-Status"), (v) => {
+                if (!settings) return;
+                settings.discordStatus = v;
+                changed();
+              })}
+            </div>
+          {/if}
         </div>
       </section>
 

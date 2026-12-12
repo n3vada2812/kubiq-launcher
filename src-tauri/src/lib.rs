@@ -42,6 +42,8 @@ mod shots;
 mod storage;
 mod curseforge;
 mod stats;
+mod packs;
+mod discord;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -69,6 +71,12 @@ pub fn run() {
             instances::set_instance_group,
             storage::storage_overview,
             stats::instance_sessions,
+            stats::all_sessions,
+            discord::discord_available,
+            packs::list_packs,
+            packs::set_pack_enabled,
+            packs::delete_pack,
+            packs::open_pack_folder,
             curseforge::curseforge_available,
             curseforge::curseforge_search,
             curseforge::curseforge_install,

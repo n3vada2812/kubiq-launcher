@@ -23,16 +23,13 @@ public final class Ui {
 	public static final FontDescription BOLD = font("ui_bold");
 	public static final FontDescription TITLE = font("title");
 
-	// The Kubiq palette (ARGB), same as the launcher's Glass design (default since launcher 0.5.0):
-	// the panel and sidebar are see-through over the blurred game, cards stay nearly solid so
-	// text is always easy to read.
+	// The Kubiq palette (ARGB), same as the launcher's dark design: solid surfaces (the glass
+	// look was removed in client 0.17.0, like in the launcher).
 	public static final int BG = 0xFF0E0C12;
-	public static final int PANEL = 0xB8141119;
-	public static final int SIDEBAR = 0x66100E15;
-	public static final int CARD = 0xE01C1825;
-	public static final int CARD_HOVER = 0xE8262033;
-	/** Thin light line on the top edge of glass panels (light catching the edge). */
-	public static final int GLASS_EDGE = 0x1FFFFFFF;
+	public static final int PANEL = 0xFF141119;
+	public static final int SIDEBAR = 0xFF100E15;
+	public static final int CARD = 0xFF1C1825;
+	public static final int CARD_HOVER = 0xFF262033;
 	public static final int ACCENT = 0xFF7A4CF0;
 	public static final int ACCENT_HOVER = 0xFF8B62F3;
 	public static final int ACCENT_SOFT = 0xFFB49CF8;

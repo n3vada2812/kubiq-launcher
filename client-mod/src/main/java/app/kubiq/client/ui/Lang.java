@@ -34,6 +34,12 @@ public final class Lang {
 	}
 
 	private static final Map<String, String> EN = Map.ofEntries(
+		Map.entry("Mit Freunden spielen", "Play with friends"),
+		Map.entry("Adresse kopieren", "Copy address"),
+		Map.entry("Adresse kommt …", "Getting address …"),
+		Map.entry("Die Welt konnte nicht geöffnet werden.", "Could not open the world."),
+		Map.entry("Adresse kopiert: ", "Address copied: "),
+		Map.entry(" Schick sie deinen Freunden.", " Send it to your friends."),
 		// Categories (core/Category.java)
 		Map.entry("Anzeigen im Spiel: FPS, Tasten, Rüstung …", "On-screen displays: FPS, keys, armor …"),
 		Map.entry("Grafik", "Graphics"),
@@ -120,7 +126,7 @@ public final class Lang {
 		Map.entry("Erfahrungskugeln werden zusammengefasst", "Experience orbs are merged"),
 		Map.entry("Weniger FPS, wenn das Spiel im Hintergrund ist", "Fewer FPS while the game is in the background"),
 		Map.entry("Welt verlassen ohne Warten", "Leave worlds without waiting"),
-		Map.entry("Welt für Freunde öffnen: Esc → Im LAN öffnen", "Open your world to friends: Esc → Open to LAN"),
+		Map.entry("Welt für Freunde öffnen: Esc → Mit Freunden spielen", "Open your world to friends: Esc → Play with friends"),
 		Map.entry("Im Kubiq Client eingebaut und immer aktiv.", "Built into the Kubiq Client and always on."),
 		Map.entry("Separat installiert, wechseln im Kubiq-Launcher.", "Installed separately, switch it in the Kubiq launcher."),
 		Map.entry("Nicht geladen.", "Not loaded."),

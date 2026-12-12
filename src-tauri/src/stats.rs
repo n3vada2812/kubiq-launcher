@@ -75,6 +75,21 @@ pub fn instance_sessions(app: AppHandle, id: String) -> Result<Vec<Session>, Str
     Ok(read(&app, &id))
 }
 
+/// Sessions of every instance (for the overall stats), keyed by instance id.
+#[tauri::command]
+pub fn all_sessions(app: AppHandle) -> Result<HashMap<String, Vec<Session>>, String> {
+    let dir = crate::paths::instances_dir(&app)?;
+    let mut out = HashMap::new();
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let id = e.file_name().to_string_lossy().to_string();
+        let list = read(&app, &id);
+        if !list.is_empty() {
+            out.insert(id, list);
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
