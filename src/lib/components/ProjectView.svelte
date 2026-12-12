@@ -225,7 +225,7 @@
   .pbanner { height: 180px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
   .pbanner img { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* Icon overlaps the banner edge, with a ring in the page color. */
-  .picon { margin-top: -48px; margin-left: var(--s5); border-radius: 22px; box-shadow: 0 0 0 5px var(--bg); line-height: 0; flex-shrink: 0; }
+  .picon { margin-top: -48px; margin-left: var(--s5); border-radius: 22px; background: var(--bg); box-shadow: 0 0 0 5px var(--bg); line-height: 0; flex-shrink: 0; }
   header { display: flex; gap: var(--s5); align-items: flex-start; margin-bottom: var(--s5); }
   header .titles { padding-top: var(--s3); }
   .titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }

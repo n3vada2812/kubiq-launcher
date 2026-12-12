@@ -22,6 +22,9 @@
   /* Inset surfaces: text fields, segmented controls, chips. A shade below the card in the
      solid themes; in the glass themes a light veil, never a black hole in the glass. */
   --bg-field: oklch(0.15 0.012 295);
+  /* Never see-through: behind pictures with transparent parts that sit on top of something
+     (mod icon on its card banner), so the banner doesn't shine through. */
+  --bg-opaque: oklch(0.215 0.02 295);
 
   /* Depth in dark mode: shadows vanish on near-black, so raised surfaces are lighter and
      get a faint light edge on top instead. */
@@ -83,6 +86,7 @@ html[data-theme="light"] {
   --mix-base: oklch(0.965 0.008 295);
   --bg-tint: oklch(0.94 0.04 293);
   --bg-field: oklch(0.985 0.004 295);
+  --bg-opaque: oklch(1 0 0);
   /* Light mode can use real shadows. */
   --depth: 0 1px 2px oklch(0.3 0.05 295 / 0.06);
   --depth-pop: 0 12px 32px oklch(0.3 0.05 295 / 0.14);
@@ -120,6 +124,7 @@ html[data-theme="glass"] {
   --mix-base: oklch(0.2 0.025 295);
   --bg-tint: oklch(0.32 0.08 293 / 0.5);
   --bg-field: oklch(1 0 0 / 0.055);
+  --bg-opaque: oklch(0.2 0.024 294);
   /* Glass edge: a thin bright line on top (light hits the edge) + a soft drop shadow. */
   --depth: inset 0 1px 0 oklch(1 0 0 / 0.09);
   --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 16px 40px oklch(0 0 0 / 0.45);
@@ -145,6 +150,7 @@ html[data-theme="glass-light"] {
   --mix-base: oklch(0.97 0.012 295);
   --bg-tint: oklch(0.93 0.05 293 / 0.7);
   --bg-field: oklch(1 0 0 / 0.6);
+  --bg-opaque: oklch(0.985 0.006 295);
   --depth: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 1px 3px oklch(0.3 0.05 295 / 0.08);
   --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 16px 40px oklch(0.3 0.06 295 / 0.16);
   --text: oklch(0.2 0.03 295);

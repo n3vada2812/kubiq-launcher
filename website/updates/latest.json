@@ -1,11 +1,11 @@
 {
-    "version":  "0.8.1",
-    "notes":  "New look for dropdowns, text fields, checkboxes and sliders that fits the glass design; same glass on every dialog; nicer cover colors.",
-    "pub_date":  "2026-12-12T12:27:30Z",
+    "version":  "0.8.2",
+    "notes":  "Check for updates in the settings now installs a found update right away. Sharp pixel icons like Fabric API, and the banner no longer shines through mod icons.",
+    "pub_date":  "2026-12-12T12:39:38Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDhxSUhkOElnKy9tNDVhbU9CTTV5K2FPdHE3UjVxalA3TWQxVDJjVk1tSDl0NFNRYjZSM3ZHYjByT055N0RleXVmajg0V0o0YnpCUVNTeG1uYTFFMXdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc4NDUwCWZpbGU6S3ViaXFfMC44LjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4xCjhBWGo5UlNKUXlzOVJ0YlgxOHVvR0dITlpvZHQrZ0tjTTFwUUNmbkpSdnpXdGFJODFuYVVtL295cXJOUWJ6WTVMV1dpT24xRWowTVNqL3E0T0E4SUJnPT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.1_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCtYUFJCK1haVmxPWFJoaEc2WnRKbTBaV2QwMVM5cnVqUThaS1FoS09tVG5xNVUxSHNESzhXN0FZYWVhVmg4V2ZhKzNxL2xaamdzTGJFdCtpbGJ6T0FRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc5MTc4CWZpbGU6S3ViaXFfMC44LjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4yClRWVStxUmp1Z2hON3lNNnhERDNQNHltSi9Gb0dFUkpDNk8zdjlNMzZyMW9ZeHUyYkJ6S2pSSU54WXpJZGp4YnY3R3l6SUZzN0RFZ0tGdGMzSEdINERBPT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.2_x64-setup.exe"
                                          }
                   }
 }

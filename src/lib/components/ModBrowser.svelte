@@ -530,7 +530,9 @@
   .fav :global(.star) { color: oklch(0.9 0.01 295); }
   .fav :global(.star.on) { color: oklch(0.8 0.12 289); }
   /* Icon sits half on the banner, half on the card, with a ring in the card color. */
-  .ico { margin-top: -36px; border-radius: 14px; box-shadow: 0 0 0 4px var(--bg-card); line-height: 0; flex-shrink: 0; position: relative; }
+  /* Sits half on the banner: solid tile + solid ring, so transparent icons (Fabric API) don't
+     let the banner shine through in the glass design. */
+  .ico { margin-top: -36px; border-radius: 14px; background: var(--bg-opaque); box-shadow: 0 0 0 4px var(--bg-opaque); line-height: 0; flex-shrink: 0; position: relative; }
   .text { flex: 1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
   .card:hover { border-color: var(--border-strong); }
   .card { cursor: pointer; }

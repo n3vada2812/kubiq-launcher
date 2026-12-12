@@ -2,6 +2,10 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.8.2": [
+    "„Nach Updates suchen“ in den Einstellungen installiert ein gefundenes Update jetzt direkt, ohne Neustart von Kubiq.",
+    "Mod-Symbole in Entdecken: Pixel-Logos wie Fabric API sind scharf, und das Banner scheint nicht mehr durch.",
+  ],
   "0.8.1": [
     "Eigene Auswahllisten statt der Windows-Listen, mit Suche bei langen Listen wie den Minecraft-Versionen.",
     "Eingabefelder, Häkchen und Schieberegler passen jetzt zum Glas-Design.",
