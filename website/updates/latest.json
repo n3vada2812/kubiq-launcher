@@ -1,15 +1,11 @@
 {
-    "version":  "0.10.0",
-    "notes":  "Versions page with pictures, continue-playing banner, resource pack and shader tabs, overall stats with streak and milestones, notification bell, Kubiq Client extras and Play with friends.",
-    "pub_date":  "2026-12-12T16:34:10Z",
+    "version":  "0.10.1",
+    "notes":  "Tidied up: Versions page and the big library box removed, missing English texts added.",
+    "pub_date":  "2026-12-12T20:27:14Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDJYczdvOEViT0szK3VtQzdqMWNjV3JJZ3p1QmxtUmxNemF5WEV1N3ZUSWVpVTZPZXpxY0hnUGoxWnpNOWwrcFZnendwWEVBWktGQ09uUWEwa1NaTXc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkzMjQ5CWZpbGU6S3ViaXFfMC4xMC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjAKRE1KNlNVYlBRU0t0RHZlS3k5aW42M1Jsc2hGN0dzUU84aVAwUEZ2YThUWmNxbXU3UEM2ZVZSYlUyajRCdzhFWHBPQnhVTmRUakloYU1WbldtVUUxQXc9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.0_x64-setup.exe"
-                                         },
-                      "linux-x86_64":  {
-                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDBzTGVlODBhaEZvaTlUaVNENEE2S0RMVEZoRXJTdVQ5YS94a0VUcXI4NGtjRTVOU205dTMvbUhnYTgwKy90M1d2YTdaTHprcHhFTVplL1UxWlVvY0FNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkzNzg3CWZpbGU6S3ViaXFfMC4xMC4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xMC4wCmM5Sk9BcUxSaHdSelNhSHNrdkNpcHQ0bjBtQlE4T2IzY1BoQkRZRk1Za3Q1TDZhckcrUHhaUDFSSFRyL3huKzZsS0dHV0x2Y2Zsem9wdXhiSkYvdURRPT0K",
-                                           "url":  "https://github.com/n3vada2812/kubiq-launcher/releases/download/v0.10.0/Kubiq_0.10.0_amd64.AppImage"
-                                       }
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDc4VU9wL0krMjZRUnN6Z3ZydTNuV2dBY1V1WnljSE1nS2xyckRFM1Zhbng3Z0o0WXlUY3JWQ3l3OG43NGxUdkRrdUQvOHhQa2pWUVdDUFlRd3NUQndRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTA3MjM0CWZpbGU6S3ViaXFfMC4xMC4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjEKZDVlSVl4bmZXcndlaWxHZUJUNDh4bmRVbkhmcUJYQ1hJSVJIbzg3YlpwblFsSFZWZGNPSmt1RlhhYSt1TTVNU09id1V5aGs1eGE5Zk4zQ29YNzdSQ2c9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.1_x64-setup.exe"
+                                         }
                   }
 }

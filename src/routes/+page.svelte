@@ -32,11 +32,9 @@
   import Icon from "$lib/components/Icon.svelte";
   import GoArrow from "$lib/components/GoArrow.svelte";
   import SearchField from "$lib/components/SearchField.svelte";
-  import LibraryHero from "$lib/components/LibraryHero.svelte";
   import NotificationBell from "$lib/components/NotificationBell.svelte";
   import OverallStats from "$lib/components/OverallStats.svelte";
   import { milestoneFor } from "$lib/playstats";
-  import VersionsPage from "$lib/components/VersionsPage.svelte";
   import InstanceCover from "$lib/components/InstanceCover.svelte";
   import Logo from "$lib/components/Logo.svelte";
   import ClientLogo from "$lib/components/ClientLogo.svelte";
@@ -117,7 +115,7 @@
   });
 
   // Kubiq opens on the client page, like a real client launcher.
-  let page = $state<"client" | "library" | "browse" | "versions" | "instance" | "settings" | "manager">("client");
+  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager">("client");
   // Instance shown on the detail page / preselected in the mod browser.
   let currentId = $state<string | null>(null);
   let instances = $state<Instance[]>([]);
@@ -474,7 +472,6 @@
       <button class="nav" class:active={page === "client" || (page === "instance" && !!current?.managed)} onclick={() => goTo("client")}><ClientLogo size={20} /> {t("Kubiq Client")}</button>
       <button class="nav" class:active={page === "library" || (page === "instance" && !current?.managed)} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
       <button class="nav" class:active={page === "browse"} onclick={() => goTo("browse")}><Icon name="search" size={20} /> {t("Entdecken")}</button>
-      <button class="nav" class:active={page === "versions"} onclick={() => goTo("versions")}><Icon name="versions" size={20} /> {t("Versionen")}</button>
       <button class="nav" class:active={page === "manager"} onclick={() => goTo("manager")}><Icon name="star" size={20} /> {t("Manager")}</button>
       <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
     </nav>
@@ -506,7 +503,7 @@
       <SkinHead uuid={playerUuid} name={playerName} />
       <span class="who">
         <b>{playerName || t("Nicht angemeldet")}</b>
-        <small>{signedIn ? "Microsoft-Konto" : playerName ? "Offline-Testmodus" : t("Zum Anmelden klicken")}</small>
+        <small>{signedIn ? t("Microsoft-Konto") : playerName ? t("Offline-Testmodus") : t("Zum Anmelden klicken")}</small>
       </span>
     </button>
   </aside>
@@ -520,8 +517,6 @@
       <ManagerPage {instances} onInstancesChanged={refresh} onOpenInstance={openInstance} />
     {:else if page === "browse"}
       <ModBrowser {instances} initialId={currentId} initialQuery={modQuery} initialMode={browseMode} onOpenInstance={openInstance} onInstancesChanged={refresh} />
-    {:else if page === "versions"}
-      <VersionsPage {instances} onCreate={(v) => { newVersion = v; showNew = true; }} onOpenInstance={openInstance} />
     {:else if page === "instance" && current}
       <InstancePage
         instance={current}
@@ -567,9 +562,6 @@
         {/if}
       </header>
 
-      {#if recentlyPlayed.length && !search && picked.size === 0 && loaderFilter === "all"}
-        <LibraryHero recent={recentlyPlayed} {runs} onPlay={play} onStop={(i) => stopInstance(i.id).catch((e) => (error = String(e)))} onOpen={openInstance} />
-      {/if}
 
       {#if loadersPresent.length > 1}
         <div class="chips" role="group" aria-label={t("Nach Loader filtern")}>

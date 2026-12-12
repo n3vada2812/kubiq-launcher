@@ -8,14 +8,14 @@ import path from "path";
 import ts from "typescript";
 
 const SAME = new Set([
-  "Kubiq", "Kubiq Client", "Kubiq {version}", "Minecraft", "Minecraft {gameVersion}", "Minecraft: Java Edition", "Minecraft-Version",
+  "Kubiq", "Kubiq Client", "Kubiq {version}", "Minecraft", "Minecraft {gameVersion}", "Minecraft: Java Edition",
   "Mod", "Mods", "Modpacks", "Modrinth", "Configs", "Java", "Fabric", "Forge", "NeoForge", "Quilt", "Sodium", "Vulkan", "VulkanMod",
   "Log", "Log: {title}", "Server", "Shader", "Skin", "Skins", "Pack", "Packs", "Manager", "Backup", "Backups", "Snapshot", "Update",
   "Updates", "Update {version}", "Version", "Release", "Beta", "Alpha", "Hardcore", "Cheats", "Downloads", "Team", "Start", "Starts",
   "Loader", "Name", "Favorit", "Infos", "Details", "Okay", "Optional", "Neon", "Ring", "Links", "KUBIQ:…", "LIES-MICH.txt", "start.bat",
   ".mrpack", "…", " …", "1 GB", "16 GB", "1920 × 1080 (Full HD)", "2560 × 1440 (WQHD)", "{v} GB", "We love simplicity.", "Dynamic FPS",
   "{version_number} · {v} · Minecraft {v2}", "{v} · {modCount} Mods · {v2}", "{v}{v2}, Minecraft {gameVersion}{v3}", ", {modCount} Mods",
-  "Mod-Loader", "Galerie", "1280 × 720", "1600 × 900", "T",
+  "Galerie", "1280 × 720", "1600 × 900", "T",
 ]);
 
 const src = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "../src");

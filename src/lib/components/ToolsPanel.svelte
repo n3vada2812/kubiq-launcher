@@ -202,7 +202,7 @@
 
   {#if modded}
     <section class="card feature">
-      {@render head("target", "Crash-Suche", t("Startet das Spiel mit immer weniger Mods, bis der Schuldige feststeht. Vollautomatisch."))}
+      {@render head("target", t("Crash-Suche"), t("Startet das Spiel mit immer weniger Mods, bis der Schuldige feststeht. Vollautomatisch."))}
       <button class="btn primary" disabled={busy} onclick={() => (showSearch = true)}><Icon name="target" size={16} /> {t("Schuldigen finden")}</button>
     </section>
 
@@ -226,7 +226,7 @@
 
   {#if modded}
     <section class="card">
-      {@render head("shield", "Sicherheits-Check", t("Sucht nach bekannter Mod-Schadsoftware (fractureiser, Skyrage) und versteckten Programmen. Läuft auch vor jedem Start."))}
+      {@render head("shield", t("Sicherheits-Check"), t("Sucht nach bekannter Mod-Schadsoftware (fractureiser, Skyrage) und versteckten Programmen. Läuft auch vor jedem Start."))}
       <button class="btn" disabled={scanning} onclick={runScan}><Icon name="shield" size={16} /> {scanning ? t("Prüfe …") : t("Jetzt prüfen")}</button>
     </section>
   {/if}
