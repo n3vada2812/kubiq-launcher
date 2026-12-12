@@ -1,10 +1,10 @@
 {
     "version":  "0.8.3",
-    "notes":  "No more false red for Create and other mods with bundled libraries, one-click update for too-old dependencies, smooth Install all in FPS tips, glass logo.",
-    "pub_date":  "2026-12-12T15:20:13Z",
+    "notes":  "No more false red for Create and other mods with bundled libraries, one-click update for too-old dependencies, smooth Install all in FPS tips.",
+    "pub_date":  "2026-12-12T15:29:50Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHcrY0RjdFhuczBadllYam5GWGVJZ05kYklreTg5UE9DM3I0Q3BrQWlqczdoNW1IUkJBajBPWFMvaDI1QjdTMGVRR2pDWWJocEpZQU5VUkh4dkMxY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDg4ODEzCWZpbGU6S3ViaXFfMC44LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4zCkxYb2JML0RBbjk2TitPRVY2U3haSlp3K2VKTk1abXc4RHRjUElzdlJ4cERsV3dsVFFkS2JXTVp5UWhRS3kxczRvdDNCMEZUejJHZVFnb1c2Q0kxZEN3PT0K",
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCtiME1mNFJoL2xIY2paS00veXFoTTBpai92NkVueCtxU29hOFY2SUVKSVpBa2xaTVltR3pDazJaVnNOekhjWkN6bjRsdVN3dDVFTmxXMnoxTkJLc0FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDg5MzkwCWZpbGU6S3ViaXFfMC44LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4zCjVnY2NhRU1nNHcxRUhhRnQyd2N6dVpWTFJ3TGRsZUdzVjNGT3oyNllxU3dxd1VpQTlVR0ZueG40dElqd2NuRnhyaVprbGtUcFgzVGJsblZkTEgxZUNBPT0K",
                                              "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.3_x64-setup.exe"
                                          }
                   }
