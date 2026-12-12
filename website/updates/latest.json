@@ -1,11 +1,11 @@
 {
-    "version":  "0.9.0",
-    "notes":  "CurseForge in Discover, folders in the library, storage overview, what\u0027s new for mod updates, share mod lists as a link.",
-    "pub_date":  "2026-12-12T15:43:55Z",
+    "version":  "0.9.2",
+    "notes":  "Glass design removed (solid dark or light), version cards with update names and pictures, play stats per instance, mods already in Kubiq Client are marked in Discover.",
+    "pub_date":  "2026-12-12T16:11:34Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDVQM3FxRVJldUlhaHJJbHIrVDZjTVoydjN2RlBqUURzTlRFdnFST0hDUGpRQW4xdmZHNkJldU9XZ2JaQ1RldXRLcmFKMXA4RkQ1MUJ2bUtpanNVb3dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkwMjM1CWZpbGU6S3ViaXFfMC45LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOS4wCkdDdjAxamxlbExrNnR6eFZ2VHF1S3Z3a3B0ZnNGc0p3Zkc4bTA1emdxc2lTVkVIRko3dnc5azJBaDcwb1g4ZHoxcmpPcm9DNG85WCtkdzlJdW5ab0JnPT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.9.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDc2dHlXRFF4RHRCU3JFdEwvYmhMc0hZclA5STFjbHFaMFVnN2FLV1hKVHZTTTcrcFppdHpsN1RSWlRhVXpOSkRXcU43NE9SWGdDSWZJa3hhcmlrdXdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkxODk0CWZpbGU6S3ViaXFfMC45LjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOS4yCjhYN1gyMUpXUWpWcHFmRlMvcHJxa3F2aHpKb0ovd3hQZnNXRkVPUE5Md1NOUnJTeHNKMjBpZVR2bE5DU3hoOXBiOVc1MkxVaGplWWU1MkFhbXpERkNRPT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.9.2_x64-setup.exe"
                                          }
                   }
 }
