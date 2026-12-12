@@ -18,6 +18,7 @@
   } from "$lib/api";
   import { runs, startListening } from "$lib/game.svelte";
   import InstanceCard from "$lib/components/InstanceCard.svelte";
+  import AskHost from "$lib/components/AskHost.svelte";
   import { refreshUpdateCounts, updateCounts } from "$lib/updates.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import LogDialog from "$lib/components/LogDialog.svelte";
@@ -401,6 +402,7 @@
 <TitleBar title={pageTitle} />
 <svelte:window onkeydown={globalKeys} />
 <Toasts />
+<AskHost />
 {#if quickOpen}
   <QuickSearch
     instances={library}

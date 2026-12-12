@@ -73,7 +73,7 @@ pub async fn install_kubiq_client(app: AppHandle, instance_id: String) -> Result
 
     let dir = mods::mods_dir(&app, &instance_id)?;
     if !mods::read_index(&dir).iter().any(|e| e.project_id.as_deref() == Some(FABRIC_API)) {
-        mods::install_mod(app.clone(), instance_id.clone(), FABRIC_API.to_string(), None).await?;
+        mods::install_mod(app.clone(), instance_id.clone(), FABRIC_API.to_string(), None, Some(true)).await?;
     }
 
     let _guard = mods::LOCK.lock().await;

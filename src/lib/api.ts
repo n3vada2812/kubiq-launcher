@@ -124,8 +124,32 @@ export interface InstalledMod extends ModEntry {
 export const listInstalledMods = (instanceId: string) => invoke<InstalledMod[]>("list_installed_mods", { instanceId });
 
 /** versionId = one exact version the player picked; without it Kubiq takes the newest that fits. */
-export const installMod = (instanceId: string, projectId: string, versionId?: string) =>
-  invoke<ModEntry[]>("install_mod", { instanceId, projectId, versionId: versionId ?? null });
+/**
+ * Installs a Modrinth mod (+ required dependencies). Rust tries it first on a copy of the mod
+ * list; if that would add new errors (e.g. a library version another mod can't take) it
+ * refuses with KUBIQ_CONFLICT, and the player is asked here whether to install anyway.
+ * Every caller gets this question, so no install can quietly break a working instance.
+ */
+export async function installMod(instanceId: string, projectId: string, versionId?: string): Promise<ModEntry[]> {
+  const args = { instanceId, projectId, versionId: versionId ?? null };
+  try {
+    return await invoke<ModEntry[]>("install_mod", { ...args, force: false });
+  } catch (e) {
+    const msg = String(e);
+    if (!msg.startsWith("KUBIQ_CONFLICT\n")) throw e;
+    const { ask } = await import("$lib/ask.svelte");
+    const { t } = await import("$lib/i18n.svelte");
+    const ok = await ask({
+      title: t("Das würde etwas kaputt machen"),
+      text: t("Kubiq hat die Installation vorher ausprobiert. Danach gäbe es diese neuen Fehler:"),
+      items: msg.slice("KUBIQ_CONFLICT\n".length).split("\n").filter(Boolean),
+      yes: t("Trotzdem installieren"),
+      no: t("Nicht installieren"),
+    });
+    if (!ok) throw new Error(t("Nicht installiert, deine Instanz bleibt, wie sie ist."));
+    return await invoke<ModEntry[]>("install_mod", { ...args, force: true });
+  }
+}
 /** "Save as" dialog (opens on the desktop), then downloads that version's jar. null = cancelled. */
 export const downloadModFile = (versionId: string) => invoke<string | null>("download_mod_file", { versionId });
 
@@ -557,7 +581,7 @@ export const writeConfig = (instanceId: string, path: string, changes: { id: str
 
 // ---- Server package (server.rs) ----
 
-export interface ServerResult { path: string; mods: number; clientOnly: string[] }
+export interface ServerResult { path: string; mods: number; clientOnly: string[]; maybeClient: string[] }
 /** Asks for a folder, then builds the server there. null = cancelled. Progress: "server-progress" event. */
 export const buildServer = (instanceId: string) => invoke<ServerResult | null>("build_server", { instanceId });
 

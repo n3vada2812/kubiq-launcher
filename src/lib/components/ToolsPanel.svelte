@@ -272,6 +272,7 @@
     </div>
     <p>{t("{mods} Mods kopiert. Öffne", { mods: sv.mods })} <b>{t("LIES-MICH.txt")}</b> {t("im Ordner: Du musst noch der Minecraft-EULA zustimmen, dann")} <b>{t("start.bat")}</b> {t("starten.")}</p>
     {#if sv.clientOnly.length}<p class="hint">{t("Weggelassen (nur fürs Spielfenster): {v}", { v: sv.clientOnly.join(", ") })}</p>{/if}
+    {#if sv.maybeClient.length}<p class="hint">{t("Sehen nach reinen Client-Mods aus, sind aber dabei: {v}. Stürzt der Server ab, nimm diese zuerst raus.", { v: sv.maybeClient.join(", ") })}</p>{/if}
     <div><button class="btn small" onclick={() => revealItemInDir(sv.path)}><Icon name="folder" size={14} /> {t("Ordner zeigen")}</button></div>
   </section>
 {/if}

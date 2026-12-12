@@ -289,12 +289,21 @@ pub async fn download_mod_file(app: AppHandle, version_id: String) -> Result<Opt
     Ok(Some(dest.to_string_lossy().into_owned()))
 }
 
+/// Start of the error text when a dry run found new problems. The UI recognizes it, asks
+/// "Trotzdem installieren?" and calls again with force = true.
+pub const CONFLICT_MARK: &str = "KUBIQ_CONFLICT\n";
+
 /// Tauri command: installs a Modrinth mod (+ required dependencies) into an instance and
-/// returns the newly installed mods. `version_id` = one exact
+/// returns the newly installed mods.
+///
+/// Dry run first: every file is downloaded into a waiting folder and the mod check runs on
+/// the instance as it WOULD be afterwards. If that adds new errors (e.g. the new mod needs a
+/// library version another installed mod can't take), nothing is installed and the error
+/// starts with CONFLICT_MARK, unless `force` is set (the player said "trotzdem"). `version_id` = one exact
 /// Modrinth version the player picked themself (may even be for another Minecraft version);
 /// without it Kubiq takes the newest version that fits the instance.
 #[tauri::command]
-pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String, version_id: Option<String>) -> Result<Vec<ModEntry>, String> {
+pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String, version_id: Option<String>, force: Option<bool>) -> Result<Vec<ModEntry>, String> {
     ensure_not_running(&app, &instance_id)?;
     let instance = instances::load(&app, &instance_id)?;
     if instance.loader == Loader::Vanilla {
@@ -311,17 +320,22 @@ pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String
     let info: HashMap<String, modrinth::Project> =
         modrinth::projects(&ids).await.unwrap_or_default().into_iter().map(|p| (p.id.clone(), p)).collect();
 
+    // 1. Download everything into the waiting folder (inside mods/, so moving is instant;
+    //    the leading dot keeps Minecraft and the mod check from reading it).
+    let staging = mods.join(".kubiq-install");
+    let _ = std::fs::remove_dir_all(&staging);
+    std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
+    let result = stage_and_check(&mods, &staging, &planned, &index, &instance, &app, force.unwrap_or(false)).await;
+    if let Err(e) = result {
+        let _ = std::fs::remove_dir_all(&staging);
+        return Err(e);
+    }
+
+    // 2. Passed (or forced): move the files in and record them.
     let mut new_entries = Vec::new();
     for (version, is_dep) in planned {
         let file = version.primary_file().ok_or_else(|| tr!("Version {} hat keine Datei.", "Version {} has no file.", version.version_number))?;
-        check_file_name(&file.filename)?;
-        download::fetch(&Job {
-            url: file.url.clone(),
-            path: mods.join(&file.filename),
-            sha1: Some(file.hashes.sha1.clone()),
-            size: Some(file.size),
-        })
-        .await?;
+        std::fs::rename(staging.join(&file.filename), mods.join(&file.filename)).map_err(|e| format!("{}: {e}", file.filename))?;
 
         // Replace an older file of the same mod.
         if let Some(old) = index.iter().find(|e| e.project_id.as_deref() == Some(&version.project_id) && e.file_name != file.filename) {
@@ -345,7 +359,55 @@ pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String
         write_index(&mods, &index)?; // save after every file, so a failure halfway keeps what worked
         new_entries.push(entry);
     }
+    let _ = std::fs::remove_dir_all(&staging);
     Ok(new_entries)
+}
+
+/// Downloads the planned files into `staging` and compares the mod check before and after.
+/// Err(CONFLICT_MARK + lines) if new errors appear and `force` is false.
+async fn stage_and_check(
+    mods: &Path,
+    staging: &Path,
+    planned: &[(modrinth::Version, bool)],
+    index: &[ModEntry],
+    instance: &instances::Instance,
+    app: &AppHandle,
+    force: bool,
+) -> Result<(), String> {
+    let mut staged = Vec::new();
+    for (version, _) in planned {
+        let file = version.primary_file().ok_or_else(|| tr!("Version {} hat keine Datei.", "Version {} has no file.", version.version_number))?;
+        check_file_name(&file.filename)?;
+        let path = staging.join(&file.filename);
+        download::fetch(&Job { url: file.url.clone(), path: path.clone(), sha1: Some(file.hashes.sha1.clone()), size: Some(file.size) }).await?;
+        staged.push((version.project_id.clone(), file.filename.clone(), path));
+    }
+    if force {
+        return Ok(());
+    }
+    let java = crate::compat::instance_java(&crate::paths::meta_dir(app)?, &instance.game_version);
+    let check = |jars: &[crate::compat::JarInfo]| crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, jars);
+    let before_jars = crate::compat::scan(mods);
+    // Files that the install replaces: older versions of the same mods, and same-named files.
+    let replaced: HashSet<String> = staged
+        .iter()
+        .flat_map(|(project, name, _)| {
+            index.iter().filter(move |e| e.project_id.as_deref() == Some(project.as_str())).map(|e| e.file_name.clone()).chain(std::iter::once(name.clone()))
+        })
+        .collect();
+    let mut trial: Vec<crate::compat::JarInfo> = before_jars.iter().filter(|j| !replaced.contains(&j.file_name)).cloned().collect();
+    for (_, name, path) in &staged {
+        let meta = std::fs::File::open(path).map(|f| crate::modmeta::read_jar(std::io::BufReader::new(f))).unwrap_or_default();
+        trial.push(crate::compat::JarInfo { file_name: name.clone(), enabled: true, meta });
+    }
+    let before = error_texts(&check(&before_jars));
+    let mut new: Vec<String> = error_texts(&check(&trial)).difference(&before).cloned().collect();
+    if new.is_empty() {
+        return Ok(());
+    }
+    new.sort();
+    new.truncate(5);
+    Err(format!("{CONFLICT_MARK}{}", new.join("\n")))
 }
 
 // ───────────────────────── Identify unknown jars ─────────────────────────

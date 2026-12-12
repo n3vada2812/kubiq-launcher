@@ -54,6 +54,23 @@ pub fn overwrites<R: Read + Seek>(reader: R) -> Vec<Overwrite> {
     out.into_iter().collect()
 }
 
+/// True when the jar has mixins and every one of them is listed only under "client": the mod
+/// changes nothing that a server runs. A good hint for client-only mods whose authors forgot
+/// to mark them (server generator). Mods without mixins give false.
+pub fn only_client_mixins<R: Read + Seek>(reader: R) -> bool {
+    let Ok(mut zip) = ZipArchive::new(reader) else { return false };
+    let mut client = 0;
+    for config in mixin_configs(&mut zip) {
+        let Some(json) = read_text(&mut zip, &config).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { continue };
+        let count = |k: &str| json[k].as_array().map_or(0, |a| a.len());
+        if count("mixins") > 0 || count("server") > 0 {
+            return false;
+        }
+        client += count("client");
+    }
+    client > 0
+}
+
 /// Names of the mixin config files a jar declares.
 fn mixin_configs<R: Read + Seek>(zip: &mut ZipArchive<R>) -> Vec<String> {
     let mut out = Vec::new();

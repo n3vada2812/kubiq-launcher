@@ -20,10 +20,20 @@ pub struct ServerResult {
     pub mods: usize,
     /// Mods left out because they only work in the game window (shaders, minimaps…).
     pub client_only: Vec<String>,
+    /// Copied, but they look client-only (see maybe_client_only): if the server crashes with
+    /// "net/minecraft/client", remove these first.
+    pub maybe_client: Vec<String>,
 }
 
 fn progress(app: &AppHandle, stage: &str) {
     let _ = app.emit("server-progress", stage);
+}
+
+/// Mods whose mixins all change only client code: probably client-only, but authors often
+/// forget the "environment" field AND some such mods still add blocks/items the server must
+/// have. So these are only named as a warning, never left out.
+fn maybe_client_only(path: &Path) -> bool {
+    std::fs::File::open(path).is_ok_and(|f| crate::mixin::only_client_mixins(std::io::BufReader::new(f)))
 }
 
 /// Does this jar say it only works on the client (in the game window)?
@@ -180,12 +190,19 @@ async fn build(app: &AppHandle, instance_id: &str, parent: &Path) -> Result<Serv
     // ── mods (without client-only ones) and configs ──
     progress(app, &tr!("Kopiere Mods und Configs …", "Copying mods and configs …"));
     let mods_src = mods::mods_dir(app, instance_id)?;
+    // Recognize jars Kubiq doesn't know yet (dropped in by hand, from other launchers), so
+    // Modrinth's "runs on the server?" answer below covers them too. Offline: just skipped.
+    {
+        let _guard = mods::LOCK.lock().await;
+        let _ = mods::identify(&mods_src).await;
+    }
     let index = mods::read_index(&mods_src);
     let ids: Vec<String> = index.iter().filter_map(|e| e.project_id.clone()).collect();
     let server_side: std::collections::HashMap<String, Option<String>> =
         modrinth::projects(&ids).await.unwrap_or_default().into_iter().map(|p| (p.id, p.server_side)).collect();
     let mut copied = 0;
     let mut client_only = Vec::new();
+    let mut maybe_client = Vec::new();
     if inst.loader != Loader::Vanilla {
         std::fs::create_dir_all(dir.join("mods")).map_err(|e| e.to_string())?;
         for m in mods::list(&mods_src).into_iter().filter(|m| m.enabled) {
@@ -194,6 +211,10 @@ async fn build(app: &AppHandle, instance_id: &str, parent: &Path) -> Result<Serv
             if unsupported || client_only_jar(&src) {
                 client_only.push(m.entry.title.clone());
                 continue;
+            }
+            let known_server_ok = m.entry.project_id.as_ref().and_then(|p| server_side.get(p)).and_then(|s| s.as_deref()).is_some_and(|s| s == "required" || s == "optional");
+            if !known_server_ok && maybe_client_only(&src) {
+                maybe_client.push(m.entry.title.clone());
             }
             std::fs::copy(&src, dir.join("mods").join(&m.entry.file_name)).map_err(|e| e.to_string())?;
             copied += 1;
@@ -230,15 +251,20 @@ async fn build(app: &AppHandle, instance_id: &str, parent: &Path) -> Result<Serv
              3. Freunde im selben WLAN verbinden sich mit deiner lokalen IP (ipconfig → IPv4-Adresse).\r\n   \
              Über das Internet: Port 25565 im Router freigeben oder einen Tunnel-Dienst nutzen.\r\n\
              4. Deine Freunde brauchen die gleichen Mods: schick ihnen das Modpack (Kubiq → Teilen).\r\n\r\n\
-             Weggelassen, weil nur im Spielfenster nötig: {}\r\n",
+             Weggelassen, weil nur im Spielfenster nötig: {}\r\n{}",
             inst.name,
             inst.game_version,
-            if client_only.is_empty() { "nichts".to_string() } else { client_only.join(", ") }
+            if client_only.is_empty() { "nichts".to_string() } else { client_only.join(", ") },
+            if maybe_client.is_empty() {
+                String::new()
+            } else {
+                format!("Sehen nach reinen Client-Mods aus, sind aber dabei: {}\r\nStürzt der Server mit \"net/minecraft/client\" ab, nimm diese zuerst aus dem mods-Ordner.\r\n", maybe_client.join(", "))
+            }
         ),
     )
     .map_err(|e| e.to_string())?;
 
-    Ok(ServerResult { path: dir.display().to_string(), mods: copied, client_only })
+    Ok(ServerResult { path: dir.display().to_string(), mods: copied, client_only, maybe_client })
 }
 
 /// Tauri command: asks where to put the server, then builds it. None = dialog cancelled.
