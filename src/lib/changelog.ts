@@ -6,7 +6,6 @@ export const CHANGELOG: Record<string, string[]> = {
     "Der Mod-Check zählt mitgelieferte Bibliotheken jetzt wie Minecraft: kein falsches Rot mehr bei Create und Co.",
     "Ist eine benötigte Mod zu alt, holt ein Klick die passende neue Version.",
     "„Alle installieren“ bei den FPS-Tipps läuft ruhig durch und zeigt, wie weit es ist.",
-    "Neues Logo in der App: ein Würfel aus drei runden Glasflächen auf einer durchsichtigen Kachel.",
   ],
   "0.8.2": [
     "„Nach Updates suchen“ in den Einstellungen installiert ein gefundenes Update jetzt direkt, ohne Neustart von Kubiq.",
