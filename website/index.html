@@ -17,33 +17,46 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <script>document.documentElement.classList.add('js');</script>
   <style>
     /* Solid and calm, like the launcher: dark surfaces, thin borders, one flat brand color
        (#7a4cf0). Rules from the owner: no gradients, no blurred lights, no badges above
        headings, no fade-in on scroll, no emojis, no em dashes, own line icons.
        Orange and red only appear where they mean what they mean in the mod check. */
     @font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    /* Colors in OKLCH (lightness, chroma, hue 295 = Kubiq purple): equal L steps look equally far
+       apart, so the surface ladder is even. Borders are white with alpha, so one border works on
+       every surface. The brand purple stays the exact hex. */
     :root {
-      --bg: #0e0c13; --bg-raised: #14111b; --bg-card: #1a1723; --bg-hover: #221e2d;
-      --border: rgb(255 255 255 / 0.075); --border-strong: rgb(255 255 255 / 0.14);
-      --text: #efedf4; --text-dim: #aba6ba; --text-faint: #8a85a0;
-      --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #b8a3ff; --accent-tint: #241d38;
-      --warn: #f0a640; --danger: #ef6060;
+      --bg: oklch(0.155 0.013 295); --bg-raised: oklch(0.185 0.016 295); --bg-card: oklch(0.21 0.02 295); --bg-hover: oklch(0.25 0.024 295);
+      --border: oklch(1 0 0 / 0.075); --border-strong: oklch(1 0 0 / 0.14);
+      --text: oklch(0.95 0.006 295); --text-dim: oklch(0.76 0.022 295); --text-faint: oklch(0.67 0.026 295);
+      --accent: #7a4cf0; --accent-hover: oklch(0.6 0.21 289); --accent-soft: oklch(0.79 0.11 292); --accent-tint: oklch(0.25 0.06 293);
+      --warn: oklch(0.78 0.15 70); --danger: oklch(0.67 0.19 25);
+      /* Dark-mode depth: shadows vanish on near-black, so raised things get a faint light top edge. */
+      --depth: inset 0 1px 0 oklch(1 0 0 / 0.05);
+      /* Motion: entrances ease out (react at once, land softly), moves ease in-out, exits ~20 % shorter. */
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --in: 220ms; --out: 180ms;
       --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
       --r: 16px; --r-sm: 10px;
     }
     * { box-sizing: border-box; }
-    html { background: var(--bg); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    html { interpolate-size: allow-keywords; background: var(--bg); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after, ::details-content { transition: none !important; animation: none !important; } }
     body { margin: 0; }
     a { color: inherit; }
     img { display: block; max-width: 100%; }
     .wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--s5); }
     svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    /* Icon stroke follows the text weight next to it: bold labels get a thicker line. */
+    .btn svg.i, .tab svg.i, .yes svg.i, .panel li svg.i, .list li svg.i { stroke-width: 2.1; }
+    .skip { position: absolute; left: var(--s4); top: -60px; z-index: 20; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; transition: top var(--out) var(--ease-out); }
+    .skip:focus { top: var(--s3); }
     :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; border-radius: 6px; }
 
     /* ── top bar ── */
-    header { position: sticky; top: 0; z-index: 10; background: rgb(14 12 19 / 0.92); border-bottom: 1px solid var(--border); }
+    header { position: sticky; top: 0; z-index: 10; background: oklch(0.155 0.013 295 / 0.94); border-bottom: 1px solid var(--border); }
     nav.top { display: flex; align-items: center; justify-content: space-between; height: 68px; }
     .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 19px; text-decoration: none; letter-spacing: -0.01em; }
     .brand img { width: 30px; height: 30px; }
@@ -53,8 +66,8 @@
     .top-links .btn { padding: 8px 16px; font-size: 14px; }
 
     /* ── buttons ── */
-    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 14px 22px; border-radius: 12px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; font-family: inherit; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
-    .btn:hover { border-color: rgb(255 255 255 / 0.22); background: var(--bg-hover); }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 14px 22px; border-radius: 12px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; font-family: inherit; transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+    .btn:hover { border-color: oklch(1 0 0 / 0.22); background: var(--bg-hover); }
     .btn:active { transform: scale(0.97); }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
@@ -68,15 +81,24 @@
     .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; justify-content: center; }
     .meta { margin: var(--s4) 0 0; color: var(--text-faint); font-size: 14px; }
     .meta a { color: var(--text-dim); }
+    .pop span { display: inline-block; animation: pop var(--in) var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.85); filter: blur(3px); } }
 
     /* Screenshot on a flat purple plate. The plate is solid brand color with a block grid
        drawn on top (lines only, still no gradient). */
-    .stage { position: relative; margin-top: var(--s7); padding: var(--s7) var(--s7) 0; border-radius: 24px; background-color: var(--accent); overflow: hidden;
+    /* Concentric corners: inner radius = outer radius minus the padding between them. */
+    .stage { --rad: 28px; --pad: var(--s7); position: relative; margin-top: var(--s7); padding: var(--pad) var(--pad) 0; border-radius: var(--rad); background-color: var(--accent); overflow: hidden;
       background-image: linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
       background-size: 48px 48px; background-position: center top; }
-    .shot { border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-raised); box-shadow: 0 30px 80px rgb(0 0 0 / 0.5); overflow: hidden; }
-    .stage .shot { border-radius: 12px 12px 0 0; border-bottom: 0; }
+    .shot { border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-card); box-shadow: var(--depth), 0 30px 80px oklch(0 0 0 / 0.5); overflow: hidden; }
+    .stage .shot { --r-in: max(8px, calc(var(--rad) - var(--pad))); border-radius: var(--r-in) var(--r-in) 0 0; border-bottom: 0; }
     .shot img { width: 100%; height: auto; }
+    /* Skeleton, then reveal: until a screenshot has loaded its frame pulses quietly; the picture
+       then comes in sharp from a light blur. Only with JS (otherwise images just show). */
+    .js .shot:not(.loaded) { animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
+    .js .shot img { opacity: 0; filter: blur(6px); transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out); }
+    .js .shot.loaded img { opacity: 1; filter: none; }
+    @keyframes pulse { to { background: var(--bg-hover); } }
 
     /* ── sections ── */
     section { padding: var(--s9) 0; }
@@ -90,19 +112,25 @@
     /* ── mod check ── */
     .split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: var(--s8); align-items: center; }
     .states { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s2); }
-    .states li { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-dim); font-size: 15px; }
+    .states li { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg-raised); border: 1px solid var(--border); box-shadow: var(--depth); color: var(--text-dim); font-size: 15px; }
     .states b { color: var(--text); }
     .quote { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
     .quote small { display: block; color: var(--text-faint); font-weight: 600; font-size: 13px; margin-top: var(--s1); }
 
     /* ── tour (tabs with real screenshots) ── */
     .tabs { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; margin-bottom: var(--s5); }
-    .tab { display: inline-flex; align-items: center; gap: var(--s2); padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+    .tab { flex: none; display: inline-flex; align-items: center; gap: var(--s2); padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: background 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+    .tab:active { transform: scale(0.97); }
     .tab:hover { color: var(--text); border-color: var(--border-strong); }
-    .tab[aria-selected="true"] { background: var(--accent-tint); color: var(--text); border-color: rgb(184 163 255 / 0.35); }
+    .tab[aria-selected="true"] { background: var(--accent-tint); color: var(--text); border-color: oklch(0.79 0.11 292 / 0.35); }
     .tab svg.i { width: 18px; height: 18px; }
     .panel { display: grid; grid-template-columns: 1fr 300px; gap: var(--s6); align-items: center; }
     .panel[hidden] { display: none; }
+    /* The new panel slides in from the side of the tab you clicked, its list rows follow 30 ms apart. */
+    .panel.enter .shot { animation: slide-in var(--in) var(--ease-out); }
+    .panel.enter h3, .panel.enter p, .panel.enter li { animation: rise var(--in) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
+    @keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 24px)); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
     .panel h3 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 var(--s3); }
     .panel p { color: var(--text-dim); margin: 0 0 var(--s4); }
     .panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s2); color: var(--text-dim); font-size: 15px; }
@@ -118,7 +146,11 @@
     .card p { margin: 0; color: var(--text-dim); font-size: 15px; }
 
     /* ── comparison ── */
-    .tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-raised); }
+    .tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-raised); box-shadow: var(--depth); }
+    /* Masked edges: when the table scrolls sideways (phones), the side with more content fades out. */
+    .tablewrap.more-r { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+    .tablewrap.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+    .tablewrap.more-l:not(.more-r) { mask-image: linear-gradient(to right, transparent, #000 40px); }
     table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 15px; }
     th, td { padding: var(--s4) var(--s5); text-align: center; border-bottom: 1px solid var(--border); }
     tr:last-child td { border-bottom: 0; }
@@ -142,14 +174,27 @@
     .list li b { color: var(--text); }
     .other { color: var(--text-dim); font-size: 15px; margin: 0; }
     .other a { color: var(--accent-soft); }
+    /* A chevron that grows a stem on hover (› becomes →): says "this goes somewhere". */
+    .go { display: inline-flex; align-items: center; gap: 2px; color: var(--accent-soft); font-weight: 700; text-decoration: none; }
+    .go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+    .go .stem { transform: scaleX(0); transform-origin: 18px 12px; transition: transform var(--out) var(--ease-out); }
+    .go .tip { transform: translateX(-4px); transition: transform var(--out) var(--ease-out); }
+    .go:hover .stem, .go:focus-visible .stem { transform: none; transition-duration: var(--in); }
+    .go:hover .tip, .go:focus-visible .tip { transform: none; transition-duration: var(--in); }
+    .more { text-align: center; margin: var(--s6) 0 0; }
 
     /* ── faq ── */
     .faq { max-width: 780px; margin: 0 auto; }
     details { border-bottom: 1px solid var(--border); }
     summary { cursor: pointer; list-style: none; padding: var(--s5) 0; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); }
     summary::-webkit-details-marker { display: none; }
-    summary svg.i { color: var(--text-faint); transition: transform 0.2s; }
-    details[open] summary svg.i { transform: rotate(45deg); }
+    details::details-content { block-size: 0; overflow: hidden; transition: block-size var(--out) var(--ease-out), content-visibility var(--out) allow-discrete; }
+    details[open]::details-content { block-size: auto; transition-duration: var(--in); }
+    .pm { position: relative; width: 20px; height: 20px; flex: none; color: var(--text-faint); }
+    .pm svg { position: absolute; inset: 0; transition: opacity var(--out) var(--ease-out), filter var(--out) var(--ease-out), transform var(--out) var(--ease-out); }
+    .pm .m, details[open] .pm .p { opacity: 0; filter: blur(3px); transform: scale(0.6) rotate(90deg); }
+    details[open] .pm .m { opacity: 1; filter: none; transform: none; }
+    summary:hover .pm { color: var(--text-dim); }
     details p { margin: 0 0 var(--s5); color: var(--text-dim); }
     details a { color: var(--accent-soft); }
 
@@ -176,13 +221,16 @@
     @media (max-width: 620px) {
       section { padding: var(--s8) 0; }
       .hero { padding: var(--s8) 0 var(--s5); }
-      .stage { padding: var(--s5) var(--s4) 0; border-radius: 16px; }
+      .stage { --rad: 24px; --pad: var(--s4); }
+      .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--s5)); margin-right: calc(-1 * var(--s5)); padding: 0 var(--s5);
+        mask-image: linear-gradient(to right, transparent, #000 var(--s5), #000 calc(100% - var(--s5)), transparent); }
       .grid { grid-template-columns: 1fr; }
       .cta { padding: var(--s7) var(--s5); }
     }
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <!-- Line icons, drawn once and reused (same style as the launcher's own icons). -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
@@ -223,13 +271,13 @@
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <div class="wrap">
       <div class="hero">
         <h1>Know your mods work <em>before</em> you press Play.</h1>
         <p class="lead">
           Kubiq is a free Minecraft launcher that reads every mod in your instance and tells you in plain words
-          what's wrong. One click fixes it. No more crashes after three minutes of loading.
+          what's wrong, usually with a button that fixes it. You find the problem before the game loads, not after.
         </p>
         <!-- download.js below swaps the order on Linux and fills in the version. -->
         <div class="buttons" id="dl-buttons">
@@ -323,6 +371,7 @@
             </ul>
           </div>
         </div>
+        <p class="more"><a class="go" href="/changelog">See what changed in every version<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a></p>
       </div>
     </section>
 
@@ -333,7 +382,7 @@
         <div class="grid">
           <div class="card"><svg class="i"><use href="#i-alert"/></svg><h3>Crashes explained</h3><p>After a crash Kubiq names the likely culprit and can copy a clean help report.</p></div>
           <div class="card"><svg class="i"><use href="#i-shield"/></svg><h3>Malware scan</h3><p>Every modded launch first checks your mods for known malware like fractureiser.</p></div>
-          <div class="card"><svg class="i"><use href="#i-bolt"/></svg><h3>Fast start</h3><p>The launcher part takes about a second. Mod check results are cached.</p></div>
+          <div class="card"><svg class="i"><use href="#i-bolt"/></svg><h3>Fast start</h3><p>On our test PC the launcher part takes about a second. Mod check results are cached.</p></div>
           <div class="card"><svg class="i"><use href="#i-sliders"/></svg><h3>Memory your way</h3><p>Set RAM to the exact megabyte, for all instances or each one on its own.</p></div>
           <div class="card"><svg class="i"><use href="#i-chart"/></svg><h3>Play stats</h3><p>Play time per instance, servers you joined, your streak of days.</p></div>
           <div class="card"><svg class="i"><use href="#i-share"/></svg><h3>Share with friends</h3><p>Send a pack as a link or code. Your friend gets the same mods in one click.</p></div>
@@ -366,7 +415,7 @@
             </tbody>
           </table>
         </div>
-        <p class="fine">As of December 2026, built-in features only (no extra mods or plugins). Something wrong? Tell us on GitHub.</p>
+        <p class="fine">As of December 2026, built-in features only (no extra mods or plugins). Something wrong? <a href="https://github.com/n3vada2812/kubiq-launcher/issues">Tell us on GitHub</a>.</p>
       </div>
     </section>
 
@@ -382,7 +431,7 @@
             <li><svg class="i"><use href="#i-check"/></svg><span><b>Play with friends.</b> Open your world to friends over the internet from the pause menu.</span></li>
             <li><svg class="i"><use href="#i-check"/></svg><span><b>Fair play only.</b> No freelook, hitboxes, radar or anything that gives an unfair edge.</span></li>
           </ul>
-          <p class="other">Using Prism Launcher or the Modrinth App? <a href="/Kubiq-Client.mrpack" download>Get the Kubiq Client as a modpack</a> (.mrpack, Minecraft 1.21.11).</p>
+          <p class="other">Using Prism Launcher or the Modrinth App? <a class="go" href="/Kubiq-Client.mrpack" download>Get the Kubiq Client as a modpack<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a> (.mrpack, Minecraft 1.21.11).</p>
         </div>
         <div class="shot"><img src="shots/client.webp" width="1200" height="760" alt="The Kubiq Client start page in the launcher" loading="lazy" /></div>
       </div>
@@ -392,13 +441,15 @@
       <div class="wrap">
         <div class="faq">
           <h2>Questions</h2>
-          <details><summary>Does Kubiq cost anything?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. Kubiq is free. You need a bought copy of Minecraft: Java Edition.</p></details>
-          <details><summary>Does Kubiq see my password?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. You sign in directly with Microsoft. Kubiq only keeps a login token, stored in the Windows Credential Manager (on Linux: the system keyring).</p></details>
-          <details><summary>Windows warns me when installing. Is that bad?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. Kubiq isn't signed with a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway".</p></details>
-          <details><summary>How do I run it on Linux?<svg class="i"><use href="#i-plus"/></svg></summary><p>Download the AppImage, make it executable (right click, Properties, or <code>chmod +x</code>) and start it. A .deb package is on the <a href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">GitHub release page</a> too.</p></details>
-          <details><summary>Can I bring my modpacks over?<svg class="i"><use href="#i-plus"/></svg></summary><p>Yes. Kubiq imports instances from the Modrinth App, Prism Launcher, MultiMC and CurseForge, and opens .mrpack files. Your original files are left alone.</p></details>
-          <details><summary>Is the code open?<svg class="i"><use href="#i-plus"/></svg></summary><p>Yes. Kubiq is open source under the AGPL-3.0 license, on <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>.</p></details>
-          <details><summary>Is this an official launcher?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. Kubiq is an independent project and not affiliated with Mojang or Microsoft.</p></details>
+          <details><summary>Does Kubiq cost anything?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq is free. You need a bought copy of Minecraft: Java Edition.</p></details>
+          <details><summary>Does Kubiq see my password?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. You sign in directly with Microsoft. Kubiq only keeps a login token, stored in the Windows Credential Manager (on Linux: the system keyring).</p></details>
+          <details><summary>Windows warns me when installing. Is that bad?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq isn't signed with a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway".</p></details>
+          <details><summary>How do I run it on Linux?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Download the AppImage, make it executable (right click, Properties, or <code>chmod +x</code>) and start it. A .deb package is on the <a href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">GitHub release page</a> too.</p></details>
+          <details><summary>Can I bring my modpacks over?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yes. Kubiq imports instances from the Modrinth App, Prism Launcher, MultiMC and CurseForge, and opens .mrpack files. Your original files are left alone.</p></details>
+          <details><summary>Does this website use cookies or tracking?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. No cookies, no analytics, no ads, and nothing is loaded from other sites (even the font is hosted here). The page is served by Cloudflare Pages, which needs your IP address to deliver it.</p></details>
+          <details><summary>How do I delete everything Kubiq stored?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Kubiq keeps your data only on your PC, there is no Kubiq account or server. Sign out in the settings (this removes the login token), uninstall Kubiq, then delete the folder <code>%APPDATA%\app.kubiq.launcher</code> with your instances and settings.</p></details>
+          <details><summary>Is the code open?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yes. Kubiq is open source under the AGPL-3.0 license, on <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>.</p></details>
+          <details><summary>Is this an official launcher?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq is an independent project and not affiliated with Mojang or Microsoft.</p></details>
         </div>
       </div>
     </section>
@@ -427,13 +478,23 @@
   <script>
     // Tour tabs: plain buttons that show one panel at a time (arrow keys move between tabs).
     const tabs = [...document.querySelectorAll('.tab')];
+    let current = 0;
     function pick(tab) {
+      const idx = tabs.indexOf(tab);
+      if (idx === current) return;
       for (const t of tabs) {
         const on = t === tab;
         t.setAttribute('aria-selected', on);
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
       }
+      // Directional slide: the panel comes from the side of the tab you picked; rows stagger.
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      panel.style.setProperty('--dir', idx > current ? 1 : -1);
+      panel.querySelectorAll('h3, p, li').forEach((el, i) => el.style.setProperty('--i', i));
+      panel.classList.remove('enter'); void panel.offsetWidth; panel.classList.add('enter');
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      current = idx;
     }
     tabs.forEach((t, i) => {
       t.tabIndex = i === 0 ? 0 : -1;
@@ -445,6 +506,20 @@
         pick(next); next.focus();
       });
     });
+
+    // Skeleton, then reveal: mark each screenshot frame once its picture is there.
+    for (const img of document.querySelectorAll('.shot img')) {
+      const done = () => img.parentElement.classList.add('loaded');
+      if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done); img.addEventListener('error', done); }
+    }
+
+    // Masked edges on the comparison table: fade the side that still has more to scroll.
+    const tw = document.querySelector('.tablewrap');
+    const edges = () => {
+      tw.classList.toggle('more-l', tw.scrollLeft > 2);
+      tw.classList.toggle('more-r', tw.scrollLeft + tw.clientWidth < tw.scrollWidth - 2);
+    };
+    tw.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges); edges();
 
     // Downloads: the version and the Linux file come from the auto-updater's latest.json, so
     // the page never needs editing for a release. Without it the links still work (fallbacks).
@@ -460,7 +535,11 @@
       try {
         const r = await fetch('/updates/latest.json', { cache: 'no-store' });
         const j = await r.json();
-        document.getElementById('dl-version').textContent = 'Free · Version ' + j.version;
+        const v = document.getElementById('dl-version');
+        v.textContent = 'Free · Version ';
+        const pop = document.createElement('span'); pop.className = 'pop';
+        [...String(j.version)].forEach((c, i) => { const d = document.createElement('span'); d.textContent = c; d.style.setProperty('--i', i); pop.append(d); });
+        v.append(pop);
         const url = j.platforms?.['linux-x86_64']?.url;
         if (url && url.startsWith('https://github.com/n3vada2812/kubiq-launcher/')) {
           for (const a of document.querySelectorAll('#dl-linux, .dl-linux-link' + (linux ? ', .dl-main' : ''))) a.href = url;
