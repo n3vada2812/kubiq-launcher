@@ -2,6 +2,13 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.8.0": [
+    "Entdecken hat jetzt Filter: Minecraft-Version, Loader und Kategorien wie Abenteuer oder Magie.",
+    "Arbeitsspeicher aufs MB genau einstellen, und für jede Instanz einen eigenen Wert (Werkzeuge).",
+    "Bevor eine Mod installiert wird, probiert Kubiq sie aus und fragt, wenn sie etwas kaputt machen würde.",
+    "Der Server-Generator erkennt mehr reine Client-Mods und warnt bei verdächtigen.",
+    "Pixel-Symbole wie das von Fabric API sind jetzt scharf statt verschwommen.",
+  ],
   "0.7.0": [
     "Die Kacheln zeigen, wenn Mod-Updates bereitliegen.",
     "Mod-Profile: speichere, welche Mods an sind (z. B. PvP oder Bauen), und schalte mit einem Klick um.",

@@ -1,11 +1,11 @@
 {
-    "version":  "0.7.0",
-    "notes":  "Mod update hints on tiles, mod profiles, Get help after a crash, smarter mod check (mixin conflicts, online conflict list), optional world backups before playing.",
-    "pub_date":  "2026-12-12T11:34:42Z",
+    "version":  "0.8.0",
+    "notes":  "Filters in Discover (version, loader, categories), exact memory per instance, Kubiq tries mods before installing, better server generator, sharp pixel icons.",
+    "pub_date":  "2026-12-12T12:09:52Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHhPYTNGenl3VDRucXNHM2ZTSnpzUFpERElFU2M1cFNnclp3dXZaNklOa2ZJUEhONlRPVDFwSVpzZGZZSXZvSFhyd1ZWVElGVmdOUXUvUDgvcklWS1FRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc1MjgyCWZpbGU6S3ViaXFfMC43LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuNy4wCjNaL1A5cmtOQkh0TGNWTXVieVRVTVBoME9pMnNzV0hWa1MwbzFkZ3ZLdWJFVGhrQ3YzcVNMNkxOSEJTVnMwZ3pxOVVCcTJ3UEpLUDJZVExUUUJtT0J3PT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.7.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHpSR0tVbVIwN1BKVmNpUHptZ1JhV0tqRzRUVkVidm9aL3ZpV2hPcGJ5MXllRFRVc1hmR3VpN2V2SDRINzlFZk1ranAvbEprRkNEWnJaOUtRc1llTUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc3MzkyCWZpbGU6S3ViaXFfMC44LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOC4wCjBic1ZLRzV3T0o4MjRtWVQzd3JLRGpZTkdBQmhlSG5yNEN1TW9oVHVPQS96dXpGVXQwOTFRdklUazVITTdkOVhLSXIvbWJKM1l3TTBsMENSUmJML0NnPT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.8.0_x64-setup.exe"
                                          }
                   }
 }

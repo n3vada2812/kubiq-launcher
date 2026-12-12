@@ -106,8 +106,8 @@
     .card { padding: var(--s6) var(--s5); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-raised); }
     .card:nth-child(3n) { border-right: 0; }
     .card:nth-last-child(-n + 3) { border-bottom: 0; }
-    .card .badge { width: 40px; height: 40px; border-radius: 10px; background: #221d2f; color: var(--accent-soft); display: grid; place-items: center; margin-bottom: var(--s4); }
-    .card h3 { margin: 0 0 var(--s2); font-size: 17px; letter-spacing: -0.01em; }
+    .card h3 { margin: 0 0 var(--s2); font-size: 17px; letter-spacing: -0.01em; display: flex; align-items: center; gap: var(--s3); }
+    .card h3 svg.i { color: var(--accent-soft); }
     .card p { margin: 0; color: var(--text-dim); font-size: 15px; }
 
     /* ── client ── */
@@ -231,11 +231,11 @@
             <div class="h">Library <small>6 instances</small></div>
             <div class="tiles">
               <div class="tile"><div class="cover" style="background:#2c2349"><svg viewBox="-40 -30 80 60"><g id="c1"><path d="M0-20l17 10-17 10-17-10z" fill="#a78bfa"/><path d="M-17-10l17 10v20l-17-10z" fill="#6d55b8"/><path d="M17-10L0 0v20l17-10z" fill="#54429a"/></g><use href="#c1" x="-17" y="10"/><use href="#c1" x="17" y="10"/></svg></div><div class="cap">Survival<small>Fabric · 46 mods</small></div></div>
-              <div class="tile"><div class="cover" style="background:#22263f"><svg viewBox="-40 -30 80 60"><g id="c2"><path d="M0-20l17 10-17 10-17-10z" fill="#93a1e6"/><path d="M-17-10l17 10v20l-17-10z" fill="#5764a8"/><path d="M17-10L0 0v20l17-10z" fill="#46518c"/></g><use href="#c2" x="-17" y="10"/><use href="#c2" y="-14"/></svg></div><div class="cap">Tech<small>Forge · 120 mods</small></div></div>
+              <div class="tile"><div class="cover" style="background:#2a2140"><svg viewBox="-40 -30 80 60"><g id="c2"><path d="M0-20l17 10-17 10-17-10z" fill="#b49cf0"/><path d="M-17-10l17 10v20l-17-10z" fill="#7462b0"/><path d="M17-10L0 0v20l17-10z" fill="#5c4e94"/></g><use href="#c2" x="-17" y="10"/><use href="#c2" y="-14"/></svg></div><div class="cap">Tech<small>Forge · 120 mods</small></div></div>
               <div class="tile"><div class="cover" style="background:#33223f"><svg viewBox="-40 -30 80 60"><g id="c3"><path d="M0-20l17 10-17 10-17-10z" fill="#c99be6"/><path d="M-17-10l17 10v20l-17-10z" fill="#8a5aa8"/><path d="M17-10L0 0v20l17-10z" fill="#71488c"/></g><use href="#c3" x="17" y="10"/></svg></div><div class="cap">Vanilla<small>Minecraft 1.21.11</small></div></div>
               <div class="tile"><div class="cover" style="background:#262033"><svg viewBox="-40 -30 80 60"><g id="c4"><path d="M0-20l17 10-17 10-17-10z" fill="#b5a8d6"/><path d="M-17-10l17 10v20l-17-10z" fill="#76699c"/><path d="M17-10L0 0v20l17-10z" fill="#5f5482"/></g><use href="#c4" x="-17" y="10"/><use href="#c4" x="17" y="10"/><use href="#c4" y="20"/></svg></div><div class="cap">With friends<small>NeoForge · 64 mods</small></div></div>
               <div class="tile"><div class="cover" style="background:#2f1f3a"><svg viewBox="-40 -30 80 60"><g id="c5"><path d="M0-20l17 10-17 10-17-10z" fill="#d6a3e8"/><path d="M-17-10l17 10v20l-17-10z" fill="#965fa8"/><path d="M17-10L0 0v20l17-10z" fill="#7b4d8c"/></g><use href="#c5" y="-14"/></svg></div><div class="cap">Shaders<small>Quilt · 8 mods</small></div></div>
-              <div class="tile"><div class="cover" style="background:#1f2238"><svg viewBox="-40 -30 80 60"><g id="c6"><path d="M0-20l17 10-17 10-17-10z" fill="#8f9fe0"/><path d="M-17-10l17 10v20l-17-10z" fill="#5361a3"/><path d="M17-10L0 0v20l17-10z" fill="#434e87"/></g><use href="#c6" x="-17" y="10"/><use href="#c6" x="17" y="10"/></svg></div><div class="cap">Skyblock<small>Fabric · 31 mods</small></div></div>
+              <div class="tile"><div class="cover" style="background:#251d38"><svg viewBox="-40 -30 80 60"><g id="c6"><path d="M0-20l17 10-17 10-17-10z" fill="#9d88e6"/><path d="M-17-10l17 10v20l-17-10z" fill="#6450a8"/><path d="M17-10L0 0v20l17-10z" fill="#50408c"/></g><use href="#c6" x="-17" y="10"/><use href="#c6" x="17" y="10"/></svg></div><div class="cap">Skyblock<small>Fabric · 31 mods</small></div></div>
             </div>
           </div>
         </div>
@@ -270,7 +270,7 @@
             <span class="tag warn">Warning</span>
           </div>
           <div class="row">
-            <span class="ico" style="background:#2e3550">S</span>
+            <span class="ico" style="background:#352c50">S</span>
             <div><b>Sodium</b><small>Fits.</small></div>
             <span class="tag ok">OK</span>
           </div>
@@ -289,15 +289,15 @@
       <h2>Everything else you'd expect</h2>
       <p class="sub">A modern launcher first, with tools for big modpacks on top.</p>
       <div class="grid">
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-search"/></svg></span><h3>Discover mods and modpacks</h3><p>Search Modrinth with filters for version, loader and category. Dependencies come along automatically.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-cube"/></svg></span><h3>Every loader</h3><p>Vanilla, Fabric, Quilt, Forge and NeoForge. Kubiq downloads the right Java by itself.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-alert"/></svg></span><h3>Crashes explained</h3><p>After a crash Kubiq names the likely culprit. The crash search narrows it down automatically.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-clock"/></svg></span><h3>Time machine</h3><p>Automatic snapshots before updates and changes. If something goes wrong, the old state is one click away.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-shield"/></svg></span><h3>Security scan</h3><p>Every modded launch first checks your mods for known malware like fractureiser.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-import"/></svg></span><h3>Easy move</h3><p>Bring instances over from the Modrinth App, Prism, MultiMC and CurseForge. Share packs as .mrpack.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-server"/></svg></span><h3>Server generator</h3><p>Turn an instance into a matching server. Client-only mods are left out for you.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-sliders"/></svg></span><h3>Memory your way</h3><p>Set RAM to the exact megabyte, globally or for each modpack on its own.</p></div>
-        <div class="card"><span class="badge"><svg class="i"><use href="#i-bolt"/></svg></span><h3>Small things done right</h3><p>Ctrl+K jumps anywhere. Drop .jar files onto an instance. Play time, screenshots, world backups.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-search"/></svg>Discover mods and modpacks</h3><p>Search Modrinth with filters for version, loader and category. Dependencies come along automatically.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-cube"/></svg>Every loader</h3><p>Vanilla, Fabric, Quilt, Forge and NeoForge. Kubiq downloads the right Java by itself.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-alert"/></svg>Crashes explained</h3><p>After a crash Kubiq names the likely culprit. The crash search narrows it down automatically.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-clock"/></svg>Time machine</h3><p>Automatic snapshots before updates and changes. If something goes wrong, the old state is one click away.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-shield"/></svg>Security scan</h3><p>Every modded launch first checks your mods for known malware like fractureiser.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-import"/></svg>Easy move</h3><p>Bring instances over from the Modrinth App, Prism, MultiMC and CurseForge. Share packs as .mrpack.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-server"/></svg>Server generator</h3><p>Turn an instance into a matching server. Client-only mods are left out for you.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-sliders"/></svg>Memory your way</h3><p>Set RAM to the exact megabyte, globally or for each modpack on its own.</p></div>
+        <div class="card"><h3><svg class="i"><use href="#i-bolt"/></svg>Small things done right</h3><p>Ctrl+K jumps anywhere. Drop .jar files onto an instance. Play time, screenshots, world backups.</p></div>
       </div>
     </div>
   </section>
@@ -346,7 +346,7 @@
 
   <section class="cta-wrap">
     <div class="wrap cta">
-      <h2>Ready when you are.</h2>
+      <h2>Try it with your own modpack.</h2>
       <p>Download Kubiq, sign in with Microsoft and play your first checked modpack in minutes.</p>
       <div class="buttons"><a class="btn primary" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a></div>
     </div>
