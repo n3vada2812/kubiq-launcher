@@ -214,7 +214,7 @@ export interface Settings {
   /** "off" = nothing moves, "calm" = short quiet transitions. */
   motion: Motion;
   theme: Theme;
-  /** Internal: format of the theme setting (Rust moves the old default "dark" to "glass" once). */
+  /** Internal: format of the theme setting (Rust moved old glass designs to dark/light). */
   themeVersion: number;
   /** Schnellstart: Kubiq Client waits loaded and hidden while Kubiq is open. */
   fastStart: boolean;
@@ -231,7 +231,7 @@ export interface Settings {
   language: "en" | "de";
 }
 
-export type Theme = "glass" | "glass-light" | "dark" | "light";
+export type Theme = "dark" | "light";
 
 /** Puts the design on <html data-theme="…">; app.css switches the color variables. */
 export function applyTheme(theme: Theme) {

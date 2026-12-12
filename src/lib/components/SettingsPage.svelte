@@ -291,7 +291,7 @@
           <div class="row">
             <div class="label"><b>{t("Design")}</b><span>{t("Glas ist der Standard: durchsichtig wie Milchglas, dunkel oder hell. Dunkel und Hell sind die schlichten Varianten ohne Glas.")}</span></div>
             <div class="seg" role="radiogroup" aria-label={t("Design")}>
-              {#each [["glass", t("Glas")], ["glass-light", t("Glas hell")], ["dark", t("Dunkel")], ["light", t("Hell")]] as [id, label] (id)}
+              {#each [["dark", t("Dunkel")], ["light", t("Hell")]] as [id, label] (id)}
                 <button type="button" role="radio" aria-checked={settings.theme === id} class:on={settings.theme === id} onclick={() => { if (settings) { settings.theme = id as Settings["theme"]; applyTheme(settings.theme); changed(); } }}>{label}</button>
               {/each}
             </div>

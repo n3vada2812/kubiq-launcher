@@ -2,7 +2,8 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
-  "0.9.1": [
+  "0.9.2": [
+    "Das Glas-Design ist weg: Kubiq sieht wieder ruhig und fest aus, dunkel oder hell.",
     "Neue Instanz: Versionskarten mit dem Namen jedes Updates, und jede Instanz bekommt das Bild ihres Updates.",
     "Statistik pro Instanz: Sitzungen, aktive Tage, wann du spielst, Spielzeit pro Tag und deine Server.",
     "Entdecken zeigt, welche Mods schon im Kubiq Client stecken.",

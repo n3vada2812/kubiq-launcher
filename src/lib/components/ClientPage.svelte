@@ -524,8 +524,7 @@
     padding: 8px 14px;
     border-radius: 10px;
     border: 1px solid oklch(1 0 0 / 0.12);
-    background: oklch(0.16 0.02 295 / 0.72);
-    backdrop-filter: blur(8px);
+    background: oklch(0.16 0.02 295);
     color: oklch(0.95 0.01 295);
     font-size: 13px;
     font-weight: 500;

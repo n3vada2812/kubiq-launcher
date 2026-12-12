@@ -13,11 +13,10 @@ pub struct Settings {
     /// "calm" = short, quiet transitions (default), "off" = nothing moves.
     /// Spinners and progress bars always move: they show that something is happening.
     pub motion: String,
-    /// "glass" (default since 0.5.0, see-through dark), "glass-light", "dark" or "light".
+    /// "dark" (default) or "light". (0.5.0 to 0.9.1 also had "glass" and "glass-light".)
     pub theme: String,
-    /// Settings format of the theme. Files from before 0.5.0 don't have it (field default 0):
-    /// back then "dark" was the default, so load() moves "dark" over to the new default
-    /// "glass" once and sets this to 1. Someone who picks "dark" after that keeps it.
+    /// Settings format of the theme. The glass designs were removed again (owner, 0.9.2):
+    /// load() turns "glass" into "dark" and "glass-light" into "light".
     #[serde(default)]
     pub theme_version: u32,
     /// "Schnellstart": keep the Kubiq Client loaded and hidden in the background while Kubiq
@@ -46,8 +45,8 @@ impl Default for Settings {
             player_name: "Spieler".into(),
             memory_mb: 4096,
             motion: "calm".into(),
-            theme: "glass".into(),
-            theme_version: 1,
+            theme: "dark".into(),
+            theme_version: 2,
             fast_start: false,
             start_page: "client".into(),
             after_launch: "stay".into(),
@@ -114,12 +113,9 @@ pub fn load(app: &AppHandle) -> Settings {
             if s.language != "de" {
                 s.language = "en".into();
             }
-            if s.theme_version < 1 {
-                if s.theme == "dark" {
-                    s.theme = "glass".into();
-                }
-                s.theme_version = 1;
-            }
+            // Glass designs are gone: their users get the solid design of the same brightness.
+            s.theme = if s.theme == "light" || s.theme == "glass-light" { "light".into() } else { "dark".into() };
+            s.theme_version = 2;
             s
         })
         .unwrap_or_default()
@@ -141,7 +137,7 @@ pub fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, Str
     if !["off", "calm"].contains(&settings.motion.as_str()) {
         return Err(tr!("Unbekannte Animations-Einstellung.", "Unknown animation setting."));
     }
-    if !["glass", "glass-light", "dark", "light"].contains(&settings.theme.as_str()) {
+    if !["dark", "light"].contains(&settings.theme.as_str()) {
         return Err(tr!("Unbekanntes Design.", "Unknown theme."));
     }
     if !["client", "library"].contains(&settings.start_page.as_str()) {

@@ -756,7 +756,7 @@
   }
   .nav:hover { background: var(--bg-hover); color: var(--text); }
   .nav.active { background: rgb(122 76 240 / 0.2); color: #d9ccff; }
-  :global(html:is([data-theme="light"], [data-theme="glass-light"])) .nav.active { color: var(--accent); }
+  :global(html[data-theme="light"]) .nav.active { color: var(--accent); }
 
   .account {
     display: flex;

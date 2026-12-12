@@ -577,12 +577,12 @@
   .banner { position: relative; height: 92px; }
   .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* Star sits on the banner, on a small dark plate so it reads on any picture. */
-  .fav { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: oklch(0.15 0.012 295 / 0.7); backdrop-filter: blur(6px); }
+  .fav { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: oklch(0.15 0.012 295); }
   .fav :global(.star) { color: oklch(0.9 0.01 295); }
   .fav :global(.star.on) { color: oklch(0.8 0.12 289); }
   /* Icon sits half on the banner, half on the card, with a ring in the card color. */
   /* Sits half on the banner: solid tile + solid ring, so transparent icons (Fabric API) don't
-     let the banner shine through in the glass design. */
+     let the banner shine through. */
   .ico { margin-top: -36px; border-radius: 14px; background: var(--bg-opaque); box-shadow: 0 0 0 4px var(--bg-opaque); line-height: 0; flex-shrink: 0; position: relative; }
   .text { flex: 1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
   .card:hover { border-color: var(--border-strong); }

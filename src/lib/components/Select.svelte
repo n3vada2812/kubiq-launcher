@@ -91,7 +91,7 @@
   }
   $effect(() => { void query; active = 0; });
 
-  // The list is moved to <body>: inside a glass dialog (backdrop-filter) "position: fixed"
+  // The list is moved to <body>: inside an element with a filter or transform "position: fixed"
   // would be measured from the dialog instead of the window and land in the wrong place.
   function portal(node: HTMLElement) {
     document.body.appendChild(node);

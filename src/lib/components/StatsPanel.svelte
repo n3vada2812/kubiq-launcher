@@ -132,7 +132,7 @@
   .dim { color: var(--text-dim); }
   .note { font-size: 13px; margin-top: var(--s3); }
   .plot { --bar: #9a76ff; position: relative; height: 150px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 20px; }
-  :global(html:is([data-theme="light"], [data-theme="glass-light"])) .plot { --bar: #7a4cf0; }
+  :global(html[data-theme="light"]) .plot { --bar: #7a4cf0; }
   .grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); margin-bottom: 20px; pointer-events: none; }
   .col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
   .bar { width: min(70%, 28px); background: var(--bar); border-radius: 4px 4px 0 0; transition: opacity 0.15s; }
