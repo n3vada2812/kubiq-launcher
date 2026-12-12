@@ -28,13 +28,13 @@
   import SettingsPage from "$lib/components/SettingsPage.svelte";
   import ManagerPage from "$lib/components/ManagerPage.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import ModBrowser from "$lib/components/ModBrowser.svelte";
   import InstancePage from "$lib/components/InstancePage.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import GoArrow from "$lib/components/GoArrow.svelte";
   import SearchField from "$lib/components/SearchField.svelte";
   import NotificationBell from "$lib/components/NotificationBell.svelte";
-  import OverallStats from "$lib/components/OverallStats.svelte";
   import { milestoneFor } from "$lib/playstats";
   import InstanceCover from "$lib/components/InstanceCover.svelte";
   import Logo from "$lib/components/Logo.svelte";
@@ -127,7 +127,6 @@
   let error = $state("");
   let search = $state("");
   let showNew = $state(false);
-  let showStats = $state(false);
   /** Version picked on the "Versionen" page, preselected in the new-instance dialog. */
   let newVersion = $state<string | null>(null);
   // Instances waiting for the "really delete?" dialog (one from the card menu, or many ticked).
@@ -218,7 +217,6 @@
   // Loader filter chips above the grid. "all" = no filter.
   let loaderFilter = $state<string>("all");
   const loadersPresent = $derived([...new Set(library.map((i) => i.loader))]);
-  const totalMods = $derived(library.reduce((n, i) => n + (i.modCount ?? 0), 0));
   const recentlyPlayed = $derived(library.filter((i) => i.lastPlayed).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)));
   const lastPlayed = $derived(recentlyPlayed[0]);
 
@@ -486,7 +484,7 @@
     {#if su.info && su.later !== su.info.version}
       <!-- New Kubiq version on the update server: one click installs it and restarts. -->
       <div class="update">
-        <b>{t("Kubiq {version} ist da", { version: su.info.version })}</b>
+        <b>{t("Kubiq {version} ist raus", { version: su.info.version })}</b>
         <small>{t("Du hast {current}.", { current: su.info.current })}</small>
         <!-- What's new: the notes from latest.json (release.ps1 -Notes). -->
         {#if su.info.notes}<p class="notes">{su.info.notes}</p>{/if}
@@ -504,6 +502,8 @@
         {/if}
       </div>
     {/if}
+    <!-- Community link: opens our Discord server in the normal browser. -->
+    <button class="nav" onclick={() => openUrl("https://discord.gg/PEAd7HHPyw")}><Icon name="discord" size={20} /> {t("Discord")}</button>
     <button class="nav" class:active={page === "settings"} onclick={() => goTo("settings")}><Icon name="settings" size={20} /> {t("Einstellungen")}</button>
     <!-- Account row: who plays. Clicking it opens the settings with the login. -->
     <button class="account" onclick={() => goTo("settings")}>
@@ -543,14 +543,6 @@
       <header>
         <div>
           <h1>{t("Bibliothek")}</h1>
-          {#if library.length}
-            <p class="stats">
-              <span><b>{library.length}</b> {library.length === 1 ? t("Instanz") : t("Instanzen")}</span>
-              <span><b>{totalMods}</b> {t("Mods")}</span>
-              {#if lastPlayed}<span>{t("Zuletzt:")} <button class="link" onclick={() => openInstance(lastPlayed)}>{lastPlayed.name}</button></span>{/if}
-              <button class="link" onclick={() => (showStats = true)}>{t("Deine Statistik")}</button>
-            </p>
-          {/if}
         </div>
         {#if picked.size > 0}
         <!-- Selection bar replaces search + buttons while cards are ticked. -->
@@ -587,7 +579,7 @@
         <div class="empty">
           <div class="empty-art"><InstanceCover name="Kubiq" height={160} variant="banner" /></div>
           <h2>{t("Noch keine Instanzen")}</h2>
-          <p>{t("Eine Instanz ist ein eigenes Minecraft mit eigenen Mods, Welten und Einstellungen.")}</p>
+          <p>{t("Eine Instanz ist quasi ein eigenes Minecraft, mit eigenen Mods, Welten und Einstellungen.")}</p>
           <div class="empty-buttons">
             <button class="btn" onclick={() => (showImport = true)}><Icon name="import" /> {t("Importieren")}</button>
             <button class="btn primary" onclick={() => (showNew = true)}>{t("Erste Instanz erstellen")}</button>
@@ -654,7 +646,6 @@
   </main>
 </div>
 
-{#if showStats}<OverallStats {instances} onClose={() => (showStats = false)} onOpenInstance={openInstance} />{/if}
 
 {#if showNew}
   <NewInstanceDialog
@@ -828,10 +819,6 @@
   main { flex: 1; overflow-y: auto; padding: var(--s6); }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
   h1 { margin: 0; font-size: 24px; line-height: 1.2; }
-  .stats { margin: var(--s2) 0 0; color: var(--text-dim); display: flex; align-items: center; gap: var(--s2) var(--s5); flex-wrap: wrap; }
-  .stats b { color: var(--text); }
-  .link { padding: 0; color: var(--accent-soft); font-weight: 600; }
-  .link:hover { text-decoration: underline; }
 
   .chips { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s5); }
   .chip { height: 32px; padding: 0 var(--s3); border-radius: 16px; border: 1px solid var(--border); color: var(--text-dim); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }

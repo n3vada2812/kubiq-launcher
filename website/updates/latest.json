@@ -1,11 +1,11 @@
 {
-    "version":  "0.10.4",
-    "notes":  "New library like Prism: block icons with names, a side panel with Play and every action, double-click to start.",
-    "pub_date":  "2026-12-12T21:16:15Z",
+    "version":  "0.10.6",
+    "notes":  "Discord-Link in der Seitenleiste, lockerere Texte im ganzen Launcher, ruhigere Bibliothek.",
+    "pub_date":  "2026-12-12T21:52:17Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDFsVXhwTGsvdUZhWS9IZ05sNG90WlRzWU9SWGozaGZodlQ5UkNYTFlKcG9iSktPQ1EzQUVnaGtsb1FuVFVuQjhybGZaZVR0dmFRcnRDL2tOWGw4TlFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTEwMTc1CWZpbGU6S3ViaXFfMC4xMC40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjQKeG16bGFlTHlUR3lFTG9DNHZkQzZQSVV1K1ZLY0VIUzhXcVVsaGhZTWlZREo4ZXM5MHZ4NTFnOG5sZmh6MEhndE0rSVFCdWRmYS9GMjQ1ZEFFanltQVE9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.4_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDdHK25LSHFoaEVnMThlT1RBaWQ3V2ttTW9yUzdXT3ZTNmlyY3ZndnJqd3ZnL1lvb3VaRjZSTmpEM25FK014b01MUGhJdWp5MldyeTJ6bitwYW9PUHdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTEyMzM3CWZpbGU6S3ViaXFfMC4xMC42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjYKb3F5VjdVcXBGV2xUYm5ETTVCOStFZXdEbDdmNy80TVN4NTdUNzBpMWh6bVVnNzdlaHFEYUo3cEphWEQzc1FidlNtS1NwVCsxNk5UVU1ycGlIaE9kQmc9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.6_x64-setup.exe"
                                          }
                   }
 }

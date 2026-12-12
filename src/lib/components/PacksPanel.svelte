@@ -83,7 +83,7 @@
   <EmptyState
     kind="box"
     title={shader ? t("Noch keine Shader") : t("Noch keine Texturenpakete")}
-    text={shader ? t("Shader machen Licht, Schatten und Wasser schöner. Such dir einen in Entdecken aus.") : t("Texturenpakete ändern, wie Blöcke und Gegenstände aussehen. Such dir eins in Entdecken aus.")}
+    text={shader ? t("Shader lassen Licht, Schatten und Wasser richtig gut aussehen. Such dir einen in Entdecken aus.") : t("Texturenpakete ändern, wie Blöcke und Gegenstände aussehen. Such dir eins in Entdecken aus.")}
   />
 {:else}
   <div class="list stagger">

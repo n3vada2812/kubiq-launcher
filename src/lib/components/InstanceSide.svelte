@@ -72,7 +72,7 @@
   const check = $derived(instance.loader === "vanilla" ? null : instance.lastCheck);
   const checkTone = $derived(!check ? null : check.errors > 0 ? "bad" : check.warnings > 0 ? "warn" : "ok");
   const checkText = $derived(
-    !check ? "" : check.errors > 0 ? t("Mod-Check: {errors} Fehler", { errors: check.errors }) : check.warnings > 0 ? t("Mod-Check: {warnings} {v}", { warnings: check.warnings, v: check.warnings === 1 ? t("Warnung") : t("Warnungen") }) : t("Mod-Check: Alles passt"),
+    !check ? "" : check.errors > 0 ? t("Mod-Check: {errors} Fehler", { errors: check.errors }) : check.warnings > 0 ? t("Mod-Check: {warnings} {v}", { warnings: check.warnings, v: check.warnings === 1 ? t("Warnung") : t("Warnungen") }) : "", // all good = say nothing (owner: no "all good" line)
   );
   const busy = $derived(run?.state === "preparing" || run?.state === "running");
   const percent = $derived(run && run.total > 0 ? Math.round((run.done / run.total) * 100) : null);
@@ -88,7 +88,7 @@
     {loaderLabel(instance.loader)} {instance.gameVersion}{instance.loader !== "vanilla" ? `, ${instance.modCount} ${instance.modCount === 1 ? t("Mod") : t("Mods")}` : ""}
   </p>
   <p class="when">{timeAgo(instance.lastPlayed)}{played ? `, ${played}` : ""}</p>
-  {#if checkTone}<p class="check {checkTone}">{checkText}</p>{/if}
+  {#if checkText}<p class="check {checkTone}">{checkText}</p>{/if}
 
   <!-- While the game runs, the button becomes "Beenden": never a second start. -->
   {#if run?.state === "preparing"}
@@ -102,7 +102,7 @@
     <button class="btn big primary" onclick={onPlay}><Icon name="play" size={18} /> {t("Spielen")}</button>
   {/if}
   {#if run?.state === "crashed"}
-    <button class="btn warnbtn" onclick={onShowCrash}><Icon name="alert" size={16} /> {t("Abgestürzt: Warum?")}</button>
+    <button class="btn warnbtn" onclick={onShowCrash}><Icon name="alert" size={16} /> {t("Abgestürzt? Daran lag's")}</button>
   {:else if run?.state === "failed" && run.message}
     <p class="failed" title={run.message}>{run.message}</p>
   {/if}

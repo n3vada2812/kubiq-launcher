@@ -367,7 +367,7 @@
             <button class="icon-btn" aria-label={t("Teilen")} title={t("Code kopieren, zum Teilen")} onclick={() => shareSkin(s)}><Icon name="share" size={16} /></button>
             <button class="icon-btn" aria-label={t("Als Datei speichern")} title={t("Als PNG-Datei speichern")} onclick={() => skinFile(s)}><Icon name="download" size={16} /></button>
             {#if confirmDelete === s.id}
-              <button class="btn small danger" onclick={() => remove(s)}>{t("Wirklich löschen")}</button>
+              <button class="btn small danger" onclick={() => remove(s)}>{t("Echt löschen")}</button>
             {:else}
               <button class="icon-btn" aria-label={t("Aus Sammlung löschen")} title={t("Aus Sammlung löschen")} onclick={() => (confirmDelete = s.id)}><Icon name="trash" size={16} /></button>
             {/if}

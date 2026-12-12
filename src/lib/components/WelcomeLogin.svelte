@@ -18,7 +18,7 @@
     <h1>{t("Willkommen bei Kubiq")}</h1>
     <p>{t("Melde dich mit dem Microsoft-Konto an, mit dem du")} <b>{t("Minecraft: Java Edition")}</b> {t("gekauft hast. Danach geht's los.")}</p>
     <button class="btn primary big" onclick={() => (open = true)}><Icon name="user" size={18} /> {t("Mit Microsoft anmelden")}</button>
-    <p class="small">{t("Dein Passwort gibst du nur bei Microsoft ein, nie in Kubiq. Kubiq ist kein offizielles Produkt von Mojang oder Microsoft.")}</p>
+    <p class="small">{t("Dein Passwort geht nur an Microsoft, nie an Kubiq. Kubiq ist nicht von Mojang oder Microsoft.")}</p>
     {#if onSkip}
       <button class="skip" onclick={onSkip}>{t("Ohne Anmeldung weiter (nur Entwicklung)")}</button>
     {/if}

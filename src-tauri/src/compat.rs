@@ -554,7 +554,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
         }
         if picked[i].is_empty() {
             if jar.meta.own.is_empty() {
-                add(Level::Info, tr!("Die Datei enthält keine Mod-Infos und kann deshalb nicht geprüft werden.", "The file has no mod info, so it can't be checked."), None);
+                add(Level::Info, tr!("Die Datei sagt nicht, was sie ist, deshalb kann Kubiq sie nicht prüfen.", "The file doesn't say what it is, so Kubiq can't check it."), None);
             } else {
                 let mut kinds: Vec<&str> = jar.meta.own.iter().map(|m| m.kind.label()).collect();
                 kinds.dedup();
@@ -584,10 +584,10 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
         for m in &picked[i] {
             if let Some(others) = owners.get(m.id.as_str()).filter(|o| o.len() > 1) {
                 let files: Vec<&str> = others.iter().filter(|&&o| o != i).map(|&o| jars[o].file_name.as_str()).collect();
-                add(Level::Error, tr!("{} ist doppelt installiert (auch: {}). Lösch eine Datei.", "{} is installed twice (also: {}). Delete one file.", m.name, files.join(", ")), None);
+                add(Level::Error, tr!("{} ist doppelt drin (auch: {}). Lösch eine der beiden.", "{} is in there twice (also: {}). Delete one of them.", m.name, files.join(", ")), None);
             }
             if m.server_only {
-                add(Level::Warn, tr!("{} läuft nur auf Servern und tut im Spiel selbst nichts.", "{} only runs on servers and does nothing in the game itself.", m.name), None);
+                add(Level::Warn, tr!("{} ist nur für Server und macht im Spiel selbst gar nichts.", "{} is server-only and doesn't do anything in the game itself.", m.name), None);
             }
             for d in &m.deps {
                 if d.id == m.id {
@@ -605,7 +605,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                             } else if is_builtin(&d.id) {
                                 tr!("{} braucht {}{spaced}, die Instanz hat {have}.", "{} needs {}{spaced}, the instance has {have}.", m.name, p.name)
                             } else {
-                                tr!("{} braucht {}{spaced}, installiert ist {have}.", "{} needs {}{spaced}, installed is {have}.", m.name, p.name)
+                                tr!("{} braucht {}{spaced}, du hast {have}.", "{} needs {}{spaced}, you have {have}.", m.name, p.name)
                             };
                             // Mod loader too old → one click to the newest loader version.
                             let loader_fix = (p.file.is_none() && ["fabricloader", "quilt_loader", "forge", "neoforge"].contains(&d.id.as_str()))
@@ -625,7 +625,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                         None => match disabled.get(d.id.as_str()) {
                             Some((name, file)) => add(
                                 Level::Error,
-                                tr!("{} braucht {name}, aber {name} ist ausgeschaltet.", "{} needs {name}, but {name} is switched off.", m.name),
+                                tr!("{} braucht {name}, aber {name} ist ausgeschaltet.", "{} needs {name}, but {name} is turned off.", m.name),
                                 Some(Fix { action: "enable", target: file.to_string(), label: tr!("{name} einschalten", "Switch on {name}") }),
                             ),
                             None => {
@@ -635,7 +635,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                                     target: modrinth_slug(&d.id),
                                     label: tr!("{name} installieren", "Install {name}"),
                                 });
-                                add(Level::Error, tr!("{} braucht {name}{spaced}, ist aber nicht installiert.", "{} needs {name}{spaced}, but it is not installed.", m.name), fix);
+                                add(Level::Error, tr!("{} braucht {name}{spaced}, hast du aber nicht.", "{} needs {name}{spaced}, but you don't have it.", m.name), fix);
                             }
                         },
                     },
@@ -652,7 +652,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                         if d.kind == DepKind::Breaks {
                             add(Level::Error, tr!("{} verträgt sich nicht mit {which}.", "{} doesn't work together with {which}.", m.name), None);
                         } else {
-                            add(Level::Warn, tr!("{} kann Probleme mit {which} machen (sagen die Entwickler).", "{} can cause problems with {which} (say its developers).", m.name), None);
+                            add(Level::Warn, tr!("{} kann mit {which} Ärger machen (sagen die Entwickler).", "{} can act up with {which} (according to its devs).", m.name), None);
                         }
                     }
                 }
@@ -776,8 +776,8 @@ fn add_mixin_conflicts(dir: &std::path::Path, jars: &[JarInfo], reports: &mut [M
     let mut add: Vec<(String, String)> = Vec::new();
     for (a, b, place) in crate::mixin::conflicts(&mods) {
         let (na, nb) = (name_of(&a), name_of(&b));
-        add.push((a, tr!("{na} und {nb} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine Mod kann gewinnen, die andere funktioniert dort dann nicht.", "{na} and {nb} both replace the same part of Minecraft ({place}). Only one mod can win, the other then doesn't work there.")));
-        add.push((b, tr!("{nb} und {na} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine Mod kann gewinnen, die andere funktioniert dort dann nicht.", "{nb} and {na} both replace the same part of Minecraft ({place}). Only one mod can win, the other then doesn't work there.")));
+        add.push((a, tr!("{na} und {nb} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine kann gewinnen, die andere geht dort dann nicht.", "{na} and {nb} both replace the same part of Minecraft ({place}). Only one can win, so the other one won't work there.")));
+        add.push((b, tr!("{nb} und {na} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine kann gewinnen, die andere geht dort dann nicht.", "{nb} and {na} both replace the same part of Minecraft ({place}). Only one can win, so the other one won't work there.")));
     }
     for (file, text) in add {
         if let Some(r) = reports.iter_mut().find(|r| r.file_name == file) {

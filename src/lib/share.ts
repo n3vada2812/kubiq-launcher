@@ -40,13 +40,13 @@ export async function encode(item: Shared): Promise<string> {
 /** Reads a code (also when it's somewhere inside pasted text). Throws a readable German error. */
 export async function decode(text: string): Promise<Shared> {
   const m = text.match(/KUBIQ:([A-Za-z0-9_-]+)/);
-  if (!m) throw new Error(t("Kein Kubiq-Code gefunden. Er fängt mit „KUBIQ:“ an."));
+  if (!m) throw new Error(t("Das ist kein Kubiq-Code. Die fangen mit „KUBIQ:“ an."));
   if (m[1].length > 200_000) throw new Error(t("Code ist zu lang."));
   let v: unknown;
   try {
     v = JSON.parse(new TextDecoder().decode(await pipe(fromB64Url(m[1]), new DecompressionStream("deflate-raw"))));
   } catch {
-    throw new Error(t("Code ist beschädigt oder unvollständig kopiert."));
+    throw new Error(t("Der Code ist kaputt oder nicht ganz kopiert."));
   }
   const o = v as Record<string, unknown>;
   const name = typeof o?.n === "string" ? o.n.slice(0, 60) : "";

@@ -327,7 +327,7 @@
   <div>
     <h1>{mine ? t("Meine {v}", { v: t(TAB_TITLE[mode]) }) : t("{v} entdecken", { v: t(TAB_TITLE[mode]) })}</h1>
     <p class="sub">
-      {cf && !mine ? t("Von CurseForge. Ein Klick auf eine Karte öffnet ihre CurseForge-Seite.") : mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Jedes wird mit einem Klick zu einer eigenen Instanz.")}
+      {cf && !mine ? t("Von CurseForge. Ein Klick auf eine Karte öffnet ihre CurseForge-Seite.") : mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Ein Klick und es ist eine eigene Instanz.")}
     </p>
   </div>
   {#if mode !== "modpack" && targets.length}
@@ -516,7 +516,7 @@
   {#if loading && hits.length > 0}
     <p class="dim center">{t("Lade mehr …")}</p>
   {:else if !loading && hits.length === 0 && !error}
-    <EmptyState kind="search" title={t("Keine {v} gefunden", { v: t(TAB_TITLE[mode]) })} text={t("Probier ein anderes Suchwort oder eine andere Sortierung.")} />
+    <EmptyState kind="search" title={t("Keine {v} gefunden", { v: t(TAB_TITLE[mode]) })} text={t("Probier ein anderes Wort oder eine andere Sortierung.")} />
   {:else if hits.length < total}
     <div class="center"><button class="btn" onclick={() => load(true)}>{t("Mehr laden ({v} weitere)", { v: formatCount(total - hits.length) })}</button></div>
   {/if}

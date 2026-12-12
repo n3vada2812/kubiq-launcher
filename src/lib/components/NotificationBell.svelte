@@ -45,7 +45,7 @@
         {#if notes.list.length}<button class="clear" onclick={clearNotes}>{t("Leeren")}</button>{/if}
       </div>
       {#if kubiqUpdate}
-        <div class="item wait"><Icon name="download" size={16} /><span>{t("Kubiq {version} ist da. Unten links installieren.", { version: kubiqUpdate })}</span></div>
+        <div class="item wait"><Icon name="download" size={16} /><span>{t("Kubiq {version} ist raus. Unten links installieren.", { version: kubiqUpdate })}</span></div>
       {/if}
       {#each pending as i (i.id)}
         <button class="item wait" onclick={() => { open = false; onOpenInstance(i); }}>
@@ -64,7 +64,7 @@
           {/each}
         </div>
       {:else if !pending.length && !kubiqUpdate}
-        <p class="empty">{t("Nichts Neues. Hier landen Installationen, Fehler und Updates.")}</p>
+        <p class="empty">{t("Nichts Neues. Installationen, Fehler und Updates tauchen hier auf.")}</p>
       {/if}
     </div>
   {/if}

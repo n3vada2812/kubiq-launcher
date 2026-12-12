@@ -62,7 +62,7 @@
         <button class="btn primary" onclick={start}>{t("Nochmal versuchen")}</button>
       </div>
     {:else if !code}
-      <p class="hint">{t("Frage Microsoft nach einem Code …")}</p>
+      <p class="hint">{t("Hole einen Code von Microsoft …")}</p>
     {:else}
       <ol>
         <li>{t("Öffne")} <b>{code.verificationUri.replace(/^https?:\/\//, "")}</b> {t("in deinem Browser.")}</li>
@@ -73,7 +73,7 @@
         <Icon name={copied ? "check" : "share"} size={16} />
         {copied ? t("Code kopiert, Seite geöffnet") : t("Code kopieren und Seite öffnen")}
       </button>
-      <p class="wait">{t("Kubiq wartet, bis du fertig bist. Dein Passwort gibst du nur bei Microsoft ein, nie in Kubiq.")}</p>
+      <p class="wait">{t("Kubiq wartet, bis du fertig bist. Dein Passwort geht nur an Microsoft, nie an Kubiq.")}</p>
     {/if}
   </div>
 </div>

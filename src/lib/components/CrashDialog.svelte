@@ -23,7 +23,7 @@
     copying = true;
     try {
       await navigator.clipboard.writeText(await crashHelpReport(instance.id));
-      toast(t("Kopiert. Füg es in Discord oder einem Forum ein, dann kann man dir helfen."), "ok");
+      toast(t("Kopiert. Wirf es in Discord oder ein Forum, dann kann dir jemand helfen."), "ok");
     } catch (e) {
       toast(String(e), "bad");
     } finally {
@@ -57,7 +57,7 @@
 
       {#if info.culprits.length}
         <div class="culprits">
-          <div class="label">{t("Wahrscheinlich schuld")}</div>
+          <div class="label">{t("Wahrscheinlich der hier")}</div>
           {#each info.culprits as c (c.fileName)}
             <div class="row">
               <span class="name">{c.name}</span>

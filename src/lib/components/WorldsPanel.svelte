@@ -95,7 +95,7 @@
         </div>
         <div class="actions">
           {#if confirmDelete === w.folder}
-            <span class="ask">{t("Wirklich löschen? Vorher wird ein Backup gemacht.")}</span>
+            <span class="ask">{t("Echt löschen? Vorher wird ein Backup gemacht.")}</span>
             <button class="btn small" onclick={() => (confirmDelete = null)}>{t("Nein")}</button>
             <button
               class="btn small danger"

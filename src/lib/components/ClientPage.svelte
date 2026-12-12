@@ -131,15 +131,15 @@
   );
 
   const QUALITIES: { id: Quality; title: string; text: string }[] = [
-    { id: "quality", title: "Beste Qualität", text: "Hohe Sichtweite, schöne Wolken und Blätter. Für starke PCs." },
-    { id: "balanced", title: "Ausgewogen", text: "Gute Grafik und flüssige FPS, das Beste aus beiden." },
+    { id: "quality", title: "Beste Qualität", text: "Weite Sicht, schöne Wolken und Blätter. Für starke PCs." },
+    { id: "balanced", title: "Ausgewogen", text: "Sieht gut aus und läuft flüssig, das Beste aus beidem." },
     { id: "performance", title: "Maximale Leistung", text: "So viele FPS wie möglich: Sichtweite 2, alles Teure aus, plus schnelleres Redstone (Alternate Current)." },
   ];
 
   const run = $derived(inst ? runs[inst.id] : undefined);
   const running = $derived(run?.state === "running" || run?.state === "preparing");
   const playLabel = $derived(
-    running ? (run?.state === "preparing" ? t("Startet …") : t("Beenden")) : busy ? t("Bitte warten …") : inst ? t("Los geht's") : t("Einrichten & los"),
+    running ? (run?.state === "preparing" ? t("Startet …") : t("Beenden")) : busy ? t("Moment …") : inst ? t("Los geht's") : t("Einrichten & los"),
   );
 
   async function load() {
@@ -192,7 +192,7 @@
         }
         if (failed.length) toast(t("Nicht installiert: {list}. Beim nächsten Start versucht Kubiq es erneut.", { list: failed.join(", ") }), "bad");
         // Auto-Tune: settings + memory for this PC (only on first setup, later via Werkzeuge).
-        progress = { text: t("Stelle Grafik und Speicher für deinen PC ein …"), done: 1, total: 1 };
+        progress = { text: t("Stelle Grafik und RAM auf deinen PC ein …"), done: 1, total: 1 };
         tuned = await applyTuning(i.id, quality).catch(() => null);
       } else {
         // Every start: put the Kubiq Client that ships with this launcher version in place.
@@ -306,13 +306,13 @@
         </div>
         <!-- Always there: install right away with Kubiq's recommendations. -->
         <button class="skip" onclick={() => { if (rec) { renderer = rec.renderer; quality = rec.quality; } play(); }}>
-          {t("Überspringen, mit Empfehlungen installieren")}
+          {t("Überspringen, einfach die Empfehlung nehmen")}
         </button>
       </div>
 
       {#if step === 1}
         <div class="options two">
-          {#each [{ id: "sodium", title: t("OpenGL mit Sodium"), text: t("Der bewährte Weg: sehr schnell, läuft mit fast allen Mods.") }, { id: "vulkan", title: t("Vulkan mit VulkanMod"), text: t("Moderne Grafik-Schnittstelle. Auf manchen Grafikchips schneller, aber noch experimentell.") }] as o (o.id)}
+          {#each [{ id: "sodium", title: t("OpenGL mit Sodium"), text: t("Die sichere Wahl: richtig schnell und läuft mit so gut wie allen Mods.") }, { id: "vulkan", title: t("Vulkan mit VulkanMod"), text: t("Moderne Grafik-Schnittstelle. Auf manchen Grafikchips schneller, aber noch experimentell.") }] as o (o.id)}
             {@const off = o.id === "vulkan" && rec !== null && !rec.vulkanAvailable}
             <button class="option" class:active={renderer === o.id} disabled={off} onclick={() => { renderer = o.id as Renderer; step = 2; }}>
               <span class="opt-title">{o.title} {#if rec?.renderer === o.id}<em>{t("Empfohlen")}</em>{/if}</span>

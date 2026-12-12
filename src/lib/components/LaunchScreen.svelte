@@ -59,7 +59,7 @@
       </ol>
 
       <div class="foot">
-        <span class="hint">{t("Das Fenster schließt sich, sobald Minecraft startet.")}</span>
+        <span class="hint">{t("Das hier geht von selbst zu, sobald Minecraft da ist.")}</span>
         <button class="btn" onclick={onHide}>{t("Im Hintergrund")}</button>
       </div>
     </div>

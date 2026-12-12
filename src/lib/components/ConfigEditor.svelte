@@ -40,7 +40,7 @@
   );
 
   async function open(p: string) {
-    if (changed.length && !confirm(t("Ungespeicherte Änderungen verwerfen?"))) return;
+    if (changed.length && !confirm(t("Ungespeicherte Änderungen wegwerfen?"))) return;
     error = "";
     saved = false;
     path = p;

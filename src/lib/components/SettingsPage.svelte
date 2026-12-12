@@ -125,7 +125,7 @@
     checking = true;
     try {
       const u = await lookForUpdate();
-      if (!u) toast(t("Kubiq ist aktuell."));
+      if (!u) toast(t("Du hast die neueste Version."));
       // Found one: the button right here turns into "install" (and the sidebar banner shows too).
     } catch (e) {
       toast(String(e), "bad");
@@ -314,7 +314,7 @@
             </div>
           </div>
           <div class="row">
-            <div class="label"><b>{t("Animationen")}</b><span>{t("Kurze, ruhige Übergänge. Aus: alles wechselt sofort, nur Ladeanzeigen bewegen sich.")}</span></div>
+            <div class="label"><b>{t("Animationen")}</b><span>{t("Kurze, entspannte Übergänge. Aus heißt: alles wechselt sofort, nur Ladebalken bewegen sich noch.")}</span></div>
             {@render toggle(settings.motion === "calm", t("Animationen"), (v) => {
               if (!settings) return;
               settings.motion = v ? "calm" : "off";

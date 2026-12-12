@@ -76,7 +76,7 @@
       <div class="busy">
         <div class="stage">{busy.stage}{percent !== null ? t(" {done} von {total}", { done: busy.done, total: busy.total }) : ""}</div>
         <div class="bar"><div class="fill" class:indeterminate={percent === null} style="width: {percent ?? 30}%"></div></div>
-        <p class="hint">{t("Große Modpacks brauchen ein paar Minuten. Lass das Fenster offen.")}</p>
+        <p class="hint">{t("Große Modpacks dauern ein paar Minuten. Lass das hier einfach offen.")}</p>
       </div>
     {:else}
       {#if error}<div class="err-banner">{error}</div>{/if}

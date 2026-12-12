@@ -2,6 +2,12 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.10.6": [
+    "Kubiq redet jetzt lockerer: Texte im ganzen Launcher klingen weniger nach Roboter.",
+    "Im Seitenpanel steht „Mod-Check“ nur noch, wenn wirklich was nicht passt.",
+    "Die Zahlenzeile unter „Bibliothek“ ist weg, alles viel ruhiger.",
+    "Neu in der Seitenleiste: „Discord“ bringt dich direkt auf unseren Discord-Server.",
+  ],
   "0.10.4": [
     "Neue Bibliothek: Symbole mit Namen darunter, ein Klick wählt aus, rechts stehen Spielen und alle Aktionen. Doppelklick oder Enter startet.",
   ],

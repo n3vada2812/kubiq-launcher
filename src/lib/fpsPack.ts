@@ -30,27 +30,27 @@ export interface PackMod {
 // Mods that only touch game logic, memory or network: safe with both renderers.
 const COMMON: PackMod[] = [
   { slug: "lithium", title: "Lithium", why: "Spiel-Logik (Mobs, Redstone, Chunks) läuft schneller.", inClient: true },
-  { slug: "ferrite-core", title: "FerriteCore", why: "Braucht deutlich weniger Arbeitsspeicher.", inClient: true },
-  { slug: "badoptimizations", title: "BadOptimizations", why: "Viele kleine Abkürzungen, die das Spiel ruhiger machen.", inClient: true },
+  { slug: "ferrite-core", title: "FerriteCore", why: "Braucht viel weniger RAM.", inClient: true },
+  { slug: "badoptimizations", title: "BadOptimizations", why: "Viele kleine Tricks, die das Spiel flüssiger machen.", inClient: true },
   // Only without the Kubiq Client: it hangs world joins together with e4mc (bundled in the client).
   { slug: "krypton", title: "Krypton", why: "Schnellerer Netzwerk-Code für Server.", inClient: true },
   { slug: "dynamic-fps", title: "Dynamic FPS", why: "Spart Strom und Hitze, wenn das Spiel im Hintergrund ist.", inClient: true },
-  { slug: "fastquit", title: "FastQuit", why: "Verlassen einer Welt dauert keine Sekunden mehr.", inClient: true },
+  { slug: "fastquit", title: "FastQuit", why: "Eine Welt verlassen geht jetzt sofort.", inClient: true },
 ];
 
 export const PACKS: Record<Renderer, PackMod[]> = {
   sodium: [
-    { slug: "sodium", title: "Sodium", why: "Zeichnet die Welt viel schneller: der größte FPS-Sprung." },
+    { slug: "sodium", title: "Sodium", why: "Zeichnet die Welt viel schneller. Bringt die meisten FPS." },
     { slug: "sodium-extra", title: "Sodium Extra", why: "Mehr Grafik-Schalter (Partikel, Wolken, Nebel)." },
     { slug: "reeses-sodium-options", title: "Reese's Sodium Options", why: "Übersichtliches Grafik-Menü für Sodium." },
     { slug: "immediatelyfast", title: "ImmediatelyFast", why: "Schnelleres Zeichnen von Text, HUD und Schildern." },
     { slug: "entityculling", title: "Entity Culling", why: "Zeichnet keine Mobs und Truhen hinter Wänden." },
     { slug: "moreculling", title: "More Culling", why: "Spart noch mehr unsichtbare Flächen ein (z. B. Blätter)." },
-    { slug: "particle-core", title: "Particle Core", why: "Partikel (Explosionen, Tränke, PvP-Treffer) kosten viel weniger FPS." },
+    { slug: "particle-core", title: "Particle Core", why: "Partikel (Explosionen, Tränke, PvP-Treffer) fressen viel weniger FPS." },
     ...COMMON,
   ],
   vulkan: [
-    { slug: "vulkanmod", title: "VulkanMod", why: "Ersetzt OpenGL durch Vulkan. Noch experimentell: nicht jede Mod läuft damit." },
+    { slug: "vulkanmod", title: "VulkanMod", why: "Tauscht OpenGL gegen Vulkan. Noch experimentell, nicht jede Mod mag das." },
     ...COMMON,
   ],
 };

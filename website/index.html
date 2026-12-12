@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kubiq: the Minecraft launcher that checks your mods</title>
-  <meta name="description" content="Kubiq is a free Minecraft launcher that checks whether your mods fit together before you play, and tells you in plain words what is missing." />
+  <meta name="description" content="Free Minecraft launcher that checks if your mods actually work together before you play, and just tells you what's missing." />
   <meta name="theme-color" content="#7a4cf0" />
   <link rel="icon" href="kubiq.svg" type="image/svg+xml" />
   <!-- Link preview on Discord, WhatsApp, X etc. The image must be an absolute URL. -->
@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="Kubiq" />
   <meta property="og:url" content="https://kubiq-launcher.pages.dev/" />
   <meta property="og:title" content="Kubiq: the Minecraft launcher that checks your mods" />
-  <meta property="og:description" content="Free launcher for Windows and Linux. Finds broken mods before you press Play and fixes them with one click." />
+  <meta property="og:description" content="Free launcher for Windows and Linux. Spots broken mods before you hit Play and fixes them in one click." />
   <meta property="og:image" content="https://kubiq-launcher.pages.dev/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -63,6 +63,10 @@
     .top-links { display: flex; align-items: center; gap: var(--s5); color: var(--text-dim); font-weight: 600; font-size: 15px; }
     .top-links a { text-decoration: none; }
     .top-links a:hover { color: var(--text); }
+    svg.i.fill { fill: currentColor; stroke: none; }
+    .top-links .dc { display: inline-flex; padding: 4px; }
+    footer .dc { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+    footer .dc svg.i { width: 15px; height: 15px; }
     .top-links .btn { padding: 8px 16px; font-size: 14px; }
 
     /* ── buttons ── */
@@ -216,7 +220,7 @@
 
       .split { grid-template-columns: 1fr; gap: var(--s6); }
       .panel { grid-template-columns: 1fr; }
-      .top-links a:not(.btn) { display: none; }
+      .top-links a:not(.btn):not(.dc) { display: none; }
     }
     @media (max-width: 620px) {
       section { padding: var(--s8) 0; }
@@ -233,6 +237,8 @@
   <a class="skip" href="#main">Skip to content</a>
   <!-- Line icons, drawn once and reused (same style as the launcher's own icons). -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- Discord's own logo (filled), so people recognise it at a glance. -->
+    <symbol id="i-discord" viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -265,6 +271,7 @@
           <a href="#client">Kubiq Client</a>
           <a href="#faq">FAQ</a>
           <a href="/changelog">What's new</a>
+          <a class="dc" href="https://discord.gg/PEAd7HHPyw" target="_blank" rel="noopener" aria-label="Kubiq on Discord" title="Discord"><svg class="i fill"><use href="#i-discord"/></svg></a>
           <a class="btn primary dl-main" href="/Kubiq-Setup.exe" download>Download</a>
         </div>
       </nav>
@@ -274,10 +281,10 @@
   <main id="main">
     <div class="wrap">
       <div class="hero">
-        <h1>Know your mods work <em>before</em> you press Play.</h1>
+        <h1>Know your mods work <em>before</em> you hit Play.</h1>
         <p class="lead">
-          Kubiq is a free Minecraft launcher that reads every mod in your instance and tells you in plain words
-          what's wrong, usually with a button that fixes it. You find the problem before the game loads, not after.
+          Kubiq is a free Minecraft launcher that looks through your mods and just tells you what's broken,
+          most of the time with a button that fixes it. No more waiting for the game to load just to watch it crash.
         </p>
         <!-- download.js below swaps the order on Linux and fills in the version. -->
         <div class="buttons" id="dl-buttons">
@@ -297,14 +304,14 @@
       <div class="wrap split">
         <div>
           <h2>The mod check</h2>
-          <p class="sub">Other launchers start the game and hope. Kubiq reads every mod first: loader, Minecraft version, dependencies, Java version, known conflicts and two mods rewriting the same game code.</p>
+          <p class="sub">Most launchers just start the game and hope for the best. Kubiq checks first: loader, Minecraft version, dependencies, Java, known conflicts, even two mods messing with the same code.</p>
           <ul class="states">
-            <li><b>Fits.</b> Everything it needs is there.</li>
-            <li><b>Likely problems.</b> Known to clash, or two mods change the same thing.</li>
-            <li><b>Won't start.</b> Something is missing or the wrong version. Usually one button fixes it.</li>
-            <li><b>Unknown.</b> No readable info inside the jar. Kubiq tries to identify it on Modrinth.</li>
+            <li><b>Good to go.</b> Got everything it needs.</li>
+            <li><b>Might act up.</b> Known to clash, or two mods touch the same thing.</li>
+            <li><b>Won't start.</b> Something's missing or the wrong version. Usually one click sorts it.</li>
+            <li><b>No idea.</b> The jar doesn't say what it is, so Kubiq looks it up on Modrinth.</li>
           </ul>
-          <p class="quote">"Create needs Fabric API, but Fabric API is switched off."<small>A real message from the mod check. One click on the button next to it fixes it.</small></p>
+          <p class="quote">"Create needs Fabric API, but Fabric API is switched off."<small>Real message from the mod check. Hit the button next to it and it's fixed.</small></p>
         </div>
         <div class="shot"><img src="shots/mods.webp" width="948" height="540" alt="The mods tab of an instance with the result of the mod check" loading="lazy" /></div>
       </div>
@@ -313,8 +320,8 @@
     <section id="tour">
       <div class="wrap">
         <div class="center">
-          <h2>A look around</h2>
-          <p class="sub">Real screenshots from the current version.</p>
+          <h2>Take a look</h2>
+          <p class="sub">Real screenshots, current version, nothing faked.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Parts of the launcher">
           <button class="tab" role="tab" aria-selected="true" aria-controls="p-discover" id="t-discover"><svg class="i"><use href="#i-search"/></svg>Discover</button>
@@ -326,68 +333,68 @@
         <div class="panel" role="tabpanel" id="p-discover" aria-labelledby="t-discover">
           <div class="shot"><img src="shots/discover.webp" width="1200" height="760" alt="Searching mods on Modrinth inside Kubiq" loading="lazy" /></div>
           <div>
-            <h3>Find mods, modpacks, shaders</h3>
-            <p>Search Modrinth and CurseForge from one place, filtered to the version and loader of your instance.</p>
+            <h3>Mods, modpacks, shaders</h3>
+            <p>Search Modrinth and CurseForge in one spot. Only stuff that actually fits your version and loader shows up.</p>
             <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Required dependencies come along</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Tried on a copy first: Kubiq asks if it would break something</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Favorites and your own packs to share</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Dependencies get installed for you</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Tested on a copy first, Kubiq asks before it breaks anything</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Save favorites and build your own packs to share</li>
             </ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-new" aria-labelledby="t-new" hidden>
           <div class="shot"><img src="shots/new.webp" width="1200" height="760" alt="Creating a new instance in Kubiq" loading="lazy" /></div>
           <div>
-            <h3>A new instance in seconds</h3>
-            <p>Pick a Minecraft version and a loader. Kubiq downloads the right Java by itself.</p>
+            <h3>New instance in seconds</h3>
+            <p>Pick a version, pick a loader, done. Kubiq grabs the right Java on its own.</p>
             <ul>
               <li><svg class="i"><use href="#i-check"/></svg>Vanilla, Fabric, Quilt, Forge and NeoForge</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Optional FPS pack, every mod can be unticked</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Or import from Modrinth App, Prism, MultiMC, CurseForge</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Optional FPS pack, untick whatever you don't want</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Or bring your stuff over from Modrinth App, Prism, MultiMC, CurseForge</li>
             </ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-time" aria-labelledby="t-time" hidden>
           <div class="shot"><img src="shots/time.webp" width="1200" height="760" alt="Snapshots of an instance in the time machine" loading="lazy" /></div>
           <div>
-            <h3>Undo for modpacks</h3>
-            <p>Before updates, removals and crash searches Kubiq takes a snapshot. One click puts the old state back.</p>
+            <h3>Ctrl+Z for modpacks</h3>
+            <p>Before updates, removals and crash searches Kubiq saves a snapshot. Messed up? One click and it's back.</p>
             <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Updates that add errors are held back</li>
-              <li><svg class="i"><use href="#i-check"/></svg>World backups as zip, restore never overwrites</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Mod profiles to switch sets of mods</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Updates that would break stuff get held back</li>
+              <li><svg class="i"><use href="#i-check"/></svg>World backups as zip, restoring never overwrites anything</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Mod profiles to swap between sets of mods</li>
             </ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-tools" aria-labelledby="t-tools" hidden>
           <div class="shot"><img src="shots/tools.webp" width="1200" height="760" alt="Tools of an instance: crash search, server generator and more" loading="lazy" /></div>
           <div>
-            <h3>Tools for big modpacks</h3>
-            <p>When something does go wrong, Kubiq helps you find out what.</p>
+            <h3>Tools for huge modpacks</h3>
+            <p>When something still goes wrong, Kubiq helps you figure out why.</p>
             <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Crash search narrows down the culprit by itself</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Server generator leaves out client-only mods</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Compare two modpacks, dependency graph, config editor</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Crash search hunts down the guilty mod by itself</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Turn an instance into a server, client-only mods get left out</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Compare modpacks, see what depends on what, edit configs</li>
             </ul>
           </div>
         </div>
-        <p class="more"><a class="go" href="/changelog">See what changed in every version<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a></p>
+        <p class="more"><a class="go" href="/changelog">See what changed in every update<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a></p>
       </div>
     </section>
 
     <section id="features">
       <div class="wrap">
-        <h2>And the rest</h2>
-        <p class="sub">The smaller things you notice every day.</p>
+        <h2>Plus the small stuff</h2>
+        <p class="sub">Little things you'll notice every day.</p>
         <div class="grid">
-          <div class="card"><svg class="i"><use href="#i-alert"/></svg><h3>Crashes explained</h3><p>After a crash Kubiq names the likely culprit and can copy a clean help report.</p></div>
-          <div class="card"><svg class="i"><use href="#i-shield"/></svg><h3>Malware scan</h3><p>Every modded launch first checks your mods for known malware like fractureiser.</p></div>
-          <div class="card"><svg class="i"><use href="#i-bolt"/></svg><h3>Fast start</h3><p>On our test PC the launcher part takes about a second. Mod check results are cached.</p></div>
-          <div class="card"><svg class="i"><use href="#i-sliders"/></svg><h3>Memory your way</h3><p>Set RAM to the exact megabyte, for all instances or each one on its own.</p></div>
-          <div class="card"><svg class="i"><use href="#i-chart"/></svg><h3>Play stats</h3><p>Play time per instance, servers you joined, your streak of days.</p></div>
-          <div class="card"><svg class="i"><use href="#i-share"/></svg><h3>Share with friends</h3><p>Send a pack as a link or code. Your friend gets the same mods in one click.</p></div>
-          <div class="card"><svg class="i"><use href="#i-grid"/></svg><h3>Tidy library</h3><p>Folders, own cover pictures, Ctrl+K to jump anywhere, drop .jar files onto a tile.</p></div>
-          <div class="card"><svg class="i"><use href="#i-globe"/></svg><h3>English and German</h3><p>Switch the language in the settings. Updates install themselves.</p></div>
+          <div class="card"><svg class="i"><use href="#i-alert"/></svg><h3>Crashes explained</h3><p>Game crashed? Kubiq tells you which mod probably did it and copies a clean report you can send to someone.</p></div>
+          <div class="card"><svg class="i"><use href="#i-shield"/></svg><h3>Malware scan</h3><p>Before every modded launch your mods get checked for known malware like fractureiser.</p></div>
+          <div class="card"><svg class="i"><use href="#i-bolt"/></svg><h3>Fast start</h3><p>On our test PC the launcher side takes about a second. Mod check results get cached.</p></div>
+          <div class="card"><svg class="i"><use href="#i-sliders"/></svg><h3>Your RAM, your call</h3><p>Set RAM down to the megabyte, for everything or per instance.</p></div>
+          <div class="card"><svg class="i"><use href="#i-chart"/></svg><h3>Play stats</h3><p>How long you played each instance, servers you joined, your day streak.</p></div>
+          <div class="card"><svg class="i"><use href="#i-share"/></svg><h3>Share with friends</h3><p>Send a pack as a link or code. Your friend gets the exact same mods in one click.</p></div>
+          <div class="card"><svg class="i"><use href="#i-grid"/></svg><h3>Tidy library</h3><p>Folders, your own cover pics, Ctrl+K to jump anywhere, drag .jar files right onto an instance.</p></div>
+          <div class="card"><svg class="i"><use href="#i-globe"/></svg><h3>English and German</h3><p>Switch it in the settings. Updates install themselves, you don't have to do anything.</p></div>
         </div>
       </div>
     </section>
@@ -396,7 +403,7 @@
       <div class="wrap">
         <div class="center">
           <h2>How Kubiq compares</h2>
-          <p class="sub">All of these are good launchers. Kubiq's focus is making modpacks not break.</p>
+          <p class="sub">Honestly, these are all good launchers. Kubiq is just obsessed with your modpacks not breaking.</p>
         </div>
         <div class="tablewrap">
           <table>
@@ -415,7 +422,7 @@
             </tbody>
           </table>
         </div>
-        <p class="fine">As of December 2026, built-in features only (no extra mods or plugins). Something wrong? <a href="https://github.com/n3vada2812/kubiq-launcher/issues">Tell us on GitHub</a>.</p>
+        <p class="fine">As of December 2026, built-in features only (no extra mods or plugins). Got something wrong? <a href="https://github.com/n3vada2812/kubiq-launcher/issues">Let us know on GitHub</a>.</p>
       </div>
     </section>
 
@@ -423,15 +430,15 @@
       <div class="wrap split">
         <div>
           <h2>Kubiq Client</h2>
-          <p class="sub">A fast, fair client that is set up for you. Press Play and it tunes itself to your PC.</p>
+          <p class="sub">A fast, fair client that sets itself up. Hit Play and it tunes itself to your PC.</p>
           <ul class="list">
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Performance mods built in.</b> Sodium or VulkanMod, picked for your graphics card.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Clean HUD.</b> FPS, CPS, keystrokes, coordinates and armor, moved and sized by dragging.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Zoom, toggle sprint, own crosshairs.</b> Set up in one simple menu on Right Shift.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Play with friends.</b> Open your world to friends over the internet from the pause menu.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Fair play only.</b> No freelook, hitboxes, radar or anything that gives an unfair edge.</span></li>
+            <li><svg class="i"><use href="#i-check"/></svg><span><b>FPS mods already in.</b> Sodium or VulkanMod, whatever fits your graphics card.</span></li>
+            <li><svg class="i"><use href="#i-check"/></svg><span><b>Clean HUD.</b> FPS, CPS, keystrokes, coords and armor. Drag them wherever, scroll to resize.</span></li>
+            <li><svg class="i"><use href="#i-check"/></svg><span><b>Zoom, toggle sprint, custom crosshairs.</b> All in one menu, just press Right Shift.</span></li>
+            <li><svg class="i"><use href="#i-check"/></svg><span><b>Play with friends.</b> Open your world to your friends over the internet, right from the pause menu.</span></li>
+            <li><svg class="i"><use href="#i-check"/></svg><span><b>No cheating stuff.</b> No freelook, hitboxes, radar or anything else that's unfair.</span></li>
           </ul>
-          <p class="other">Using Prism Launcher or the Modrinth App? <a class="go" href="/Kubiq-Client.mrpack" download>Get the Kubiq Client as a modpack<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a> (.mrpack, Minecraft 1.21.11).</p>
+          <p class="other">On Prism or the Modrinth App? <a class="go" href="/Kubiq-Client.mrpack" download>Grab the Kubiq Client as a modpack<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a> (.mrpack, Minecraft 1.21.11).</p>
         </div>
         <div class="shot"><img src="shots/client.webp" width="1200" height="760" alt="The Kubiq Client start page in the launcher" loading="lazy" /></div>
       </div>
@@ -440,16 +447,16 @@
     <section id="faq">
       <div class="wrap">
         <div class="faq">
-          <h2>Questions</h2>
-          <details><summary>Does Kubiq cost anything?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq is free. You need a bought copy of Minecraft: Java Edition.</p></details>
-          <details><summary>Does Kubiq see my password?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. You sign in directly with Microsoft. Kubiq only keeps a login token, stored in the Windows Credential Manager (on Linux: the system keyring).</p></details>
-          <details><summary>Windows warns me when installing. Is that bad?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq isn't signed with a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway".</p></details>
-          <details><summary>How do I run it on Linux?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Download the AppImage, make it executable (right click, Properties, or <code>chmod +x</code>) and start it. A .deb package is on the <a href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">GitHub release page</a> too.</p></details>
-          <details><summary>Can I bring my modpacks over?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yes. Kubiq imports instances from the Modrinth App, Prism Launcher, MultiMC and CurseForge, and opens .mrpack files. Your original files are left alone.</p></details>
-          <details><summary>Does this website use cookies or tracking?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. No cookies, no analytics, no ads, and nothing is loaded from other sites (even the font is hosted here). The page is served by Cloudflare Pages, which needs your IP address to deliver it.</p></details>
-          <details><summary>How do I delete everything Kubiq stored?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Kubiq keeps your data only on your PC, there is no Kubiq account or server. Sign out in the settings (this removes the login token), uninstall Kubiq, then delete the folder <code>%APPDATA%\app.kubiq.launcher</code> with your instances and settings.</p></details>
-          <details><summary>Is the code open?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yes. Kubiq is open source under the AGPL-3.0 license, on <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>.</p></details>
-          <details><summary>Is this an official launcher?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq is an independent project and not affiliated with Mojang or Microsoft.</p></details>
+          <h2>FAQ</h2>
+          <details><summary>Does Kubiq cost anything?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nope, it's free. You just need to own Minecraft: Java Edition.</p></details>
+          <details><summary>Does Kubiq see my password?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nope. You log in directly with Microsoft. Kubiq only keeps a login token, and that sits in the Windows Credential Manager (on Linux: the system keyring).</p></details>
+          <details><summary>Windows yells at me when I install it. Is that bad?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nah. Kubiq doesn't have a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway" and you're good.</p></details>
+          <details><summary>How do I run it on Linux?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Grab the AppImage, make it executable (right click, Properties, or <code>chmod +x</code>) and run it. There's also a .deb on the <a href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">GitHub release page</a> too.</p></details>
+          <details><summary>Can I bring my modpacks over?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yep. Kubiq imports from the Modrinth App, Prism Launcher, MultiMC and CurseForge, and opens .mrpack files too. Your original files stay untouched.</p></details>
+          <details><summary>Does this website use cookies or tracking?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. No cookies, no analytics, no ads, nothing loaded from other sites (even the font is hosted here). The site runs on Cloudflare Pages, which needs your IP address to send you the page, that's it.</p></details>
+          <details><summary>How do I delete everything Kubiq stored?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Everything stays on your PC, there's no Kubiq account or server. Sign out in the settings (this removes the login token), uninstall Kubiq, then delete the folder <code>%APPDATA%\app.kubiq.launcher</code> with your instances and settings.</p></details>
+          <details><summary>Is the code open?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yep. Kubiq is open source (AGPL-3.0), it's all on <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>.</p></details>
+          <details><summary>Is this an official launcher?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. Kubiq is an independent project, nothing to do with Mojang or Microsoft.</p></details>
         </div>
       </div>
     </section>
@@ -458,7 +465,7 @@
       <div class="wrap">
         <div class="cta">
           <h2>Try it with your own modpack.</h2>
-          <p>Download Kubiq, sign in with Microsoft and play your first checked modpack in minutes.</p>
+          <p>Download Kubiq, log in with Microsoft and you're playing a checked modpack in a few minutes.</p>
           <div class="buttons">
             <a class="btn primary" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
             <a class="btn dl-linux-link" href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">Linux</a>
@@ -470,7 +477,7 @@
 
   <footer>
     <div class="wrap">
-      <span>© 2026 Kubiq · <a href="/changelog">What's new</a> · <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a></span>
+      <span>© 2026 Kubiq · <a href="/changelog">What's new</a> · <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a> · <a class="dc" href="https://discord.gg/PEAd7HHPyw" target="_blank" rel="noopener"><svg class="i fill" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a></span>
       <span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
     </div>
   </footer>

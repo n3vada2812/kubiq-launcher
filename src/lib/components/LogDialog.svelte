@@ -39,13 +39,13 @@
       </div>
     </header>
     {#if run?.state === "crashed"}
-      <div class="banner">{t("Das Spiel wurde mit Fehlercode {v} beendet. Rote Zeilen zeigen meist die Ursache.", { v: run.code ?? "?" })}</div>
+      <div class="banner">{t("Das Spiel ist mit Fehlercode {v} zu. Die roten Zeilen sagen dir meistens, warum.", { v: run.code ?? "?" })}</div>
     {:else if run?.state === "failed" && run.message}
       <div class="banner">{run.message}</div>
     {/if}
     <div class="log" bind:this={box}>
       {#if !run || run.log.length === 0}
-        <div class="dim">{t("Noch keine Ausgabe. Starte die Instanz, dann erscheint hier das Log.")}</div>
+        <div class="dim">{t("Hier ist noch nichts. Starte die Instanz, dann taucht das Log hier auf.")}</div>
       {:else}
         {#each run.log as line, i (i)}
           <div class={lineClass(line)}>{line}</div>

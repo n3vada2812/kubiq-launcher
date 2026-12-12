@@ -106,7 +106,7 @@
         else if (Date.now() - started < 15_000) continue;
       }
       if (run.state === "crashed") return true;
-      if (run.state === "failed") throw new Error(run.message ?? t("Start fehlgeschlagen"));
+      if (run.state === "failed") throw new Error(run.message ?? t("Start hat nicht geklappt"));
       if (run.state === "stopped") return false; // closed by the player: treat as "works"
       if (run.log.some((l) => LOAD_FAILED.test(l))) {
         await stopInstance(instance.id).catch(() => {});
@@ -137,7 +137,7 @@
         rest = b;
       } else {
         // Neither half alone: a mod from A only crashes together with one from B.
-        status = t("Zwei Mods vertragen sich nicht. Suche beide …");
+        status = t("Zwei Mods kommen nicht klar miteinander. Suche beide …");
         const x = await search(a, [...base, ...b]);
         const y = await search(b, [...base, ...x]);
         return [...x, ...y];
@@ -216,10 +216,10 @@
 
     {#if phase === "intro"}
       <p>
-        {t("Kubiq startet das Spiel mehrmals, jedes Mal mit nur der Hälfte der Mods, und schließt es wieder, sobald das Hauptmenü lädt. So wird der Schuldige eingekreist.")}
+        {t("Kubiq startet das Spiel ein paar Mal, jedes Mal nur mit der Hälfte der Mods, und macht es wieder zu, sobald das Hauptmenü lädt. So wird der Übeltäter eingekreist.")}
       </p>
       <ul class="facts">
-        <li>{t("Minecraft geht dabei ein paar Mal auf und zu. Lass es einfach laufen.")}</li>
+        <li>{t("Minecraft geht dabei ein paar Mal auf und zu. Lass es einfach machen.")}</li>
         <li>{t("Mods, die andere brauchen (z. B. Fabric API), bleiben automatisch an, wenn nötig.")}</li>
         <li>{t("Vorher wird ein Snapshot gemacht. Am Ende ist alles wieder wie vorher.")}</li>
       </ul>
@@ -254,7 +254,7 @@
         <div class="buttons"><button class="btn" onclick={cancel}>{t("Abbrechen")}</button></div>
       {:else if phase === "done"}
         <div class="result">
-          <div class="label">{culprits.length === 1 ? t("Gefunden") : t("Diese Mods vertragen sich nicht")}</div>
+          <div class="label">{culprits.length === 1 ? t("Gefunden") : t("Diese Mods kommen nicht klar miteinander")}</div>
           {#each culprits as f (f)}<div class="culprit-name">{nameOf(f)}</div>{/each}
           {#if dependents(culprits).length}
             <p class="hint">{t("Diese brauchen ihn und gehen mit aus: {v}", { v: dependents(culprits).map(nameOf).join(", ") })}</p>

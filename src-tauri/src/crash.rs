@@ -110,7 +110,7 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
         out.summary = tr!("Minecraft hatte zu wenig Arbeitsspeicher.", "Minecraft ran out of memory.");
         out.hints.push(tr!("Gib Minecraft in den Einstellungen mehr RAM (große Modpacks: 6 bis 10 GB).", "Give Minecraft more RAM in the settings (big modpacks: 6 to 10 GB)."));
     } else if has("Could not reserve enough space for object heap") || has("Invalid maximum heap size") || has("Could not create the Java Virtual Machine") {
-        out.summary = tr!("Java konnte den eingestellten Arbeitsspeicher nicht bekommen.", "Java could not get the memory that is set.");
+        out.summary = tr!("Java hat den eingestellten RAM nicht bekommen.", "Java couldn't grab the RAM you set.");
         out.hints.push(tr!("Stell in den Einstellungen weniger RAM ein, oder schließ andere Programme.", "Set less RAM in the settings, or close other programs."));
     } else if let Some(line) = lines.iter().find(|l| l.contains("UnsupportedClassVersionError")) {
         let need = after(line, "class file version ", &[',', ' ', ')']).and_then(java_of_class_version);
@@ -128,7 +128,7 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
         }
     } else if has("Incompatible mods found!") || has("incompatible mod set") || has("Incompatible mod set") || has("Mod resolution failed") {
         // Fabric/Quilt list the problems as " - Mod 'X' (x) 1.0 requires …" lines.
-        out.summary = tr!("Die Mods passen nicht zusammen, der Loader hat den Start abgebrochen.", "The mods don't fit together, the loader stopped the start.");
+        out.summary = tr!("Deine Mods passen nicht zusammen, deshalb hat der Loader den Start abgebrochen.", "Your mods don't work together, so the loader stopped the start.");
         for l in &lines {
             let t = l.trim_start();
             if (t.starts_with("- ") || t.starts_with("\t- ")) && (t.contains("requires") || t.contains("incompatible") || t.contains("Replace") || t.contains("Install") || t.contains("Remove")) {
@@ -224,7 +224,7 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
             .map(|l| l.chars().take(200).collect::<String>());
         out.summary = match culprit_files.first() {
             Some(&i) => tr!("Das Spiel ist abgestürzt, wahrscheinlich wegen {}.", "The game crashed, probably because of {}.", mods[i].name),
-            None => tr!("Das Spiel ist abgestürzt. Die Ursache ist nicht eindeutig.", "The game crashed. The cause is not clear."),
+            None => tr!("Das Spiel ist abgestürzt, aber warum ist nicht eindeutig.", "The game crashed, but it's not clear why."),
         };
         if let Some(d) = description {
             out.hints.push(tr!("Minecraft sagt: {d}", "Minecraft says: {d}"));
@@ -234,7 +234,7 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
         }
     }
     if !culprit_files.is_empty() {
-        out.hints.push(tr!("Schalt den Mod testweise aus oder such nach einer neueren Version.", "Switch the mod off to test, or look for a newer version."));
+        out.hints.push(tr!("Schalt den Mod testweise aus oder such nach einer neueren Version.", "Turn the mod off to test it, or look for a newer version."));
     }
     out.culprits = culprit_files
         .into_iter()
@@ -280,7 +280,7 @@ pub fn analyze_native(hs_err: &str, mods: &[ModInfo]) -> Option<CrashExplanation
     }
     if graphics {
         out.summary = tr!("Das Spiel ist im Grafiktreiber abgestürzt (OpenGL).", "The game crashed in the graphics driver (OpenGL).");
-        out.hints.push(tr!("Sind zwei Mods drin, die beide die Grafik ersetzen (z. B. Sodium und Radiance, oder OptiFine)? Dann nimm nur einen.", "Are there two mods that both replace the graphics (e.g. Sodium and Radiance, or OptiFine)? Then keep only one."));
+        out.hints.push(tr!("Hast du zwei Mods drin, die beide die Grafik ersetzen (z. B. Sodium und Radiance, oder OptiFine)? Behalt nur einen.", "Got two mods that both replace the graphics (like Sodium and Radiance, or OptiFine)? Keep just one."));
         out.hints.push(tr!("Installier den neuesten Treiber für deine Grafikkarte.", "Install the newest driver for your graphics card."));
         out.hints.push(tr!("Programme mit Overlay können das auslösen: MSI Afterburner/RivaTuner, Discord, Medal, OBS. Schließ sie testweise.", "Programs with an overlay can cause this: MSI Afterburner/RivaTuner, Discord, Medal, OBS. Close them to test."));
     } else {
@@ -362,8 +362,8 @@ pub async fn explain_crash(app: AppHandle, instance_id: String) -> Result<CrashE
         }
         if text.trim().is_empty() {
             return CrashExplanation {
-                summary: tr!("Das Spiel ist abgestürzt, hat aber keinen Crash-Report hinterlassen.", "The game crashed but left no crash report."),
-                hints: vec![tr!("Schau ins Log, die letzten Zeilen zeigen meist den Fehler.", "Look at the log, the last lines usually show the error.")],
+                summary: tr!("Das Spiel ist abgestürzt, hat aber keinen Crash-Report hinterlassen.", "The game crashed without leaving a crash report."),
+                hints: vec![tr!("Schau ins Log, in den letzten Zeilen steht meistens, was schiefging.", "Check the log, the last few lines usually show what went wrong.")],
                 ..Default::default()
             };
         }

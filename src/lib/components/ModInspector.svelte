@@ -82,7 +82,7 @@
     {/if}
     {#if d}<button class="btn" onclick={() => d && revealItemInDir(d.path)}><Icon name="folder" size={14} /> {t("Datei")}</button>{/if}
     <button class="btn danger-ghost" class:confirm={confirmDelete} disabled={busy} onclick={() => (confirmDelete ? onRemove() : (confirmDelete = true))}>
-      {#if confirmDelete}{t("Wirklich löschen?")}{:else}<Icon name="trash" size={14} /> {t("Löschen")}{/if}
+      {#if confirmDelete}{t("Echt löschen?")}{:else}<Icon name="trash" size={14} /> {t("Löschen")}{/if}
     </button>
   </div>
 

@@ -144,7 +144,7 @@ export async function installMod(instanceId: string, projectId: string, versionI
     const { ask } = await import("$lib/ask.svelte");
     const { t } = await import("$lib/i18n.svelte");
     const ok = await ask({
-      title: t("Das würde etwas kaputt machen"),
+      title: t("Achtung, das macht was kaputt"),
       text: t("Kubiq hat die Installation vorher ausprobiert. Danach gäbe es diese neuen Fehler:"),
       items: msg.slice("KUBIQ_CONFLICT\n".length).split("\n").filter(Boolean),
       yes: t("Trotzdem installieren"),

@@ -202,7 +202,7 @@
 
   {#if modded}
     <section class="card feature">
-      {@render head("target", t("Crash-Suche"), t("Startet das Spiel mit immer weniger Mods, bis der Schuldige feststeht. Vollautomatisch."))}
+      {@render head("target", t("Crash-Suche"), t("Startet das Spiel mit immer weniger Mods, bis der Übeltäter feststeht. Komplett automatisch."))}
       <button class="btn primary" disabled={busy} onclick={() => (showSearch = true)}><Icon name="target" size={16} /> {t("Schuldigen finden")}</button>
     </section>
 
@@ -274,10 +274,10 @@
   {@const s = scan}
   <section class="result">
     <div class="result-head">
-      <h3>{dangerCount ? t("Gefahr gefunden") : t("Keine bekannte Schadsoftware gefunden")}</h3>
+      <h3>{dangerCount ? t("Da ist was faul") : t("Keine bekannte Schadsoftware, alles sauber")}</h3>
       <button class="icon-btn" aria-label={t("Schließen")} onclick={() => (scan = null)}><Icon name="close" size={16} /></button>
     </div>
-    <p class="hint">{t("{scanned} Dateien geprüft. Das ist ein Check auf bekannte Mod-Schadsoftware, kein vollständiger Virenscanner.", { scanned: s.scanned })}</p>
+    <p class="hint">{t("{scanned} Dateien geprüft. Das sucht nach bekannter Mod-Schadsoftware, ist aber kein richtiger Virenscanner.", { scanned: s.scanned })}</p>
     {#each s.system as line (line)}<div class="finding danger">{line}</div>{/each}
     {#each s.findings as f, i (i)}
       <div class="finding {f.level}"><b>{f.fileName}</b> {f.text}</div>

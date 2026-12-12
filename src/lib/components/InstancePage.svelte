@@ -343,7 +343,7 @@
     <div class="meta">
       <span class="badge">{loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}</span>
       <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}{#if dropFor(instance.gameVersion)} · {dropFor(instance.gameVersion)?.name}{/if}</span>
-      {#if run?.state === "crashed"}<button class="crashed" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt: Warum?")}</button>{/if}
+      {#if run?.state === "crashed"}<button class="crashed" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt? Daran lag's")}</button>{/if}
     </div>
     {#if mosaic.length > 0}
       <div class="mosaic" aria-label={t("Einige Mods dieser Instanz")}>
@@ -387,7 +387,7 @@
         {#key `${counts.error}-${counts.warn}`}
           {#if counts.error > 0}<b class="bad pop">{t("{error} Fehler", { error: counts.error })}</b>
           {:else if counts.warn > 0}<b class="warn pop">{counts.warn} {counts.warn === 1 ? t("Warnung") : t("Warnungen")}</b>
-          {:else}<b class="ok pop">{t("Alles passt")}</b>{/if}
+          {:else}<b class="ok pop">{t("Alles gut")}</b>{/if}
         {/key}
       {/if}
     </div>
@@ -493,7 +493,7 @@
       <div>
         <b>{t("{updated} {v} aktualisiert.", { updated: ur.updated, v: ur.updated === 1 ? t("Mod") : t("Mods") })}</b>
         {#if ur.skipped.length}
-          {t("Diese Updates hat Kubiq zurückgehalten, weil sie das Pack kaputt machen würden:")}
+          {t("Diese Updates hat Kubiq ausgelassen, weil sie dein Pack kaputt machen würden:")}
           <ul class="skipped">
             {#each ur.skipped as sk (sk.title)}<li><b>{sk.title} {sk.newVersion}</b>: {sk.reason}</li>{/each}
           </ul>
@@ -584,12 +584,12 @@
             onclick={() => remove(m)}
             onblur={() => confirmRemove === m.fileName && (confirmRemove = null)}
           >
-            {#if confirmRemove === m.fileName}{t("Wirklich löschen?")}{:else}<Icon name="trash" size={16} />{/if}
+            {#if confirmRemove === m.fileName}{t("Echt löschen?")}{:else}<Icon name="trash" size={16} />{/if}
           </button>
         </div>
       {/each}
     </div>
-    {#if busy}<p class="dim small">{t("Während das Spiel läuft, können Mods nicht geändert werden.")}</p>{/if}
+    {#if busy}<p class="dim small">{t("Solange das Spiel läuft, kannst du keine Mods ändern.")}</p>{/if}
   {/if}
 
   {#if inspectedMod}
