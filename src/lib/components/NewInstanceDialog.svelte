@@ -1,5 +1,6 @@
 <script lang="ts">
   import Select from "./Select.svelte";
+  import { dropFor } from "$lib/drops";
   import { t } from "$lib/i18n.svelte";
   // "Neue Instanz" popup: name, Minecraft version, mod loader.
   // Second mode "FPS-Paket": a ready Fabric instance with performance mods (see fpsPack.ts).
@@ -40,6 +41,16 @@
   let saving = $state(false);
 
   // Only full releases unless the checkbox is ticked.
+  // Newest release of each of the last six updates, for the picture cards.
+  const dropCards = $derived.by(() => {
+    const out: { version: string; drop: string }[] = [];
+    for (const v of versions.filter((x) => x.kind === "release")) {
+      const d = dropFor(v.id);
+      if (d && !out.some((c) => c.drop === d.name)) out.push({ version: v.id, drop: d.name });
+      if (out.length === 6) break;
+    }
+    return out;
+  });
   const shown = $derived(versions.filter((v) => v.kind === "release" || (showSnapshots && v.kind === "snapshot")));
 
   // Load the version list from Mojang (via Rust) when the dialog opens.
@@ -138,7 +149,7 @@
 
     <!-- Live preview: the color comes from the name, so typing changes the cover. -->
     <div class="preview">
-      <InstanceCover name={name.trim() || "Neue Instanz"} height={84}>
+      <InstanceCover name={name.trim() || "Neue Instanz"} height={84} gameVersion={mode === "fps" ? FPS_GAME_VERSION : version}>
         <div class="preview-text">
           <b>{name.trim() || t("Neue Instanz")}</b>
           <span>{mode === "fps" ? `Fabric, ${FPS_GAME_VERSION}` : `${loaderLabel(loader)}${version ? `, ${version}` : ""}`}</span>
@@ -201,6 +212,15 @@
       {:else if versions.length === 0}
         <div class="loading">{t("Lade Versionen von Mojang …")}</div>
       {:else}
+        <!-- The newest release of each recent update as a picture card; every version stays in the list below. -->
+        <div class="dropcards">
+          {#each dropCards as c (c.version)}
+            <button type="button" class="dropcard" class:active={version === c.version} onclick={() => (version = c.version)}>
+              <InstanceCover name={c.drop} gameVersion={c.version} height={58} />
+              <span class="dc-text"><b>{c.version}</b><i>{c.drop}</i></span>
+            </button>
+          {/each}
+        </div>
         <Select full bind:value={version} label={t("Minecraft-Version")} options={shown.map((v) => ({ value: v.id, label: v.id, hint: v.kind === "snapshot" ? t("Snapshot") : undefined }))} />
       {/if}
     </label>
@@ -237,6 +257,13 @@
 </div>
 
 <style>
+  .dropcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin-bottom: var(--s2); }
+  .dropcard { display: flex; flex-direction: column; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); background: var(--bg-card); text-align: left; transition: border-color 0.15s; }
+  .dropcard:hover { border-color: var(--border-strong); }
+  .dropcard.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .dc-text { display: flex; flex-direction: column; padding: 5px 8px 6px; line-height: 1.25; }
+  .dc-text b { font-size: 13px; }
+  .dc-text i { font-style: normal; font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .preview { border-radius: var(--radius); overflow: hidden; }
   .preview-text { position: absolute; left: var(--s4); bottom: var(--s3); display: flex; flex-direction: column; max-width: 70%; }
   .preview-text b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

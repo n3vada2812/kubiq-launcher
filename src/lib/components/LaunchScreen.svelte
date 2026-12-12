@@ -41,7 +41,7 @@
 
 <div class="screen" role="dialog" aria-label={t("{name} wird gestartet", { name: instance.name })}>
   <div class="box launch-box">
-    <div class="art"><InstanceCover name={instance.name} height={220} variant="banner" built={built} /></div>
+    <div class="art"><InstanceCover name={instance.name} height={220} variant="banner" built={built} gameVersion={instance.gameVersion} /></div>
     <div class="body">
       <h2>{instance.name}</h2>
       <p class="stage shimmer-text">

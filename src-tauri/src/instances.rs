@@ -161,8 +161,10 @@ pub fn mark_played(app: &AppHandle, id: &str) {
 pub fn add_playtime(app: &AppHandle, id: &str) {
     if let Ok(mut instance) = load(app, id) {
         if let Some(start) = instance.last_played {
-            instance.playtime_secs += now().saturating_sub(start).min(24 * 3600);
+            let secs = now().saturating_sub(start).min(24 * 3600);
+            instance.playtime_secs += secs;
             let _ = save(app, &instance);
+            crate::stats::record(app, id, start, secs);
         }
     }
 }

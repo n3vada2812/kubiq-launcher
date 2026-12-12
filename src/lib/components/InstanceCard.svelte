@@ -10,6 +10,7 @@
   import Icon from "./Icon.svelte";
   import GoArrow from "./GoArrow.svelte";
   import InstanceCover from "./InstanceCover.svelte";
+  import { dropFor } from "$lib/drops";
 
   let {
     instance,
@@ -123,7 +124,7 @@
   }}
 >
   <div class="art">
-    {#if coverUrl}<img src={coverUrl} alt="" />{:else}<InstanceCover name={instance.name} height="100%" variant="tile" {built} />{/if}
+    {#if coverUrl}<img src={coverUrl} alt="" />{:else}<InstanceCover name={instance.name} height="100%" variant="tile" {built} gameVersion={instance.gameVersion} />{/if}
   </div>
 
   <input
@@ -173,7 +174,7 @@
             {loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}
           </span>
           <span class="sep-dot"></span>
-          <span>{instance.gameVersion}</span>
+          <span title={dropFor(instance.gameVersion)?.name ?? ""}>{instance.gameVersion}</span>
           {#if instance.loader !== "vanilla"}
             <span class="sep-dot"></span>
             <span>{instance.modCount} {instance.modCount === 1 ? t("Mod") : t("Mods")}</span>

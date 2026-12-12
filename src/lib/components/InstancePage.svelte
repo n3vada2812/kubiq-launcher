@@ -34,6 +34,8 @@
   import type { InstanceRun } from "$lib/game.svelte";
   import { copyCode } from "$lib/share";
   import ModIcon from "./ModIcon.svelte";
+  import StatsPanel from "./StatsPanel.svelte";
+  import { dropFor } from "$lib/drops";
   import Icon from "./Icon.svelte";
   import SearchField from "./SearchField.svelte";
   import InstanceCover from "./InstanceCover.svelte";
@@ -69,13 +71,14 @@
   } = $props();
 
   // Which tab is open below the banner.
-  type Tab = "mods" | "configs" | "worlds" | "shots" | "time" | "tools";
+  type Tab = "mods" | "configs" | "worlds" | "shots" | "stats" | "time" | "tools";
   let tab = $state<Tab>("mods");
-  const TABS: { id: Tab; label: string; icon: "cube" | "clock" | "sliders" | "tool" | "world" | "image" }[] = [
+  const TABS: { id: Tab; label: string; icon: "cube" | "clock" | "sliders" | "tool" | "world" | "image" | "chart" }[] = [
     { id: "mods", label: "Mods", icon: "cube" },
     { id: "configs", label: "Configs", icon: "sliders" },
     { id: "worlds", label: "Welten", icon: "world" },
     { id: "shots", label: "Screenshots", icon: "image" },
+    { id: "stats", label: "Statistik", icon: "chart" },
     { id: "time", label: "Zeitmaschine", icon: "clock" },
     { id: "tools", label: "Werkzeuge", icon: "tool" },
   ];
@@ -327,7 +330,7 @@
 
 <!-- Banner in the instance's own color (same as its library card), title and Play on top of it. -->
 <div class="banner" class:photo={!!coverUrl}>
-<InstanceCover name={instance.name} height={220} variant="banner">
+<InstanceCover name={instance.name} height={220} variant="banner" gameVersion={instance.gameVersion}>
 {#if coverUrl}<img class="photo-img" src={coverUrl} alt="" />{/if}
 <button class="back" onclick={onBack}><Icon name="back" size={16} /> {t("Bibliothek")}</button>
 
@@ -336,7 +339,7 @@
     <h1>{instance.name}</h1>
     <div class="meta">
       <span class="badge">{loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}</span>
-      <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}</span>
+      <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}{#if dropFor(instance.gameVersion)} · {dropFor(instance.gameVersion)?.name}{/if}</span>
       {#if run?.state === "running"}<span class="running"><i></i>{t("Im Spiel")}</span>{/if}
       {#if run?.state === "crashed"}<button class="crashed" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt: Warum?")}</button>{/if}
     </div>
@@ -415,6 +418,8 @@
   <WorldsPanel {instance} {busy} />
 {:else if tab === "shots"}
   <ScreenshotsPanel {instance} />
+{:else if tab === "stats"}
+  <StatsPanel {instance} />
 {:else if tab === "configs"}
   {#key configPath}<ConfigEditor {instance} {busy} initialPath={configPath} />{/key}
 {:else if tab === "tools"}

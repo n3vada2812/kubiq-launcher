@@ -119,4 +119,5 @@ jobs:
           name: Kubiq ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: dist/*
+          # Linux files come in subfolders (appimage/, deb/), so search all levels.
+          files: dist/**/*

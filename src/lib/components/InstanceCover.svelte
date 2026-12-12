@@ -22,10 +22,11 @@
     };
   }
 
-  type Cube = { x: number; y: number; z: number; kind: "top" | "soil" | "crystal" };
+  type Cube = { x: number; y: number; z: number; kind: "top" | "soil" | "crystal" | "trunk" };
+  type Prop = "tree" | "crystal" | "pillar" | "none";
 
   /** A little floating island made of cubes: a height map on a 5×5 grid, round-ish shape. */
-  function island(name: string): Cube[] {
+  function island(name: string, prop: Prop = "crystal"): Cube[] {
     const rand = rng(name);
     const N = 5;
     const cubes: Cube[] = [];
@@ -38,12 +39,29 @@
         for (let z = 0; z < h; z++) cubes.push({ x, y, z, kind: z === h - 1 ? "top" : "soil" });
       }
     }
-    // One or two "crystals" on top: the purple accent, Kubiq's signature.
     const tops = cubes.filter((c) => c.kind === "top");
-    for (let i = 0; i < 1 + Math.floor(rand() * 2); i++) {
+    const free = (x: number, y: number, z: number) => !cubes.some((c) => c.x === x && c.y === y && c.z === z);
+    if (prop === "tree") {
+      // A small tree on the highest middle block: trunk of 2, then a leaf crown in the accent color.
+      const t = tops.filter((c) => Math.hypot(c.x - 2, c.y - 2) < 1.5).sort((a, b) => b.z - a.z)[0] ?? tops[0];
+      if (t) {
+        cubes.push({ x: t.x, y: t.y, z: t.z + 1, kind: "trunk" }, { x: t.x, y: t.y, z: t.z + 2, kind: "trunk" });
+        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (free(t.x + dx, t.y + dy, t.z + 3)) cubes.push({ x: t.x + dx, y: t.y + dy, z: t.z + 3, kind: "crystal" });
+        }
+        if (free(t.x, t.y, t.z + 4)) cubes.push({ x: t.x, y: t.y, z: t.z + 4, kind: "crystal" });
+      }
+    } else if (prop === "pillar") {
+      // A short column of the accent block (copper, nether brick …) plus one loose block.
       const t = tops[Math.floor(rand() * tops.length)];
-      if (t && !cubes.some((c) => c.x === t.x && c.y === t.y && c.z === t.z + 1)) {
-        cubes.push({ x: t.x, y: t.y, z: t.z + 1, kind: "crystal" });
+      if (t) for (let z = 1; z <= 2 + Math.floor(rand() * 2); z++) cubes.push({ x: t.x, y: t.y, z: t.z + z, kind: "crystal" });
+      const u = tops[Math.floor(rand() * tops.length)];
+      if (u && free(u.x, u.y, u.z + 1)) cubes.push({ x: u.x, y: u.y, z: u.z + 1, kind: "crystal" });
+    } else if (prop === "crystal") {
+      // One or two "crystals" on top: the purple accent, Kubiq's signature.
+      for (let i = 0; i < 1 + Math.floor(rand() * 2); i++) {
+        const t = tops[Math.floor(rand() * tops.length)];
+        if (t && free(t.x, t.y, t.z + 1)) cubes.push({ x: t.x, y: t.y, z: t.z + 1, kind: "crystal" });
       }
     }
     // Painter's order: back to front, bottom to top, so nearer cubes cover farther ones.
@@ -67,6 +85,7 @@
   // The "title image" of an instance: a flat color with its own little block island.
   // No gradients: every cube face is one flat color, three shades per cube give the depth.
   import type { Snippet } from "svelte";
+  import { dropFor } from "$lib/drops";
 
   let {
     name,
@@ -76,11 +95,14 @@
     variant = "card",
     /** 0..1: how much of the island is built (launch screen). 1 = complete (default). */
     built = 1,
+    /** Minecraft version: the island takes that update's colors and prop (drops.ts). */
+    gameVersion = null,
     children,
-  }: { name: string; height?: number | string; variant?: "card" | "banner" | "tile"; built?: number; children?: Snippet } = $props();
+  }: { name: string; height?: number | string; variant?: "card" | "banner" | "tile"; built?: number; gameVersion?: string | null; children?: Snippet } = $props();
 
-  const hue = $derived(instanceHue(name));
-  const allCubes = $derived(island(name));
+  const drop = $derived(dropFor(gameVersion));
+  const hue = $derived(drop?.hue ?? instanceHue(name));
+  const allCubes = $derived(island(name, drop?.prop ?? "crystal"));
   // Painter's order already goes bottom/back first, so taking the first N cubes "builds" the island.
   const cubes = $derived(built >= 1 ? allCubes : allCubes.slice(0, Math.max(1, Math.round(built * allCubes.length))));
 
@@ -88,7 +110,8 @@
   const shades = $derived({
     top: [`hsl(${hue} 42% 58%)`, `hsl(${hue} 34% 40%)`, `hsl(${hue} 34% 31%)`],
     soil: [`hsl(${hue} 24% 34%)`, `hsl(${hue} 22% 27%)`, `hsl(${hue} 22% 21%)`],
-    crystal: ["#c9b6ff", "#9a76ff", "#7a4cf0"],
+    crystal: drop?.accent ?? ["#c9b6ff", "#9a76ff", "#7a4cf0"],
+    trunk: [`hsl(${hue} 20% 30%)`, `hsl(${hue} 22% 22%)`, `hsl(${hue} 22% 17%)`],
   });
 
   // A few lonely cubes floating around the island, also seeded from the name.
@@ -101,7 +124,7 @@
 
 <div class="cover {variant}" style="height: {typeof height === 'number' ? height + 'px' : height}; background: hsl({hue} 32% 24%)">
   <!-- One drawing: island on the right, mini cubes floating to its left. -->
-  <svg class="island" viewBox="-92 -42 140 78" aria-hidden="true">
+  <svg class="island" viewBox={drop?.prop === "tree" ? "-92 -62 140 98" : drop?.prop === "pillar" ? "-92 -50 140 86" : "-92 -42 140 78"} aria-hidden="true">
     {#each floaters as fl, i (i)}
       {@const f = faces({ x: 0, y: 0, z: 0, kind: "soil" })}
       <g class="floater" transform="translate({fl.x} {fl.y}) scale({fl.s})">

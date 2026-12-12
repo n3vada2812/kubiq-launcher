@@ -33,6 +33,7 @@
   import ProjectView from "./ProjectView.svelte";
   import AddModDialog from "./AddModDialog.svelte";
   import PickInstanceDialog from "./PickInstanceDialog.svelte";
+  import { BUNDLED_IDS } from "$lib/bundled";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import FavStar from "./FavStar.svelte";
   import FavoriteList from "./FavoriteList.svelte";
@@ -261,7 +262,10 @@
 </script>
 
 {#snippet modButton(id: string, title: string, iconUrl: string | null, small: boolean)}
-  {#if selected}
+  {#if selected?.managed && BUNDLED_IDS.has(id)}
+    <!-- Already built into the Kubiq Client jar: a second copy would only collide. -->
+    <button class="btn" class:small disabled title={t("Steckt schon im Kubiq Client.")}><Icon name="check" size={16} /> {t("Im Client")}</button>
+  {:else if selected}
     {@const st = installed.has(id) ? "done" : status[id]}
     <button class="btn" class:small class:primary={!st} class:done={st === "done"} disabled={!!st} onclick={() => install({ project_id: id, title })}>
       {#if st === "installing"}{t("Installiere …")}{:else if st === "done"}<Icon name="check" size={16} /> {t("Installiert")}{:else}<Icon name="download" size={16} /> {t("Installieren")}{/if}
@@ -476,6 +480,7 @@
         <p>{hit.description}</p>
         <div class="foot">
           <div class="tags">
+            {#if mode === "mod" && BUNDLED_IDS.has(hit.project_id)}<span class="tag bundled" title={t("Steckt schon im Kubiq Client.")}>{t("Im Kubiq Client")}</span>{/if}
             {#each hit.display_categories.filter((c) => !LOADER_TAGS.has(c)).slice(0, 3) as c (c)}
               <span class="tag">{c}</span>
             {/each}
@@ -628,6 +633,8 @@
   .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; min-width: 0; }
   .dl { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text-faint); font-size: 12px; }
   .tag { background: var(--bg-hover); padding: 2px var(--s2); border-radius: var(--radius-sm); color: var(--text-dim); }
+  /* Tint + text color only (no colored border), like the other quiet badges. */
+  .tag.bundled { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-soft, var(--accent)); }
   .foot .btn { flex-shrink: 0; }
   .btn.done:disabled { opacity: 1; background: transparent; color: var(--accent-soft); border-color: transparent; }
 

@@ -254,6 +254,10 @@ export const saveSettings = (settings: Settings) => invoke<Settings>("save_setti
 /** Kubiq's data folder and how much space it takes (bytes). */
 export const dataInfo = () => invoke<{ path: string; size: number }>("data_info");
 
+// ── Play statistics (see src-tauri/src/stats.rs) ──
+export interface Session { start: number; secs: number; servers?: string[] }
+export const instanceSessions = (id: string) => invoke<Session[]>("instance_sessions", { id });
+
 /** Puts an instance into a library folder; null takes it out. */
 export const setInstanceGroup = (id: string, group: string | null) => invoke<void>("set_instance_group", { id, group });
 

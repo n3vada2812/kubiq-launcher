@@ -2,6 +2,11 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.9.1": [
+    "Neue Instanz: Versionskarten mit dem Namen jedes Updates, und jede Instanz bekommt das Bild ihres Updates.",
+    "Statistik pro Instanz: Sitzungen, aktive Tage, wann du spielst, Spielzeit pro Tag und deine Server.",
+    "Entdecken zeigt, welche Mods schon im Kubiq Client stecken.",
+  ],
   "0.9.0": [
     "CurseForge in Entdecken: Mods, Ressourcenpakete und Shader suchen und mit einem Klick installieren (Filter → Quelle).",
     "Ordner in der Bibliothek: Instanzen über das Kachel-Menü oder die Auswahl in Ordner sortieren.",

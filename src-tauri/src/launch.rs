@@ -600,6 +600,7 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
             let mut parser = LogParser::default();
             while let Ok(Some(raw)) = lines.next_line().await {
                 for line in parser.push(&raw) {
+                    crate::stats::note_log_line(&id, &line);
                     let _ = app.emit("game-log", GameLog { instance_id: &id, line: &line });
                 }
             }
