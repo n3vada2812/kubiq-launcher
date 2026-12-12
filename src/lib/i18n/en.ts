@@ -455,7 +455,7 @@ export const en: Record<string, string> = {
   "Der Mod-Check zählt mitgelieferte Bibliotheken jetzt wie Minecraft: kein falsches Rot mehr bei Create und Co.": "The mod check now counts bundled libraries like Minecraft does: no more false red for Create and friends.",
   "Ist eine benötigte Mod zu alt, holt ein Klick die passende neue Version.": "If a required mod is too old, one click fetches the right new version.",
   "„Alle installieren“ bei den FPS-Tipps läuft ruhig durch und zeigt, wie weit es ist.": "\"Install all\" in the FPS tips runs smoothly and shows how far it is.",
-  "Neues Logo in der App: drei gläserne Flächen auf einer runden, dunklen Scheibe.": "New logo in the app: three glass faces on a round dark disc.",
+  "Neues Logo in der App: ein Würfel aus drei runden Glasflächen auf einer durchsichtigen Kachel.": "New logo in the app: a cube of three rounded glass faces on a see-through tile.",
   "Installiere {done} von {total} …": "Installing {done} of {total} …",
   "Mod-Symbole in Entdecken: Pixel-Logos wie Fabric API sind scharf, und das Banner scheint nicht mehr durch.": "Mod icons in Discover: pixel logos like Fabric API are sharp, and the banner no longer shines through.",
   "„Nach Updates suchen“ in den Einstellungen installiert ein gefundenes Update jetzt direkt, ohne Neustart von Kubiq.": "\"Check for updates\" in the settings now installs a found update right away, no Kubiq restart needed.",
