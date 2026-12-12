@@ -1034,4 +1034,12 @@ export const en: Record<string, string> = {
   "Filter und Kategorien stehen jetzt rechts, jeder Block lässt sich einklappen.": "Filters and categories are on the right now, and every block folds away.",
   "Die Kubiq-Client-Seite ist neu: großes Bild über die ganze Breite, Logo in der Mitte, breiter Spielen-Knopf mit Version dran.": "The Kubiq Client page got a makeover: a big full-width picture, logo in the middle, one wide Play button with the version right next to it.",
   "Als Hintergrund kommt dein neuester Screenshot aus dem Client (F2 im Spiel), sonst eine Block-Landschaft.": "The background is your newest screenshot from the client (F2 in game), otherwise a block landscape.",
+  "Auf der Website": "On the website",
+  "Freunde und Chat auch im Browser, z. B. am Handy": "Friends and chat in your browser too, like on your phone",
+  "Gilt 10 Minuten und nur einmal. Zeig ihn niemandem.": "Works once, for 10 minutes. Don't show it to anyone.",
+  "Im Browser nutzen": "Use in browser",
+  "Im Browser öffnen": "Open in browser",
+  "Öffne die Freunde-Seite im Browser, du bist dann direkt angemeldet. Auf einem anderen Gerät gehst du auf kubiq-launcher.pages.dev/friends und tippst den Code ein.": "Open the friends page in your browser and you're signed in right away. On another device, go to kubiq-launcher.pages.dev/friends and type in the code.",
+  "Freunde gibt's jetzt auch im Browser: unter Freunde auf „Im Browser nutzen“, schon bist du auf der Website angemeldet, auch am Handy.": "Friends now work in the browser too: hit \"Use in browser\" under Friends and you're signed in on the website, phone included.",
+  "Wer nur auf der Website ist, steht bei Freunden als „Auf der Website“.": "Friends who are only on the website show as \"On the website\".",
 };

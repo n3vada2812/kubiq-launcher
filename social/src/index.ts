@@ -390,7 +390,7 @@ async function send(req: Request, env: Env, me: User, other: string): Promise<Re
 
 async function presence(req: Request, env: Env, me: User): Promise<Response> {
   const { status, detail = "" } = await body<{ status: string; detail?: string }>(req);
-  if (!["launcher", "playing", "offline"].includes(status)) fail(400, "bad_status", "Unknown status.");
+  if (!["launcher", "playing", "web", "offline"].includes(status)) fail(400, "bad_status", "Unknown status.");
   const d = String(detail).slice(0, 80);
   await env.DB.prepare("UPDATE users SET status = ?, detail = ?, last_seen = ? WHERE uuid = ?").bind(status, d, Date.now(), me.uuid).run();
   await push(env, await friendUuids(env, me.uuid), { type: "presence", uuid: me.uuid, status, detail: d });
@@ -460,7 +460,9 @@ export default {
       if (p === "/ws") {
         if (req.headers.get("Upgrade") !== "websocket") fail(426, "upgrade", "WebSocket only.");
         const me = await userFromToken(env, url.searchParams.get("token"));
-        return hub(env, me.uuid).fetch(new Request(`https://hub/connect?uuid=${me.uuid}`, req));
+        // via=web: the website tab. Someone only on the website shows as "web", not "in the launcher".
+        const via = url.searchParams.get("via") === "web" ? "web" : "launcher";
+        return hub(env, me.uuid).fetch(new Request(`https://hub/connect?uuid=${me.uuid}&via=${via}`, req));
       }
 
       const me = await userFromToken(env, bearer(req));
@@ -507,11 +509,13 @@ export default {
  */
 export class Hub extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
-    const uuid = new URL(req.url).searchParams.get("uuid")!;
+    const q = new URL(req.url).searchParams;
+    const uuid = q.get("uuid")!;
+    const via = q.get("via") === "web" ? "web" : "launcher";
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uuid });
-    await this.seen(uuid, true);
+    server.serializeAttachment({ uuid, via });
+    await this.seen(uuid, true, via);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -529,8 +533,8 @@ export class Hub extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (message === "ping") {
       ws.send("pong");
-      const { uuid } = ws.deserializeAttachment() as { uuid: string };
-      await this.seen(uuid, false);
+      const { uuid, via } = ws.deserializeAttachment() as { uuid: string; via?: string };
+      await this.seen(uuid, false, via);
     }
   }
 
@@ -550,13 +554,23 @@ export class Hub extends DurableObject<Env> {
   }
 
   /** Updates last_seen, at most once a minute (pings come every 45 s). */
-  private async seen(uuid: string, force: boolean): Promise<void> {
+  private async seen(uuid: string, force: boolean, via = "launcher"): Promise<void> {
     const last = ((await this.ctx.storage.get<number>("seen")) ?? 0) as number;
     const now = Date.now();
     if (!force && now - last < 60_000) return;
     await this.ctx.storage.put("seen", now);
-    await this.env.DB.prepare("UPDATE users SET last_seen = ?, status = CASE WHEN status = 'offline' THEN 'launcher' ELSE status END WHERE uuid = ?")
-      .bind(now, uuid)
+    await this.env.DB.prepare("UPDATE users SET last_seen = ?1, status = CASE WHEN status = 'offline' THEN ?2 WHEN status = 'web' AND ?2 = 'launcher' THEN 'launcher' ELSE status END WHERE uuid = ?3")
+      .bind(now, via, uuid)
       .run();
+    if (force) {
+      const u = await this.env.DB.prepare("SELECT status, detail FROM users WHERE uuid = ?").bind(uuid).first<{ status: string; detail: string }>();
+      const { results } = await this.env.DB.prepare(
+        "SELECT CASE WHEN a = ?1 THEN b ELSE a END AS other FROM friends WHERE (a = ?1 OR b = ?1) AND state = 'accepted'",
+      )
+        .bind(uuid)
+        .all<{ other: string }>();
+      const ev = JSON.stringify({ type: "presence", uuid, status: u?.status ?? via, detail: u?.detail ?? "" });
+      await Promise.allSettled(results.map((r) => this.env.HUB.get(this.env.HUB.idFromName(r.other)).push(ev)));
+    }
   }
 }

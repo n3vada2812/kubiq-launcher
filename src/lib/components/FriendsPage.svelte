@@ -7,10 +7,11 @@
   import SkinHead from "./SkinHead.svelte";
   import {
     social, startSocial, openChat, sendMessage, loadOlder, addFriend, acceptFriend, removeFriend,
-    blockPlayer, unblockPlayer, reportPlayer, deleteSocialAccount, setChatOpener, type Friend, type Message,
+    blockPlayer, unblockPlayer, reportPlayer, deleteSocialAccount, setChatOpener, linkCode, type Friend, type Message,
   } from "$lib/social.svelte";
   import { toast } from "$lib/toast.svelte";
   import { tick } from "svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
 
   let addName = $state("");
   let adding = $state(false);
@@ -21,6 +22,17 @@
   let reporting = $state<{ uuid: string; messageId?: number } | null>(null);
   let reportText = $state("");
   let confirmDelete = $state(false);
+  // One-time code for the website (10 min). The browser gets it in the "#" part of the link,
+  // which never goes to a server; the code can also be typed on another device.
+  let webCode = $state<string | null>(null);
+  async function signInOnWeb() {
+    try {
+      webCode = (await linkCode()).code;
+    } catch (e) {
+      toast(String((e as Error).message ?? e), "bad");
+    }
+  }
+  const webUrl = "https://kubiq-launcher.pages.dev/friends";
   let list = $state<HTMLDivElement | null>(null);
   let input = $state<HTMLTextAreaElement | null>(null);
 
@@ -44,6 +56,7 @@
   function statusText(f: Friend) {
     if (f.status === "playing") return f.detail ? t("Spielt {what}", { what: f.detail }) : t("Spielt gerade");
     if (f.status === "launcher") return t("Im Launcher");
+    if (f.status === "web") return t("Auf der Website");
     if (!f.lastSeen) return t("Offline");
     return t("Zuletzt da {when}", { when: ago(f.lastSeen) });
   }
@@ -153,10 +166,13 @@
     <h1>{t("Freunde")}</h1>
     <p class="sub">{t("Schreib deinen Freunden und sieh, wer gerade spielt. Freunde findest du über ihren Minecraft-Namen.")}</p>
   </div>
+  <div class="tools">
+  <button class="btn" onclick={signInOnWeb} title={t("Freunde und Chat auch im Browser, z. B. am Handy")}><Icon name="link" /> {t("Im Browser nutzen")}</button>
   <form class="add" onsubmit={add}>
     <input placeholder={t("Minecraft-Name")} bind:value={addName} maxlength="16" aria-label={t("Minecraft-Name")} />
     <button class="btn primary" disabled={adding || !addName.trim()}><Icon name="plus" /> {t("Hinzufügen")}</button>
   </form>
+  </div>
 </header>
 
 {#if social.phase === "connecting" || social.phase === "idle"}
@@ -298,6 +314,21 @@
   </div>
 {/if}
 
+{#if webCode}
+  <div class="backdrop" role="presentation" onclick={() => (webCode = null)}>
+    <div class="dialog" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("Im Browser nutzen")} tabindex="-1" onkeydown={(e) => e.key === "Escape" && (webCode = null)}>
+      <h2>{t("Im Browser nutzen")}</h2>
+      <p class="sub">{t("Öffne die Freunde-Seite im Browser, du bist dann direkt angemeldet. Auf einem anderen Gerät gehst du auf kubiq-launcher.pages.dev/friends und tippst den Code ein.")}</p>
+      <div class="code">{webCode.slice(0, 4)} {webCode.slice(4)}</div>
+      <p class="sub small">{t("Gilt 10 Minuten und nur einmal. Zeig ihn niemandem.")}</p>
+      <div class="row end">
+        <button class="btn" onclick={() => (webCode = null)}>{t("Schließen")}</button>
+        <button class="btn primary" onclick={() => { openUrl(webUrl + "#code=" + webCode); webCode = null; }}><Icon name="link" /> {t("Im Browser öffnen")}</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if reporting}
   <div class="backdrop" role="presentation" onclick={() => (reporting = null)}>
     <div class="dialog" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t("Spieler melden")} tabindex="-1" onkeydown={(e) => e.key === "Escape" && (reporting = null)}><form onsubmit={submitReport}>
@@ -316,7 +347,10 @@
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
   h1 { margin: 0; font-size: 24px; }
   .sub { margin: var(--s1) 0 0; color: var(--text-dim); max-width: 560px; }
+  .tools { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .add { display: flex; gap: var(--s2); }
+  .code { font-size: 32px; font-weight: 800; letter-spacing: 0.12em; text-align: center; padding: var(--s4); border-radius: var(--radius); background: var(--bg-field); font-variant-numeric: tabular-nums; user-select: all; }
+  .small { font-size: 12px; }
   .add input { width: 200px; }
   .state { color: var(--text-dim); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
 

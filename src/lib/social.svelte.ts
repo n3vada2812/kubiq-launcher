@@ -11,7 +11,7 @@ import { t } from "./i18n.svelte";
 export interface Friend {
   uuid: string;
   name: string;
-  status: "offline" | "launcher" | "playing";
+  status: "offline" | "launcher" | "playing" | "web";
   detail: string;
   lastSeen: number;
   /** friend = accepted, incoming/outgoing = open request */

@@ -2,6 +2,10 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.11.3": [
+    "Freunde gibt's jetzt auch im Browser: unter Freunde auf „Im Browser nutzen“, schon bist du auf der Website angemeldet, auch am Handy.",
+    "Wer nur auf der Website ist, steht bei Freunden als „Auf der Website“.",
+  ],
   "0.11.2": [
     "Die Kubiq-Client-Seite ist neu: großes Bild über die ganze Breite, Logo in der Mitte, breiter Spielen-Knopf mit Version dran.",
     "Als Hintergrund kommt dein neuester Screenshot aus dem Client (F2 im Spiel), sonst eine Block-Landschaft.",
