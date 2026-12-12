@@ -1,6 +1,6 @@
 [package]
 name = "kubiq"
-version = "0.8.2"
+version = "0.8.3"
 description = "Kubiq: a Minecraft launcher with a mod compatibility checker"
 authors = ["you"]
 license = "AGPL-3.0-only"

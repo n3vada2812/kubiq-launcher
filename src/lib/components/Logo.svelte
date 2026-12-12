@@ -11,7 +11,7 @@
   const mask = `kubiq-logo-cuts-${next++}`;
 </script>
 
-<span class="logo" style="width:{size}px;height:{size}px;border-radius:{(size * 116) / 512}px">
+<span class="logo" style="width:{size}px;height:{size}px;--r:{(size * 116) / 512}px;--r-glass:{size * 0.34}px;--glow:{Math.max(6, size * 0.35)}px">
   <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
     <defs>
       <mask id={mask}>
@@ -33,17 +33,25 @@
 </span>
 
 <style>
-  .logo { display: block; flex-shrink: 0; position: relative; }
+  .logo { display: block; flex-shrink: 0; position: relative; border-radius: var(--r); }
   svg { display: block; position: relative; }
+  /* Glass: rounder, mostly see-through, and it glows: a purple halo around the tile and a soft
+     white shine on the cube (shadows and blur, no gradients). */
   :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .logo {
-    background: oklch(0.58 0.2 293 / 0.5);
-    backdrop-filter: blur(10px) saturate(1.5);
-    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.22), inset 0 1px 0 oklch(1 0 0 / 0.35), 0 4px 14px oklch(0.4 0.2 293 / 0.35);
+    border-radius: var(--r-glass);
+    background: oklch(0.62 0.21 293 / 0.26);
+    backdrop-filter: blur(12px) saturate(1.6);
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.28),
+      inset 0 1px 0 oklch(1 0 0 / 0.45),
+      0 0 var(--glow) oklch(0.62 0.24 293 / 0.75),
+      0 0 calc(var(--glow) * 2.2) oklch(0.55 0.24 293 / 0.35);
   }
   :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .tile { fill: transparent; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) svg { filter: drop-shadow(0 0 calc(var(--glow) * 0.35) oklch(1 0 0 / 0.55)); }
   .edge { opacity: 0; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .top { fill-opacity: 0.92; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .left { fill-opacity: 0.62; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .right { fill-opacity: 0.42; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .edge { opacity: 0.55; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .top { fill-opacity: 0.6; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .left { fill-opacity: 0.34; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .right { fill-opacity: 0.18; }
+  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .edge { opacity: 0.9; }
 </style>
