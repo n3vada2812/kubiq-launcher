@@ -1,11 +1,11 @@
 {
-    "version":  "0.11.3",
-    "notes":  "Freunde und Chat jetzt auch im Browser.",
-    "pub_date":  "2026-12-12T23:20:28Z",
+    "version":  "0.11.4",
+    "notes":  "Kleine Aufräumarbeiten.",
+    "pub_date":  "2026-12-12T23:31:22Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHpISHdjaVNrZ3pWSzA3a0xncEFFZmlDdzhIb0hpdXlmWCt5TlBJSk5LWXVYbnhxamFyVFNlaTlnS2VDMUJuaS9IUDJEYVR0eERlUVZVdHplOTRyRkFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE3NjI4CWZpbGU6S3ViaXFfMC4xMS4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjMKbDZHT3hqTUIyNU55WTIzc3lBc2ZWYUQ5QlArM0R4aktiQ1g4citmTm9YZ1Z3WXZuN0lPaVBoZ2p1ZnBZQ3pVV3R0YUpVbnkxSzJqRzRHU3dZSEhSQ1E9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.3_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNTUEp6T0x1WTZCYTlaLzVRclI0amxXSzZjbmtGMVpKM055TkxGOXRid3hkNHZoRmhPNFVVbjVjQ1BycEpzbWhDMUR0ZFBUS1U3cVRXa2hNMDdCTXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE4MjgyCWZpbGU6S3ViaXFfMC4xMS40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjQKNXBwWjYyblBKQTkzaWxpNHYvNkVmNTlvZkpkd0tnR3E0V1pOZFlIQU1CK0F1N0dVVnMrNXRHVS9FSTYyTlFabWdBREFYaU5aZ3ArY0VuaVcwMy8xRHc9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.4_x64-setup.exe"
                                          }
                   }
 }
