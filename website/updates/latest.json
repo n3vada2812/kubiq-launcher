@@ -1,11 +1,11 @@
 {
-    "version":  "0.10.7",
-    "notes":  "Discord-Status: deine Freunde sehen, was du spielst.",
-    "pub_date":  "2026-12-12T22:11:28Z",
+    "version":  "0.10.8",
+    "notes":  "Discord-Status immer an, auch im Launcher.",
+    "pub_date":  "2026-12-12T22:21:42Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHgycVpKbEc1YXV3S29Pdm0yalpnY3dTY0NQcVI2UUhOU09TQzJJdnhOZ3EweUNxallKckRaRDl6OGdlM1NFaXdYQVVmbTltVWdHdnpJRlplNHdhNXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTEzNDg4CWZpbGU6S3ViaXFfMC4xMC43X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjcKRXFOVFgydVhGdnBkaDd5RTI4K1hKVi81K1IyM0JzWUZEZlNQY1lyZHlLcE9pc1I3dHNlQmRnVUk1YXZUMzl5Z3ErR0drQ3B6UHpjb3hHN2xhRFQxQVE9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.7_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNXRE5ZVDhoVDk1bWhpbFp4bmtpTVVGaktiTlJEcUo1MFRwSXh2UDkrTW5XU1czcUVYL3RPQ3UzdWNjR1J2SGJsZkVCaE9mQ3lqOXJRSjBLeDNYWVFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE0MTAyCWZpbGU6S3ViaXFfMC4xMC44X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjgKb1BlVzZSWGRDUHZ2b3pCbFZZdjI3L1A3dExRUCtzdjZDa0N0bnR6Skx2TGkydnk5aHlBTStmVGU3VkxWa0J3a2ltVFlEZ3FOZ3ZMaU1zbElxTVREQWc9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.8_x64-setup.exe"
                                          }
                   }
 }

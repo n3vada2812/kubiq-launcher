@@ -259,6 +259,7 @@ export const en: Record<string, string> = {
   "Instanz hat keinen Mod-Loader": "Instance has no mod loader",
   "Mod-Loader": "Mod loader",
   "Absturz": "Crash",
+  "Discord-Status ist jetzt immer an und zeigt auch „Im Launcher“, wenn du gerade nichts spielst.": "Discord status is always on now and also shows \"In the launcher\" when you are not playing.",
   "Discord-Status: deine Freunde sehen auf Discord, was du gerade spielst. Ausschalten geht in den Einstellungen.": "Discord status: your friends see what you're playing on Discord. You can turn it off in the settings.",
   "Kubiq redet jetzt lockerer: Texte im ganzen Launcher klingen weniger nach Roboter.": "Kubiq talks more casually now: texts across the launcher sound way less like a robot.",
   "Im Seitenpanel steht „Mod-Check“ nur noch, wenn wirklich was nicht passt.": "The side panel only shows \"Mod check\" when something is actually wrong.",

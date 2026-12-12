@@ -2,6 +2,9 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.10.8": [
+    "Discord-Status ist jetzt immer an und zeigt auch „Im Launcher“, wenn du gerade nichts spielst.",
+  ],
   "0.10.7": [
     "Discord-Status: deine Freunde sehen auf Discord, was du gerade spielst. Ausschalten geht in den Einstellungen.",
   ],

@@ -185,6 +185,8 @@ pub fn run() {
         .setup(|app| {
             // Known mod conflicts from the website (cached copy first, newest in the background).
             compat::start_online_list(app.handle().clone());
+            // Discord status: "In the launcher" right away, the game once one is visible.
+            discord::start();
             Ok(())
         })
         .build(tauri::generate_context!())
