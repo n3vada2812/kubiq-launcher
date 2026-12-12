@@ -1,11 +1,15 @@
 {
     "version":  "0.11.4",
-    "notes":  "Kleine Aufräumarbeiten.",
+    "notes":  "Kleine AufrÃ¤umarbeiten.",
     "pub_date":  "2026-12-12T23:31:22Z",
     "platforms":  {
                       "windows-x86_64":  {
                                              "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNTUEp6T0x1WTZCYTlaLzVRclI0amxXSzZjbmtGMVpKM055TkxGOXRid3hkNHZoRmhPNFVVbjVjQ1BycEpzbWhDMUR0ZFBUS1U3cVRXa2hNMDdCTXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE4MjgyCWZpbGU6S3ViaXFfMC4xMS40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjQKNXBwWjYyblBKQTkzaWxpNHYvNkVmNTlvZkpkd0tnR3E0V1pOZFlIQU1CK0F1N0dVVnMrNXRHVS9FSTYyTlFabWdBREFYaU5aZ3ArY0VuaVcwMy8xRHc9PQo=",
                                              "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.4_x64-setup.exe"
-                                         }
+                                         },
+                      "linux-x86_64":  {
+                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMC83czA4M0wxNFVCNTlOelkvZ0FIcDAzdFZXMm1vdFZvRHczYjFKcGhEZ0JmYy9XbE1JSDBSVVFzK0xPWmVvWUpCWDZEU2trY0R3ekNuVVYyVDA2SXdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE4ODQ5CWZpbGU6S3ViaXFfMC4xMS40X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xMS40CjF5NFhvMFl4d3ZLZVJxemRkaWZudGljVUR6ZmFPZGVkZkRFQ1Q2eW9WSTBKcFdsR21rdytIMXd0KzdEaGpUcWRJc3d5aEtBQ0lsbTNacEdCQ09nSUFnPT0K",
+                                           "url":  "https://github.com/n3vada2812/kubiq-launcher/releases/download/v0.11.4/Kubiq_0.11.4_amd64.AppImage"
+                                       }
                   }
 }
