@@ -1,11 +1,11 @@
 {
-    "version":  "0.9.2",
-    "notes":  "Glass design removed (solid dark or light), version cards with update names and pictures, play stats per instance, mods already in Kubiq Client are marked in Discover.",
-    "pub_date":  "2026-12-12T16:11:34Z",
+    "version":  "0.10.0",
+    "notes":  "Versions page with pictures, continue-playing banner, resource pack and shader tabs, overall stats with streak and milestones, notification bell, Kubiq Client extras and Play with friends.",
+    "pub_date":  "2026-12-12T16:34:10Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDc2dHlXRFF4RHRCU3JFdEwvYmhMc0hZclA5STFjbHFaMFVnN2FLV1hKVHZTTTcrcFppdHpsN1RSWlRhVXpOSkRXcU43NE9SWGdDSWZJa3hhcmlrdXdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkxODk0CWZpbGU6S3ViaXFfMC45LjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuOS4yCjhYN1gyMUpXUWpWcHFmRlMvcHJxa3F2aHpKb0ovd3hQZnNXRkVPUE5Md1NOUnJTeHNKMjBpZVR2bE5DU3hoOXBiOVc1MkxVaGplWWU1MkFhbXpERkNRPT0K",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.9.2_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDJYczdvOEViT0szK3VtQzdqMWNjV3JJZ3p1QmxtUmxNemF5WEV1N3ZUSWVpVTZPZXpxY0hnUGoxWnpNOWwrcFZnendwWEVBWktGQ09uUWEwa1NaTXc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDkzMjQ5CWZpbGU6S3ViaXFfMC4xMC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjAKRE1KNlNVYlBRU0t0RHZlS3k5aW42M1Jsc2hGN0dzUU84aVAwUEZ2YThUWmNxbXU3UEM2ZVZSYlUyajRCdzhFWHBPQnhVTmRUakloYU1WbldtVUUxQXc9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.0_x64-setup.exe"
                                          }
                   }
 }
