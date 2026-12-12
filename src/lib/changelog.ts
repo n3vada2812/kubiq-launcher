@@ -2,6 +2,11 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.11.0": [
+    "Neu: Freunde. Füg Leute über ihren Minecraft-Namen hinzu, schreibt euch direkt im Launcher und seht, wer gerade spielt.",
+    "Kein extra Passwort: Kubiq meldet dich mit deinem Minecraft-Account an. Blockieren und Melden sind mit drin.",
+    "Die Client-Seite zeigt jetzt echte Infos statt Spruch, und welche Freunde gerade im Kubiq Client sind.",
+  ],
   "0.10.8": [
     "Discord-Status ist jetzt immer an und zeigt auch „Im Launcher“, wenn du gerade nichts spielst.",
   ],

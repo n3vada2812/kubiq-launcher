@@ -370,6 +370,7 @@ pub fn logout(app: AppHandle) -> Result<(), String> {
     if let Ok(entry) = keyring_entry() {
         let _ = entry.delete_credential();
     }
+    crate::social::on_logout(); // the friends/chat session belongs to this account too
     let file = account_file(&app)?;
     if file.exists() {
         std::fs::remove_file(file).map_err(|e| e.to_string())?;
@@ -396,3 +397,5 @@ mod tests {
         assert_eq!(t.display_claims.xui[0].uhs, "123");
     }
 }
+
+

@@ -1,0 +1,79 @@
+-- Kubiq social: accounts, friends, chat, reports. Apply with:
+--   npx wrangler@4 d1 execute kubiq-social --remote --file schema.sql
+-- Every statement is "IF NOT EXISTS", so running it again is safe.
+
+-- One row per Minecraft account that signed in to Kubiq. uuid = Minecraft UUID without dashes.
+CREATE TABLE IF NOT EXISTS users (
+  uuid TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_lower TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  last_seen INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'offline',   -- offline | launcher | playing
+  detail TEXT NOT NULL DEFAULT '',          -- e.g. "Kubiq Client · 1.21.11"
+  role TEXT NOT NULL DEFAULT 'user',        -- user | admin
+  banned INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS users_name ON users(name_lower);
+
+-- Sign-in sessions. Only the SHA-256 of the token is stored, so a leaked DB can't sign anyone in.
+CREATE TABLE IF NOT EXISTS sessions (
+  hash TEXT PRIMARY KEY,
+  uuid TEXT NOT NULL,
+  kind TEXT NOT NULL,                       -- launcher | web
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_uuid ON sessions(uuid);
+
+-- Short codes the launcher shows to sign in on the website (valid 10 minutes, used once).
+CREATE TABLE IF NOT EXISTS link_codes (
+  code TEXT PRIMARY KEY,
+  uuid TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+
+-- Friendships. a < b always (one row per pair). state: pending | accepted.
+CREATE TABLE IF NOT EXISTS friends (
+  a TEXT NOT NULL,
+  b TEXT NOT NULL,
+  state TEXT NOT NULL,
+  requested_by TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (a, b)
+);
+CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
+
+CREATE TABLE IF NOT EXISTS blocks (
+  blocker TEXT NOT NULL,
+  blocked TEXT NOT NULL,
+  PRIMARY KEY (blocker, blocked)
+);
+
+-- Direct messages. kind: text | invite (data = JSON, e.g. {"address": "abc.e4mc.link"}).
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_uuid TEXT NOT NULL,
+  to_uuid TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'text',
+  body TEXT NOT NULL,
+  data TEXT,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_pair ON messages(from_uuid, to_uuid, id);
+CREATE INDEX IF NOT EXISTS messages_to ON messages(to_uuid, id);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reporter TEXT NOT NULL,
+  target TEXT NOT NULL,
+  message_id INTEGER,
+  reason TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  handled INTEGER NOT NULL DEFAULT 0
+);
+
+-- One-time challenges for the certificate sign-in (valid 5 minutes, used once).
+CREATE TABLE IF NOT EXISTS challenges (
+  nonce TEXT PRIMARY KEY,
+  expires INTEGER NOT NULL
+);

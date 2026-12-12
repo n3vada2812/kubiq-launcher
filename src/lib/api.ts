@@ -834,3 +834,21 @@ export const listModProfiles = (instanceId: string) => invoke<string[]>("list_mo
 export const saveModProfile = (instanceId: string, name: string) => invoke<void>("save_mod_profile", { instanceId, name });
 export const applyModProfile = (instanceId: string, name: string) => invoke<void>("apply_mod_profile", { instanceId, name });
 export const deleteModProfile = (instanceId: string, name: string) => invoke<void>("delete_mod_profile", { instanceId, name });
+
+/** Kubiq social (friends, chat), see social.rs + social.svelte.ts. */
+export interface PlayerCertificate {
+  api: string;
+  uuid: string;
+  name: string;
+  privateKey: string;
+  publicKey: string;
+  signature: string;
+  expiresAt: string;
+}
+/** Mojang's player key pair, used once to sign in at the Kubiq server. */
+export const socialCertificate = () => invoke<PlayerCertificate>("social_certificate");
+export const socialToken = () => invoke<string | null>("social_token");
+export const socialStore = (token: string) => invoke<void>("social_store", { token });
+export const socialApi = () => invoke<string>("social_api");
+/** Forget the friends/chat session on this PC. */
+export const socialForget = () => invoke<void>("social_forget");

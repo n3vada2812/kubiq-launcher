@@ -1,11 +1,11 @@
 {
-    "version":  "0.10.8",
-    "notes":  "Discord-Status immer an, auch im Launcher.",
-    "pub_date":  "2026-12-12T22:21:42Z",
+    "version":  "0.11.0",
+    "notes":  "Neu: Freunde mit Chat und Online-Status. Client-Seite ohne Spruch, mit echten Infos.",
+    "pub_date":  "2026-12-12T22:46:55Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNXRE5ZVDhoVDk1bWhpbFp4bmtpTVVGaktiTlJEcUo1MFRwSXh2UDkrTW5XU1czcUVYL3RPQ3UzdWNjR1J2SGJsZkVCaE9mQ3lqOXJRSjBLeDNYWVFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE0MTAyCWZpbGU6S3ViaXFfMC4xMC44X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjgKb1BlVzZSWGRDUHZ2b3pCbFZZdjI3L1A3dExRUCtzdjZDa0N0bnR6Skx2TGkydnk5aHlBTStmVGU3VkxWa0J3a2ltVFlEZ3FOZ3ZMaU1zbElxTVREQWc9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.8_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNWZ09TclE1a3puOTQ4K09lVHA5dFlnRzkrTjdFTWRUZDh0NXR3SFhESWR1UEh6OHBJMWFyd0xLL0RPV2E4MVVmYmZ0Y04zNTRPaCt5MTRFTE5YRXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE1NjE1CWZpbGU6S3ViaXFfMC4xMS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjAKMWZYcE9RSk0vVkZiZThjSDB4eXE5VkpQR243V3Q2d0M0OU53dzh5MCtndWNVRGhMcFdBRng3MVMwVU9kWUZiNVpzbmEzV3RLTEtPMkgxK1h1aHc0Q3c9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.0_x64-setup.exe"
                                          }
                   }
 }

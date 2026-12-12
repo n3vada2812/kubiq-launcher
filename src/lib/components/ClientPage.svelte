@@ -32,6 +32,8 @@
   import ClientExtras from "./ClientExtras.svelte";
   import HeroScene from "./HeroScene.svelte";
   import Icon from "./Icon.svelte";
+  import SkinHead from "./SkinHead.svelte";
+  import { social } from "$lib/social.svelte";
 
   let {
     runs,
@@ -48,7 +50,15 @@
   } = $props();
 
   let inst = $state<Instance | null>(null);
+  // Friends whose status says they're in the Kubiq Client.
+  const friendsHere = $derived(social.friends.filter((f) => f.state === "friend" && f.status === "playing" && f.detail.startsWith("Kubiq Client")));
   let renderer = $state<Renderer>("sodium"); // choice before setup; detected from the mods after
+  // instance.json keeps lastPlayed in seconds; ago() wants milliseconds.
+  const facts = $derived(
+    [`Minecraft ${FPS_GAME_VERSION}`, renderer === "vulkan" ? "VulkanMod" : "Sodium", t("11 FPS-Mods schon drin"), inst?.lastPlayed ? t("zuletzt {when}", { when: ago(inst.lastPlayed * 1000) }) : ""]
+      .filter(Boolean)
+      .join(" · "),
+  );
   let loaded = $state(false);
   let worlds = $state<World[]>([]);
   let servers = $state<Server[]>([]);
@@ -224,11 +234,18 @@
   <section class="hero">
     <HeroScene />
     <div class="hero-content">
-      <div class="brand">
-        <ClientLogo size={40} />
-        <span>{t("Kubiq Client")}</span>
-      </div>
-      <p class="sub">{t("We love simplicity.")}</p>
+      <!-- Big name + real facts instead of a slogan (owner: slogans sound cringe). -->
+      <h1 class="title"><ClientLogo size={44} /> {t("Kubiq Client")}</h1>
+      <p class="facts">
+        {facts}
+      </p>
+      <!-- Friends in the Kubiq Client right now (from the friends system), as heads + names. -->
+      {#if friendsHere.length}
+        <div class="friends-here">
+          <span class="heads">{#each friendsHere.slice(0, 4) as f (f.uuid)}<SkinHead uuid={f.uuid} name={f.name} size={24} />{/each}</span>
+          <span>{friendsHere.length === 1 ? t("{name} spielt gerade", { name: friendsHere[0].name }) : t("{name} und {n} weitere spielen gerade", { name: friendsHere[0].name, n: friendsHere.length - 1 })}</span>
+        </div>
+      {/if}
 
       <!-- While the game runs the button itself says "Beenden" (no extra badge). A failed start
            shows its reason here (e.g. "Bitte anmelden"), so a click never seems to do nothing. -->
@@ -434,9 +451,14 @@
     color: oklch(0.98 0.005 295); /* the scene is always dark, also in the light theme */
   }
   .hero-content { position: relative; padding: 36px; display: flex; flex-direction: column; gap: var(--s4); max-width: 580px; }
-  .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
   /* The slogan is the only line of text: calm size, no big hero lettering. */
-  .sub { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: oklch(0.93 0.01 295); }
+  .title { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }
+  .facts { margin: 0; color: var(--text-dim); font-size: 14px; }
+  .friends-here { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: var(--accent-soft); font-weight: 600; }
+  /* Heads overlap a little, like a stack. */
+  .heads { display: flex; }
+  .heads :global(canvas), .heads :global(span) { margin-right: -6px; border: 2px solid oklch(0.15 0.012 295); border-radius: 7px; }
+  .heads + span { margin-left: 8px; }
   .launch { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; margin-top: var(--s2); }
   /* Solid brand purple, no glow, no lift: it stands out by color alone. */
   .play {

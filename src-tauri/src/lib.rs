@@ -44,6 +44,7 @@ mod curseforge;
 mod stats;
 mod packs;
 mod discord;
+mod social;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -84,6 +85,11 @@ pub fn run() {
             instances::update_loader_version,
             auth::get_account,
             auth::login_start,
+            social::social_certificate,
+            social::social_token,
+            social::social_store,
+            social::social_api,
+            social::social_forget,
             auth::login_finish,
             auth::login_cancel,
             auth::logout,

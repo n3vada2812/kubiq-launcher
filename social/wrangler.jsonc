@@ -1,0 +1,13 @@
+// Kubiq social server (friends, chat, presence). Deploy: npx wrangler@4 deploy (in this folder).
+{
+  "name": "kubiq-social",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kubiq-social", "database_id": "ed8a2913-926e-48f5-9d38-3446f40e308c" }
+  ],
+  // One Hub per player: holds their open WebSockets (launcher, website, in game) and pushes events.
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  // SQLite-backed Durable Objects are the kind the free plan allows.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }]
+}

@@ -27,6 +27,8 @@
   import NewInstanceDialog from "$lib/components/NewInstanceDialog.svelte";
   import SettingsPage from "$lib/components/SettingsPage.svelte";
   import ManagerPage from "$lib/components/ManagerPage.svelte";
+  import FriendsPage from "$lib/components/FriendsPage.svelte";
+  import { social, startSocial, setPresence, unreadTotal, incomingCount } from "$lib/social.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import ModBrowser from "$lib/components/ModBrowser.svelte";
@@ -116,7 +118,7 @@
   });
 
   // Kubiq opens on the client page, like a real client launcher.
-  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager">("client");
+  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager" | "friends">("client");
   // Instance shown on the detail page / preselected in the mod browser.
   let currentId = $state<string | null>(null);
   let instances = $state<Instance[]>([]);
@@ -138,6 +140,18 @@
   let logFor = $state<Instance | null>(null);
   let playerName = $state("");
   let signedIn = $state(false);
+  // Friends/chat start in the background once a Microsoft account is signed in, so messages
+  // and requests arrive (as toasts + the count in the sidebar) on every page.
+  $effect(() => {
+    if (signedIn && social.phase === "idle") void startSocial();
+  });
+  // What friends see next to your name: the visible game, or "Im Launcher".
+  $effect(() => {
+    const playing = Object.entries(runs).find(([, r]) => r.state === "running");
+    if (!playing) return setPresence("launcher");
+    const inst = instances.find((i) => i.id === playing[0]);
+    setPresence("playing", inst ? (inst.managed ? "Kubiq Client" : inst.name) + " · " + inst.gameVersion : "Minecraft");
+  });
   // Login gate: false until the first account check is done (no flash of the welcome screen).
   let accountChecked = $state(false);
   let skippedLogin = $state(false); // dev builds only
@@ -425,7 +439,7 @@
 
   // Small text next to "Kubiq" in the title bar: where you are right now.
   const pageTitle = $derived(
-    page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : t("Bibliothek"),
+    page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : page === "friends" ? t("Freunde") : t("Bibliothek"),
   );
 
   /** Kind Entdecken opens on; set by the instance tabs, back to mods for the sidebar link. */
@@ -477,6 +491,7 @@
       <button class="nav" class:active={page === "client" || (page === "instance" && !!current?.managed)} onclick={() => goTo("client")}><ClientLogo size={20} /> {t("Kubiq Client")}</button>
       <button class="nav" class:active={page === "library" || (page === "instance" && !current?.managed)} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
       <button class="nav" class:active={page === "browse"} onclick={() => goTo("browse")}><Icon name="search" size={20} /> {t("Entdecken")}</button>
+      <button class="nav" class:active={page === "friends"} onclick={() => goTo("friends")}><Icon name="user" size={20} /> {t("Freunde")}{#if unreadTotal() + incomingCount() > 0}<span class="navcount">{unreadTotal() + incomingCount()}</span>{/if}</button>
       <button class="nav" class:active={page === "manager"} onclick={() => goTo("manager")}><Icon name="star" size={20} /> {t("Manager")}</button>
       <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
     </nav>
@@ -520,6 +535,8 @@
       <ClientPage {runs} onPlay={(i) => play(i)} onAdvanced={openInstance} onChanged={refresh} />
     {:else if page === "settings"}
       <SettingsPage onSaved={() => { refreshAccount(); readSettings(false); }} />
+    {:else if page === "friends"}
+      <FriendsPage />
     {:else if page === "manager"}
       <ManagerPage {instances} onInstancesChanged={refresh} onOpenInstance={openInstance} />
     {:else if page === "browse"}
@@ -757,6 +774,8 @@
   .brand:active { transform: scale(0.97); }
   .brand:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
   nav { display: flex; flex-direction: column; gap: var(--s1); flex: 1; }
+  /* Unread messages + friend requests next to "Freunde" (a number, not a dot). */
+  .navcount { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
   .nav {
     display: flex;
     align-items: center;
