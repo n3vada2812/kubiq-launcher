@@ -90,10 +90,8 @@
     /* ── mod check ── */
     .split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: var(--s8); align-items: center; }
     .states { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s2); }
-    .states li { display: grid; grid-template-columns: 12px 1fr; gap: var(--s3); align-items: baseline; padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-dim); font-size: 15px; }
+    .states li { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-dim); font-size: 15px; }
     .states b { color: var(--text); }
-    .dot { width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
-    .dot.ok { background: var(--accent-soft); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--danger); } .dot.unk { background: #5d5870; }
     .quote { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
     .quote small { display: block; color: var(--text-faint); font-weight: 600; font-size: 13px; margin-top: var(--s1); }
 
@@ -253,10 +251,10 @@
           <h2>The mod check</h2>
           <p class="sub">Other launchers start the game and hope. Kubiq reads every mod first: loader, Minecraft version, dependencies, Java version, known conflicts and two mods rewriting the same game code.</p>
           <ul class="states">
-            <li><span class="dot ok"></span><span><b>Fits.</b> Everything it needs is there.</span></li>
-            <li><span class="dot warn"></span><span><b>Likely problems.</b> Known to clash, or two mods change the same thing.</span></li>
-            <li><span class="dot bad"></span><span><b>Won't start.</b> Something is missing or the wrong version. Usually one button fixes it.</span></li>
-            <li><span class="dot unk"></span><span><b>Unknown.</b> No readable info inside the jar. Kubiq tries to identify it on Modrinth.</span></li>
+            <li><b>Fits.</b> Everything it needs is there.</li>
+            <li><b>Likely problems.</b> Known to clash, or two mods change the same thing.</li>
+            <li><b>Won't start.</b> Something is missing or the wrong version. Usually one button fixes it.</li>
+            <li><b>Unknown.</b> No readable info inside the jar. Kubiq tries to identify it on Modrinth.</li>
           </ul>
           <p class="quote">"Create needs Fabric API, but Fabric API is switched off."<small>A real message from the mod check. One click on the button next to it fixes it.</small></p>
         </div>
