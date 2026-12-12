@@ -442,11 +442,16 @@
     page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : page === "friends" ? t("Freunde") : t("Bibliothek"),
   );
 
-  /** Kind Entdecken opens on; set by the instance tabs, back to mods for the sidebar link. */
-  let browseMode = $state<"mod" | "resourcepack" | "shader">("mod");
+  /** Kind Entdecken opens on: modpacks from the sidebar (owner: always first), the instance's kind from its tabs. */
+  let browseMode = $state<"mod" | "modpack" | "resourcepack" | "shader">("modpack");
+  /** Instance Entdecken fills: only when opened from an instance ("Mods hinzufügen"), never from the sidebar. */
+  let browseTarget = $state<string | null>(null);
   function goTo(p: typeof page) {
     page = p;
-    if (p !== "browse") browseMode = "mod";
+    if (p !== "browse") {
+      browseMode = "modpack";
+      browseTarget = null;
+    }
     refreshAccount();
     // Back in the library: reload, so mod-check stripes and mod counts are current.
     if (p === "library") refresh();
@@ -462,7 +467,7 @@
     instances={library}
     onGo={goTo}
     onOpen={openInstance}
-    onSearchMods={(text) => { modQuery = { text }; goTo("browse"); }}
+    onSearchMods={(text) => { modQuery = { text }; goTo("browse"); browseMode = "mod"; }}
     onNewInstance={() => (showNew = true)}
     onClose={() => (quickOpen = false)}
   />
@@ -540,7 +545,7 @@
     {:else if page === "manager"}
       <ManagerPage {instances} onInstancesChanged={refresh} onOpenInstance={openInstance} />
     {:else if page === "browse"}
-      <ModBrowser {instances} initialId={currentId} initialQuery={modQuery} initialMode={browseMode} onOpenInstance={openInstance} onInstancesChanged={refresh} />
+      <ModBrowser {instances} initialId={browseTarget} initialQuery={modQuery} initialMode={browseMode} onOpenInstance={openInstance} onInstancesChanged={refresh} />
     {:else if page === "instance" && current}
       <InstancePage
         instance={current}
@@ -548,7 +553,7 @@
         run={runs[current.id]}
         onBack={() => goTo(current?.managed ? "client" : "library")}
         onPlay={() => current && play(current)}
-        onBrowse={(kind) => { browseMode = kind ?? "mod"; goTo("browse"); }}
+        onBrowse={(kind) => { const target = current?.id ?? null; goTo("browse"); browseMode = kind ?? "mod"; browseTarget = target; }}
         onShowLog={() => (logFor = current ?? null)}
         onShowCrash={() => (crashFor = current ?? null)}
         onChanged={refresh}

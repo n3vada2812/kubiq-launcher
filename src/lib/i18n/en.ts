@@ -1030,4 +1030,6 @@ export const en: Record<string, string> = {
   "Neu: Freunde. Füg Leute über ihren Minecraft-Namen hinzu, schreibt euch direkt im Launcher und seht, wer gerade spielt.": "New: Friends. Add people by their Minecraft name, chat right in the launcher and see who's playing.",
   "Kein extra Passwort: Kubiq meldet dich mit deinem Minecraft-Account an. Blockieren und Melden sind mit drin.": "No extra password: Kubiq signs you in with your Minecraft account. Blocking and reporting are built in.",
   "Die Client-Seite zeigt jetzt echte Infos statt Spruch, und welche Freunde gerade im Kubiq Client sind.": "The client page shows real info instead of a slogan, plus which friends are in the Kubiq Client right now.",
+  "Entdecken startet jetzt bei Modpacks, die stehen auch als Erstes oben.": "Discover now opens on modpacks, and they're the first tab.",
+  "Filter und Kategorien stehen jetzt rechts, jeder Block lässt sich einklappen.": "Filters and categories are on the right now, and every block folds away.",
 };

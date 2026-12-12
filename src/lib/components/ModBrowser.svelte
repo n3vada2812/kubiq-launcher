@@ -42,7 +42,7 @@
   import { onDestroy } from "svelte";
   import { categoryLabel, headerLabel } from "$lib/categories";
 
-  let { instances, initialId, initialQuery = null, initialMode = "mod", onOpenInstance, onInstancesChanged }: {
+  let { instances, initialId, initialQuery = null, initialMode = "modpack", onOpenInstance, onInstancesChanged }: {
     instances: Instance[];
     /** Which kind to show first (the Shader/Texturen tabs open Entdecken on their kind). */
     initialMode?: "mod" | "modpack" | "resourcepack" | "shader";
@@ -112,7 +112,16 @@
   function toggleCategory(name: string) {
     picked = picked.includes(name) ? picked.filter((p) => p !== name) : [...picked, name];
   }
-  let filtersOpen = $state(false);
+  // Right side panel (filters + categories): open by default, remembered.
+  let filtersOpen = $state(localStorage.getItem("kubiq.browseSide") !== "closed");
+  $effect(() => localStorage.setItem("kubiq.browseSide", filtersOpen ? "open" : "closed"));
+  // Folded blocks of the side panel.
+  let closed = $state<string[]>(JSON.parse(localStorage.getItem("kubiq.browseFolded") ?? "[]"));
+  function fold(key: string, e: Event) {
+    const open = (e.currentTarget as HTMLDetailsElement).open;
+    closed = open ? closed.filter((k) => k !== key) : closed.includes(key) ? closed : [...closed, key];
+    localStorage.setItem("kubiq.browseFolded", JSON.stringify(closed));
+  }
   let gameVersions = $state<GameVersion[]>([]);
   listGameVersions().then((v) => (gameVersions = v.filter((x) => x.kind === "release"))).catch(() => {});
 
@@ -313,7 +322,7 @@
 {:else}
 <div class="tabsrow">
   <div class="modes" role="tablist" aria-label={t("Was suchen")}>
-    {#each (["mod", "modpack", "resourcepack", "shader"] as const).filter((m) => m !== "modpack" || !selected) as m (m)}
+    {#each (["modpack", "mod", "resourcepack", "shader"] as const).filter((m) => m !== "modpack" || !selected) as m (m)}
       <button role="tab" aria-selected={mode === m} class:on={mode === m} onclick={() => { mode = m; hits = []; picked = []; }}>{t(TAB_TITLE[m])}</button>
     {/each}
   </div>
@@ -406,55 +415,59 @@
     </div>
   </div>
 
+
+  <div class="body" class:nocats={!filtersOpen}>
   {#if filtersOpen}
-    <div class="filterbar">
-      <div class="frow">
-        <div class="fgroup">
-          <span class="flabel">{t("Quelle")}</span>
-          <div class="seg">
-            <button class:on={!cf} aria-pressed={!cf} onclick={() => (source = "modrinth")}>Modrinth</button>
-            <button class:on={cf} aria-pressed={cf} disabled={!cfReady || mode === "modpack"} title={!cfReady ? t("In dieser Version nicht eingerichtet.") : mode === "modpack" ? t("Modpacks von CurseForge kommen später.") : ""} onclick={() => (source = "curseforge")}>CurseForge</button>
-          </div>
+    <!-- Filters + categories on the right (owner 2026-12-12). Every block folds on its own; the
+         "Filter" button folds the whole panel. Closed blocks are remembered in localStorage. -->
+    <aside class="side" aria-label={t("Filter")}>
+      <details open={!closed.includes("source")} ontoggle={(e) => fold("source", e)}>
+        <summary>{t("Quelle")}<Icon name="chevron-down" size={14} /></summary>
+        <div class="opts">
+          <button class="cat" class:on={!cf} aria-pressed={!cf} onclick={() => (source = "modrinth")}><span class="box round">{#if !cf}<i></i>{/if}</span>Modrinth</button>
+          <button class="cat" class:on={cf} aria-pressed={cf} disabled={!cfReady || mode === "modpack"} title={!cfReady ? t("In dieser Version nicht eingerichtet.") : mode === "modpack" ? t("Modpacks von CurseForge kommen später.") : ""} onclick={() => (source = "curseforge")}><span class="box round">{#if cf}<i></i>{/if}</span>CurseForge</button>
         </div>
-        <div class="fgroup">
-          <span class="flabel">{t("Minecraft-Version")}</span>
+      </details>
+      <details open={!closed.includes("version")} ontoggle={(e) => fold("version", e)}>
+        <summary>{t("Minecraft-Version")}<Icon name="chevron-down" size={14} /></summary>
+        <div class="opts">
           {#if selected}
             <span class="fixed" title={t("Kommt von der gewählten Instanz")}>{selected.gameVersion}</span>
           {:else}
             <Select small bind:value={packGame} label={t("Minecraft-Version")} options={[{ value: "", label: t("Alle Versionen") }, ...gameVersions.map((v) => ({ value: v.id, label: v.id }))]} />
           {/if}
         </div>
-        {#if mode === "mod" || mode === "modpack"}
-          <div class="fgroup">
-            <span class="flabel">{t("Loader")}</span>
+      </details>
+      {#if mode === "mod" || mode === "modpack"}
+        <details open={!closed.includes("loader")} ontoggle={(e) => fold("loader", e)}>
+          <summary>{t("Loader")}<Icon name="chevron-down" size={14} /></summary>
+          <div class="opts">
             {#if mode === "mod" && selected}
               <span class="fixed" title={t("Kommt von der gewählten Instanz")}>{loaderLabel(selected.loader)}</span>
             {:else}
-              <div class="seg">
-                {#each [["", t("Alle")], ["fabric", "Fabric"], ["neoforge", "NeoForge"], ["forge", "Forge"], ["quilt", "Quilt"]] as [id, label] (id)}
-                  <button class:on={packLoader === id} aria-pressed={packLoader === id} onclick={() => (packLoader = id)}>{label}</button>
-                {/each}
-              </div>
+              {#each [["", t("Alle")], ["fabric", "Fabric"], ["neoforge", "NeoForge"], ["forge", "Forge"], ["quilt", "Quilt"]] as [id, label] (id)}
+                <button class="cat" class:on={packLoader === id} aria-pressed={packLoader === id} onclick={() => (packLoader = id)}><span class="box round">{#if packLoader === id}<i></i>{/if}</span>{label}</button>
+              {/each}
             {/if}
           </div>
-        {/if}
-        {#if filterCount}<button class="reset" onclick={resetFilters}>{t("Filter zurücksetzen")}</button>{/if}
-      </div>
-    </div>
-  {/if}
-
-  <div class="body" class:nocats={cf || !categoryGroups.length}>
-  {#if !cf && categoryGroups.length}
-    <!-- Categories as a fixed list on the left (like OneClient): always visible, one click. -->
-    <aside class="catside" aria-label={t("Kategorien")}>
-      {#each categoryGroups as g (g.header)}
-        <span class="flabel">{headerLabel(g.header)}</span>
-        {#each g.names as name (name)}
-          <button class="cat" class:on={picked.includes(name)} aria-pressed={picked.includes(name)} onclick={() => toggleCategory(name)}>
-            <span class="box">{#if picked.includes(name)}<Icon name="check" size={12} />{/if}</span>{categoryLabel(name)}
-          </button>
+        </details>
+      {/if}
+      {#if !cf}
+        {#each categoryGroups as g (g.header)}
+          {@const n = g.names.filter((x) => picked.includes(x)).length}
+          <details open={!closed.includes("cat:" + g.header)} ontoggle={(e) => fold("cat:" + g.header, e)}>
+            <summary>{headerLabel(g.header)}{#if n}<span class="picked">{n}</span>{/if}<Icon name="chevron-down" size={14} /></summary>
+            <div class="opts">
+              {#each g.names as name (name)}
+                <button class="cat" class:on={picked.includes(name)} aria-pressed={picked.includes(name)} onclick={() => toggleCategory(name)}>
+                  <span class="box">{#if picked.includes(name)}<Icon name="check" size={12} />{/if}</span>{categoryLabel(name)}
+                </button>
+              {/each}
+            </div>
+          </details>
         {/each}
-      {/each}
+      {/if}
+      {#if filterCount}<button class="reset" onclick={resetFilters}>{t("Filter zurücksetzen")}</button>{/if}
     </aside>
   {/if}
   <div class="main">
@@ -583,18 +596,33 @@
 
   /* Cards in a grid instead of one long list: more mods visible at once. */
   .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); }
-  .body { display: grid; grid-template-columns: 190px 1fr; gap: var(--s5); align-items: start; }
+  /* Results left, side panel right (order: main first in the grid via order). */
+  .body { display: grid; grid-template-columns: 1fr 220px; gap: var(--s5); align-items: start; }
   .body.nocats { grid-template-columns: 1fr; }
+  .body .side { order: 2; }
   .main { min-width: 0; }
-  .catside { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: var(--s1); }
-  .catside .flabel { margin: var(--s3) 0 var(--s1) var(--s2); }
-  .catside .flabel:first-child { margin-top: 0; }
+  .side { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--s1); max-height: calc(100dvh - 140px); overflow-y: auto; padding-right: var(--s1); }
+  .side details { border-bottom: 1px solid var(--border); padding-bottom: var(--s2); interpolate-size: allow-keywords; }
+  .side details::details-content { height: 0; overflow: hidden; transition: height 0.2s var(--ease-in-out), content-visibility 0.2s allow-discrete; }
+  .side details[open]::details-content { height: auto; }
+  .side summary { list-style: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s2); border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  .side summary::-webkit-details-marker { display: none; }
+  .side summary:hover { color: var(--text); background: var(--bg-hover); }
+  .side summary :global(svg) { margin-left: auto; transition: transform 0.2s var(--ease-in-out); transform: rotate(-90deg); }
+  .side details[open] summary :global(svg) { transform: none; }
+  .side .picked { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; display: grid; place-items: center; }
+  .side .opts { display: flex; flex-direction: column; gap: 1px; padding-top: var(--s1); }
+  .side .reset { margin-top: var(--s2); align-self: flex-start; }
+  .cat:disabled { opacity: 0.5; cursor: default; }
+  .box.round { border-radius: 999px; }
+  .box.round i { width: 8px; height: 8px; border-radius: 999px; background: #fff; }
+  .cat.on .box.round { background: var(--accent); border-color: var(--accent); }
   .cat { display: flex; align-items: center; gap: var(--s2); padding: 5px var(--s2); border-radius: var(--radius-sm); font-size: 13px; color: var(--text-dim); text-align: left; }
   .cat:hover { background: var(--bg-hover); color: var(--text); }
   .cat.on { color: var(--text); }
   .box { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--border-strong); display: grid; place-items: center; flex-shrink: 0; color: #fff; }
   .cat.on .box { background: var(--accent); border-color: var(--accent); }
-  @media (max-width: 900px) { .body { grid-template-columns: 1fr; } .catside { display: none; } }
+  @media (max-width: 900px) { .body { grid-template-columns: 1fr; } .side { order: -1; position: static; max-height: none; } }
   .viewseg { display: inline-flex; gap: 2px; height: 50px; padding: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--depth); }
   .viewseg button { width: 40px; display: grid; place-items: center; border-radius: 9px; color: var(--text-faint); }
   .viewseg button:hover { color: var(--text); }
@@ -639,17 +667,8 @@
   .filter-btn { height: 50px; display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s4); border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); font-weight: 600; color: var(--text-dim); }
   .filter-btn:hover, .filter-btn.on { color: var(--text); }
   .filter-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; }
-  .filterbar { margin: calc(var(--s3) * -1) 0 var(--s5); padding: var(--s4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--depth); display: flex; flex-direction: column; gap: var(--s4); }
-  .frow { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-end; }
-  .fgroup { display: flex; flex-direction: column; gap: var(--s2); }
-  .flabel { font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .fixed { height: 34px; display: inline-flex; align-items: center; padding: 0 var(--s3); border-radius: var(--radius-sm); background: var(--bg-field); color: var(--text-dim); font-weight: 600; font-size: 13px; }
-  .seg { display: inline-flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
-  .seg button { padding: 5px 12px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--text-dim); }
-  .seg button:hover:not(:disabled):not(.on) { color: var(--text); }
-  .seg button.on { background: var(--accent); color: #fff; }
-  .seg button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .reset { margin-left: auto; color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
+  .reset { color: var(--accent-soft); font-size: 13px; font-weight: 600; height: 34px; }
   .reset:hover { text-decoration: underline; }
   .small { font-size: 12px; }
   .head { display: flex; gap: var(--s3); align-items: flex-end; min-width: 0; padding: 0 var(--s4); }

@@ -1,11 +1,11 @@
 {
-    "version":  "0.11.0",
-    "notes":  "Neu: Freunde mit Chat und Online-Status. Client-Seite ohne Spruch, mit echten Infos.",
-    "pub_date":  "2026-12-12T22:46:55Z",
+    "version":  "0.11.1",
+    "notes":  "Entdecken startet bei Modpacks, Filter und Kategorien rechts und einklappbar.",
+    "pub_date":  "2026-12-12T23:00:55Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDNWZ09TclE1a3puOTQ4K09lVHA5dFlnRzkrTjdFTWRUZDh0NXR3SFhESWR1UEh6OHBJMWFyd0xLL0RPV2E4MVVmYmZ0Y04zNTRPaCt5MTRFTE5YRXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE1NjE1CWZpbGU6S3ViaXFfMC4xMS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjAKMWZYcE9RSk0vVkZiZThjSDB4eXE5VkpQR243V3Q2d0M0OU53dzh5MCtndWNVRGhMcFdBRng3MVMwVU9kWUZiNVpzbmEzV3RLTEtPMkgxK1h1aHc0Q3c9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCszWnpCWVF6TlIza3RTVnRCREg3NzF3YUhac3ZFNlNpSXBMYzR3TGVDcjNTMmdHMEtwbVM3U2c0bkI2WGd5WTdmRGMrV0RjYVpIbk5EK3IzS1FHRkFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE2NDU0CWZpbGU6S3ViaXFfMC4xMS4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjEKWFY0Y3V6TkRPUk9hY1pobGRTN0ttVkliSVo0TlNhQm9PQVlRa2s1TVFudXhTNWdHZTJKMGNkaSt6YjBRZDlqUnZueGVlcTJXQmJJY2JmUUNrOXBPQ0E9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.1_x64-setup.exe"
                                          }
                   }
 }

@@ -2,6 +2,10 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.11.1": [
+    "Filter und Kategorien stehen jetzt rechts, jeder Block lässt sich einklappen.",
+    "Entdecken startet jetzt bei Modpacks, die stehen auch als Erstes oben.",
+  ],
   "0.11.0": [
     "Neu: Freunde. Füg Leute über ihren Minecraft-Namen hinzu, schreibt euch direkt im Launcher und seht, wer gerade spielt.",
     "Kein extra Passwort: Kubiq meldet dich mit deinem Minecraft-Account an. Blockieren und Melden sind mit drin.",
