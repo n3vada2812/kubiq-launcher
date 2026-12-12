@@ -7,7 +7,6 @@
   import {
     applyMotion,
     applyTheme,
-    checkUpdate,
     dataInfo,
     detectHardware,
     getAccount,
@@ -22,6 +21,7 @@
   } from "$lib/api";
   import { getVersion } from "@tauri-apps/api/app";
   import MemoryPicker from "./MemoryPicker.svelte";
+  import { selfUpdate, lookForUpdate, installSelfUpdate } from "$lib/selfupdate.svelte";
   import Icon from "./Icon.svelte";
   import SkinHead from "./SkinHead.svelte";
   import LoginDialog from "./LoginDialog.svelte";
@@ -113,15 +113,18 @@
   let version = $state("");
   getVersion().then((v) => (version = v)).catch(() => {});
   let checking = $state(false);
-  async function lookForUpdate() {
+  async function findUpdate() {
     if (DEV) {
       toast(t("Im Entwicklungsmodus gibt es keine Updates."));
       return;
     }
     checking = true;
     try {
-      const u = await checkUpdate();
-      toast(u ? t("Kubiq {version} ist da. Den Knopf zum Installieren findest du links unten.", { version: u.version }) : t("Kubiq ist aktuell."));
+      const u = await lookForUpdate();
+      if (!u) toast(t("Kubiq ist aktuell."));
+      // Found one: the button right here turns into "install" (and the sidebar banner shows too).
+    } catch (e) {
+      toast(String(e), "bad");
     } finally {
       checking = false;
     }
@@ -337,7 +340,13 @@
             <b>{t("Kubiq {version}", { version })}{#if DEV} {t("(Entwicklung)")}{/if}</b>
             <span>{t("Updates kommen automatisch; Kubiq fragt beim Start und alle 6 Stunden nach.")}</span>
           </div>
-          <button class="btn" type="button" disabled={checking} onclick={lookForUpdate}>{checking ? t("Suche …") : t("Nach Updates suchen")}</button>
+          {#if selfUpdate.info}
+            <button class="btn primary" type="button" disabled={selfUpdate.updating} onclick={() => installSelfUpdate().catch((e) => toast(String(e), "bad"))}>
+              {selfUpdate.updating ? (selfUpdate.progress?.installing ? t("Installiert, Kubiq startet gleich neu …") : t("Lädt herunter …")) : t("Auf {version} aktualisieren", { version: selfUpdate.info.version })}
+            </button>
+          {:else}
+            <button class="btn" type="button" disabled={checking} onclick={findUpdate}>{checking ? t("Suche …") : t("Nach Updates suchen")}</button>
+          {/if}
         </div>
         <div class="row">
           <div class="label">

@@ -49,7 +49,7 @@
   import { CHANGELOG } from "$lib/changelog";
   import WhatsNewDialog from "$lib/components/WhatsNewDialog.svelte";
   import QuickSearch from "$lib/components/QuickSearch.svelte";
-  import { checkUpdate, installUpdate, type UpdateInfo, type UpdateProgress } from "$lib/api";
+  import { selfUpdate, lookForUpdate, installSelfUpdate } from "$lib/selfupdate.svelte";
   import { listen } from "@tauri-apps/api/event";
   import { toast as showToast } from "$lib/toast.svelte";
 
@@ -57,10 +57,8 @@
 
   // Self-update: in release builds ask the update server once on start (and every 6 h while
   // Kubiq stays open). Dev builds skip it, they would always see the release as "newer".
-  let update = $state<UpdateInfo | null>(null);
-  let updating = $state(false);
-  // "Später": hides the banner for this version until Kubiq is started again.
-  let laterVersion = $state<string | null>(null);
+  // State lives in selfupdate.svelte.ts, shared with the settings page.
+  const su = selfUpdate;
 
   // Strg+K quick search, and the text it hands to Entdecken.
   let quickOpen = $state(false);
@@ -84,26 +82,18 @@
     else setTimeout(() => { if (instances.length) whatsNew = { version: v, items: CHANGELOG[v] }; }, 1500);
   }).catch(() => {});
   // Download progress from updater.rs, so the banner can show a real bar instead of just "…".
-  let upProgress = $state<UpdateProgress | null>(null);
-  const upPercent = $derived(upProgress?.total ? Math.min(100, Math.round((upProgress.downloaded / upProgress.total) * 100)) : null);
-  $effect(() => {
-    const off = listen<UpdateProgress>("update-progress", (e) => (upProgress = e.payload));
-    return () => { off.then((f) => f()); };
-  });
+  const upPercent = $derived(su.progress?.total ? Math.min(100, Math.round((su.progress.downloaded / su.progress.total) * 100)) : null);
   $effect(() => {
     if (import.meta.env.DEV) return;
-    const check = () => checkUpdate().then((u) => (update = u)).catch(() => {});
+    const check = () => lookForUpdate().catch(() => {});
     const first = setTimeout(check, 4000);
     const every = setInterval(check, 6 * 60 * 60 * 1000);
     return () => { clearTimeout(first); clearInterval(every); };
   });
   async function doUpdate() {
-    updating = true;
     try {
-      await installUpdate(); // restarts Kubiq on success
+      await installSelfUpdate(); // restarts Kubiq on success
     } catch (e) {
-      updating = false;
-      upProgress = null;
       showToast(String(e), "bad");
     }
   }
@@ -438,24 +428,24 @@
       <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
     </nav>
 
-    {#if update && laterVersion !== update.version}
+    {#if su.info && su.later !== su.info.version}
       <!-- New Kubiq version on the update server: one click installs it and restarts. -->
       <div class="update">
-        <b>{t("Kubiq {version} ist da", { version: update.version })}</b>
-        <small>{t("Du hast {current}.", { current: update.current })}</small>
+        <b>{t("Kubiq {version} ist da", { version: su.info.version })}</b>
+        <small>{t("Du hast {current}.", { current: su.info.current })}</small>
         <!-- What's new: the notes from latest.json (release.ps1 -Notes). -->
-        {#if update.notes}<p class="notes">{update.notes}</p>{/if}
-        {#if updating}
+        {#if su.info.notes}<p class="notes">{su.info.notes}</p>{/if}
+        {#if su.updating}
           <!-- Real progress: bar + percent while downloading, then the installer takes over. -->
           <div class="up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={upPercent ?? undefined}>
-            <i class:indeterminate={upPercent === null || upProgress?.installing} style:width={upProgress?.installing ? "100%" : upPercent !== null ? upPercent + "%" : "35%"}></i>
+            <i class:indeterminate={upPercent === null || su.progress?.installing} style:width={su.progress?.installing ? "100%" : upPercent !== null ? upPercent + "%" : "35%"}></i>
           </div>
-          <small class="up-stage">{upProgress?.installing ? t("Installiert, Kubiq startet gleich neu …") : upPercent !== null ? t("Lädt herunter … {p} %", { p: upPercent }) : t("Lädt herunter …")}</small>
+          <small class="up-stage">{su.progress?.installing ? t("Installiert, Kubiq startet gleich neu …") : upPercent !== null ? t("Lädt herunter … {p} %", { p: upPercent }) : t("Lädt herunter …")}</small>
         {:else}
           <button class="update-btn" onclick={doUpdate}>
             <Icon name="download" size={16} /> {t("Jetzt aktualisieren")}
           </button>
-          <button class="later" onclick={() => (laterVersion = update?.version ?? null)}>{t("Später")}</button>
+          <button class="later" onclick={() => (su.later = su.info?.version ?? null)}>{t("Später")}</button>
         {/if}
       </div>
     {/if}
