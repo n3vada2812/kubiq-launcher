@@ -1,0 +1,61 @@
+[package]
+name = "kubiq"
+version = "0.6.0"
+description = "Kubiq: a Minecraft launcher with a mod compatibility checker"
+authors = ["you"]
+license = "AGPL-3.0-only"
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "kubiq_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# HTTP client for talking to Mojang (and later Modrinth). rustls = no OpenSSL needed on Windows.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+# Async runtime pieces: shared state, file IO, starting the game process and reading its output.
+tokio = { version = "1", features = ["sync", "fs", "process", "io-util", "macros", "time", "net"] }
+# Run many downloads at the same time.
+futures = "0.3"
+# Checksums: Mojang gives a SHA-1 for every file, so we can detect broken downloads.
+sha1 = "0.10"
+# Offline test accounts get the same UUID Minecraft itself would compute (MD5-based).
+md5 = "0.7"
+# Unpacking native libraries (.dll) out of .jar files.
+zip = { version = "2", default-features = false, features = ["deflate"] }
+# Reads level.dat (gzip) for the world browser; already used by zip, so nothing new to download.
+flate2 = "1"
+# Forge/NeoForge describe their mods in META-INF/mods.toml (compatibility checker).
+toml = "0.8"
+# "Open file" / "Save as" dialogs (import and export of modpacks).
+tauri-plugin-dialog = "2"
+# .mrpack files list a SHA-512 next to the SHA-1 of every file.
+sha2 = "0.10"
+# The Modrinth App keeps its instance list in an SQLite database (we only read a copy of it).
+# "bundled" compiles SQLite into Kubiq, so nothing has to be installed on the PC.
+rusqlite = { version = "0.32", features = ["bundled"] }
+# Microsoft login: the refresh token is kept in the Windows Credential Manager, not in a file.
+keyring = { version = "3", features = ["windows-native"] }
+tauri-plugin-updater = "2"
+base64 = "0.22"
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

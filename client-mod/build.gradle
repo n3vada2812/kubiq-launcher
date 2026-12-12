@@ -1,0 +1,59 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+repositories {
+	// Modrinth serves every mod file as a Maven artifact: maven.modrinth:<project id>:<version id>.
+	maven {
+		url = "https://api.modrinth.com/maven"
+		content { includeGroup "maven.modrinth" }
+	}
+}
+
+// Performance mods that ship INSIDE kubiq-client.jar (Fabric "jar-in-jar"): the player gets one
+// file, Fabric loads them as separate mods. Exact versions = the ones tested together in the
+// Kubiq Client (2026-12-10/11). Only licenses that allow redistribution (MIT, ISC, LGPL-3.0);
+// NOT Sodium (Polyform Shield), Entity Culling (no redistribution), More Culling (GPL).
+// The renderer (VulkanMod or Sodium) and Fabric API stay separate downloads: the player picks
+// the renderer, and Fabric API is shared with every other mod.
+// Every bundled mod is listed with its license in THIRD_PARTY_NOTICES.txt (src/main/resources).
+def bundled = [
+	"uXXizFIs:Ii0gP3D8", // FerriteCore 8.2.0 (MIT): less memory
+	"gvQqBUqZ:Ow7wA0kG", // Lithium 0.21.4 (LGPL-3.0): faster game logic
+	"g96Z4WVZ:v0MMPMmh", // BadOptimizations 3.0.1 (ISC): many small shortcuts
+	"LQ3K71Q1:Fab7e5Th", // Dynamic FPS 3.11.6 (MIT): fewer FPS in the background
+	"9s6osm5g:xuX40TN5", // Cloth Config 21.11.153 (LGPL-3.0): needed by FastQuit
+	"x1hIzbuY:ip2tVKLp", // FastQuit 3.1.3 (MIT): leave worlds instantly
+	"2ecVyZ49:kzLBJQLn", // Ksyxis 1.4.6 (MIT): faster world loading
+	"Ps1zyz6x:PV9KcrYQ", // ScalableLux 0.1.6 (LGPL-3.0): light on several cores
+	"VSNURh3q:olrVZpJd", // C2ME 0.3.6.0.0 (LGPL-3.0): chunks in parallel
+	"Wnxd13zP:OgBE8Rz4", // Clumps 29.0.0.1 (MIT): fewer XP orb entities
+	"qANg5Jrr:8wsUJ306", // e4mc 6.2.3 (MIT): open your world to friends
+]
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// Mojang's own names for Minecraft's classes (GuiGraphics, Options, ...): easier to read.
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	bundled.each { include "maven.modrinth:${it}" }
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}

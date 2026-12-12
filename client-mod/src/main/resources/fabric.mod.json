@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "kubiqclient",
+	"version": "${version}",
+	"name": "Kubiq Client",
+	"description": "Menu (right shift), movable HUD (FPS, CPS, keys, coordinates, armor, clock) and zoom. Fair features only.",
+	"authors": ["Kubiq"],
+	"license": "AGPL-3.0-only",
+	"icon": "assets/kubiqclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["app.kubiq.client.KubiqClient"]
+	},
+	"mixins": ["kubiqclient.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

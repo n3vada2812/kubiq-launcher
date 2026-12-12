@@ -1,0 +1,136 @@
+<script lang="ts" module>
+  // Each instance gets a stable color from its name, so covers are easy to tell apart
+  // and stay the same after a restart. Same name = same color.
+  export function instanceHue(name: string): number {
+    return [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  }
+
+  // Small seeded random generator (mulberry32): the same name always gives the same
+  // "random" numbers, so an instance's island never changes between starts.
+  function rng(seedText: string) {
+    let a = [...seedText].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761), 1779033703) >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  type Cube = { x: number; y: number; z: number; kind: "top" | "soil" | "crystal" };
+
+  /** A little floating island made of cubes: a height map on a 5×5 grid, round-ish shape. */
+  function island(name: string): Cube[] {
+    const rand = rng(name);
+    const N = 5;
+    const cubes: Cube[] = [];
+    for (let x = 0; x < N; x++) {
+      for (let y = 0; y < N; y++) {
+        // Distance from the middle: corners are left out or kept low, so it looks like an island.
+        const d = Math.hypot(x - 2, y - 2);
+        if (d > 2.6 || (d > 2.1 && rand() < 0.6)) continue;
+        const h = Math.max(1, Math.round(3.2 - d + rand() * 1.4));
+        for (let z = 0; z < h; z++) cubes.push({ x, y, z, kind: z === h - 1 ? "top" : "soil" });
+      }
+    }
+    // One or two "crystals" on top: the purple accent, Kubiq's signature.
+    const tops = cubes.filter((c) => c.kind === "top");
+    for (let i = 0; i < 1 + Math.floor(rand() * 2); i++) {
+      const t = tops[Math.floor(rand() * tops.length)];
+      if (t && !cubes.some((c) => c.x === t.x && c.y === t.y && c.z === t.z + 1)) {
+        cubes.push({ x: t.x, y: t.y, z: t.z + 1, kind: "crystal" });
+      }
+    }
+    // Painter's order: back to front, bottom to top, so nearer cubes cover farther ones.
+    return cubes.sort((a, b) => a.x + a.y - (b.x + b.y) || a.z - b.z);
+  }
+
+  // Isometric projection of a unit cube at (x, y, z). Returns the 3 visible faces as SVG paths.
+  const S = 10; // cube edge in SVG units
+  const W = S * 0.866; // half-width of a cube in iso view (cos 30°)
+  function faces(c: Cube) {
+    const cx = (c.x - c.y) * W;
+    const cy = (c.x + c.y) * S * 0.5 - c.z * S;
+    const top = `M${cx} ${cy - S}l${W} ${S / 2}l${-W} ${S / 2}l${-W} ${-S / 2}z`;
+    const left = `M${cx - W} ${cy - S / 2}l${W} ${S / 2}v${S}l${-W} ${-S / 2}z`;
+    const right = `M${cx + W} ${cy - S / 2}l${-W} ${S / 2}v${S}l${W} ${-S / 2}z`;
+    return { top, left, right };
+  }
+</script>
+
+<script lang="ts">
+  // The "title image" of an instance: a flat color with its own little block island.
+  // No gradients: every cube face is one flat color, three shades per cube give the depth.
+  import type { Snippet } from "svelte";
+
+  let {
+    name,
+    height = 110,
+    /** "card" = island in the middle-right; "banner" = bigger island at the far right;
+        "tile" = fills its parent (square library tile), island centered in the upper part. */
+    variant = "card",
+    /** 0..1: how much of the island is built (launch screen). 1 = complete (default). */
+    built = 1,
+    children,
+  }: { name: string; height?: number | string; variant?: "card" | "banner" | "tile"; built?: number; children?: Snippet } = $props();
+
+  const hue = $derived(instanceHue(name));
+  const allCubes = $derived(island(name));
+  // Painter's order already goes bottom/back first, so taking the first N cubes "builds" the island.
+  const cubes = $derived(built >= 1 ? allCubes : allCubes.slice(0, Math.max(1, Math.round(built * allCubes.length))));
+
+  // Colors per cube kind: [top, left, right] face.
+  const shades = $derived({
+    top: [`hsl(${hue} 42% 58%)`, `hsl(${hue} 34% 40%)`, `hsl(${hue} 34% 31%)`],
+    soil: [`hsl(${hue} 24% 34%)`, `hsl(${hue} 22% 27%)`, `hsl(${hue} 22% 21%)`],
+    crystal: ["#c9b6ff", "#9a76ff", "#7a4cf0"],
+  });
+
+  // A few lonely cubes floating around the island, also seeded from the name.
+  const floaters = $derived.by(() => {
+    const r = rng(name + "#");
+    // x/y in the island's drawing units, left of the island; s = scale of the mini cube.
+    return Array.from({ length: 3 }, (_, i) => ({ x: -78 + i * 17 + r() * 8, y: -22 + r() * 40, s: 0.35 + r() * 0.3, d: r() * 3 }));
+  });
+</script>
+
+<div class="cover {variant}" style="height: {typeof height === 'number' ? height + 'px' : height}; background: hsl({hue} 32% 24%)">
+  <!-- One drawing: island on the right, mini cubes floating to its left. -->
+  <svg class="island" viewBox="-92 -42 140 78" aria-hidden="true">
+    {#each floaters as fl, i (i)}
+      {@const f = faces({ x: 0, y: 0, z: 0, kind: "soil" })}
+      <g class="floater" transform="translate({fl.x} {fl.y}) scale({fl.s})">
+        <path d={f.left} fill={shades.soil[1]} />
+        <path d={f.right} fill={shades.soil[2]} />
+        <path d={f.top} fill={shades.top[1]} />
+      </g>
+    {/each}
+    {#each cubes as c, i (i)}
+      {@const f = faces(c)}
+      {@const col = shades[c.kind]}
+      <g class:crystal={c.kind === "crystal"} class:fresh={built < 1 && i === cubes.length - 1}>
+        <path d={f.left} fill={col[1]} />
+        <path d={f.right} fill={col[2]} />
+        <path d={f.top} fill={col[0]} />
+      </g>
+    {/each}
+  </svg>
+  {@render children?.()}
+</div>
+
+<style>
+  .cover { position: relative; overflow: hidden; }
+  .island {
+    position: absolute;
+    height: 92%;
+    right: 18%;
+    top: 2%;
+  }
+  /* "Ruhig": the newest cube drops in from a little above while the island is being built. */
+  :global(html[data-motion="calm"]) .fresh { animation: drop 0.2s ease-out; }
+  @keyframes drop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .banner .island { height: 125%; right: 3%; top: -8%; }
+  /* Square tile: size by width (the drawing is wider than tall), leave room for the caption below. */
+  .tile .island { height: auto; width: 96%; right: 2%; top: 1%; }
+</style>

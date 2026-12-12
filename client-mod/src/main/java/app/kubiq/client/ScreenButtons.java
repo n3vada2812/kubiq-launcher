@@ -1,0 +1,51 @@
+package app.kubiq.client;
+
+import app.kubiq.client.screen.KubiqScreen;
+import app.kubiq.client.ui.Ui;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+
+/**
+ * A small "Kubiq" chip (logo + name) in the top-left corner of the pause menu that opens the
+ * Kubiq menu. Drawn in the Kubiq look instead of a blocky vanilla button. The main menu has
+ * its own Kubiq button (KubiqTitleScreen).
+ */
+final class ScreenButtons {
+	private static final Identifier LOGO = Identifier.fromNamespaceAndPath("kubiqclient", "textures/gui/logo.png");
+	private static final int X = 6, Y = 6, H = 20;
+
+	private ScreenButtons() {}
+
+	private static int width(net.minecraft.client.gui.Font font) {
+		return 6 + 12 + 6 + Ui.width(font, "Kubiq Client") + 8;
+	}
+
+	static void install() {
+		ScreenEvents.AFTER_INIT.register((mc, screen, sw, sh) -> {
+			// Pause menu opened with F3+Esc has no buttons: leave it empty there too.
+			if (!(screen instanceof PauseScreen p) || !p.showsPauseMenu()) return;
+			float f = Ui.scale(mc);
+			ScreenEvents.afterRender(screen).register((s, g, rawX, rawY, delta) -> {
+				int mx = Math.round(rawX / f), my = Math.round(rawY / f);
+				g.pose().pushMatrix();
+				g.pose().scale(f, f);
+				int w = width(mc.font);
+				boolean hover = Ui.inside(mx, my, X, Y, w, H);
+				Ui.round(g, X, Y, w, H, hover ? 0xF0262033 : 0xD01C1825);
+				g.blit(RenderPipelines.GUI_TEXTURED, LOGO, X + 6, Y + 4, 0, 0, 12, 12, 256, 256, 256, 256);
+				Ui.drawBold(g, mc.font, "Kubiq Client", X + 24, Y + 6, Ui.TEXT);
+				g.pose().popMatrix();
+			});
+			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
+				if (e.button() == 0 && Ui.inside(e.x() / f, e.y() / f, X, Y, width(mc.font), H)) {
+					mc.setScreen(new KubiqScreen(screen));
+					return false;
+				}
+				return true;
+			});
+		});
+	}
+}

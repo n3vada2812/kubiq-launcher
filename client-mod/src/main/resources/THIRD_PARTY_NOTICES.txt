@@ -1,0 +1,32 @@
+Kubiq Client – third-party mods bundled inside this jar (META-INF/jars)
+========================================================================
+
+Kubiq Client ships the following mods unmodified, as separate jar files nested in this
+jar (Fabric "jar-in-jar"). They keep their own licenses; each nested jar also contains its
+original license file where its authors included one; for those that don't (ScalableLux,
+Clumps, BadOptimizations, e4mc, FerriteCore) the license text from their source repository is
+in licenses/ in this jar, together with GPL-3.0.txt (the LGPL-3.0 builds on it).
+Source code is available at the linked pages.
+
+Mod               Version          License          Source / project page
+FerriteCore       8.2.0            MIT              https://modrinth.com/mod/ferrite-core
+Lithium           0.21.4           LGPL-3.0-only    https://modrinth.com/mod/lithium
+BadOptimizations  3.0.1            ISC              https://modrinth.com/mod/badoptimizations
+Dynamic FPS       3.11.6           MIT              https://modrinth.com/mod/dynamic-fps
+Cloth Config      21.11.153        LGPL-3.0-only    https://modrinth.com/mod/cloth-config
+FastQuit          3.1.3            MIT              https://modrinth.com/mod/fastquit
+Ksyxis            1.4.6            MIT              https://modrinth.com/mod/ksyxis
+ScalableLux       0.1.6            LGPL-3.0-only    https://modrinth.com/mod/scalablelux
+C2ME              0.3.6.0.0        LGPL-3.0-only    https://modrinth.com/mod/c2me-fabric
+Clumps            29.0.0.1         MIT              https://modrinth.com/mod/clumps
+e4mc              6.2.3            MIT              https://modrinth.com/mod/e4mc
+
+LGPL-3.0: the bundled LGPL mods are unmodified and can be replaced: put a different version
+of the mod into the mods folder and Fabric uses the newer one instead of the bundled copy.
+
+Not bundled on purpose (their licenses don't allow it): Sodium, Entity Culling, More Culling.
+Kubiq downloads the renderer (Sodium or VulkanMod) separately from Modrinth.
+
+Fonts
+Manrope (assets/kubiqclient/font/manrope-*.ttf), SIL Open Font License 1.1,
+https://github.com/sharanda/manrope, license text in licenses/Manrope-OFL.txt.

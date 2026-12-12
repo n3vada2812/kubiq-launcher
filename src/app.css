@@ -1,0 +1,374 @@
+/* Global theme. All colors and spacings live here as variables so the look can be changed in one place. */
+/*
+ * Colors are written in OKLCH (lightness, chroma, hue): equal steps in L look equally far
+ * apart to the eye, so the surface ladder below is even. Hue 295 = Kubiq's purple family.
+ * Borders are white/black with alpha, so the same border works on every surface.
+ * Brand rule: flat colors, no gradients.
+ */
+:root {
+  /* Surfaces, darkest to lightest */
+  --bg: oklch(0.17 0.014 295);
+  --bg-raised: oklch(0.195 0.017 295);
+  --bg-card: oklch(0.215 0.02 295);
+  --bg-hover: oklch(0.255 0.024 295);
+  --bg-active: oklch(0.295 0.03 295);
+  --border: oklch(1 0 0 / 0.075);
+  --border-strong: oklch(1 0 0 / 0.14);
+  /* Sidebar + title bar, caption strip on tiles, base for tinted banners, account card */
+  --bg-side: oklch(0.145 0.01 295);
+  --caption-bg: oklch(0.145 0.01 295 / 0.88);
+  --mix-base: oklch(0.185 0.016 295);
+  --bg-tint: oklch(0.255 0.06 293);
+
+  /* Depth in dark mode: shadows vanish on near-black, so raised surfaces are lighter and
+     get a faint light edge on top instead. */
+  --depth: inset 0 1px 0 oklch(1 0 0 / 0.045);
+  --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 32px oklch(0 0 0 / 0.45);
+
+  /* Text: dim is still clearly readable on every surface (contrast ≥ 7:1 on --bg) */
+  --text: oklch(0.95 0.006 295);
+  --text-dim: oklch(0.74 0.022 295);
+  --text-faint: oklch(0.6 0.028 295);
+
+  /* Brand + status colors. Status colors are the traffic light of the mod check. */
+  /* Kubiq purple #7a4cf0 = oklch(0.553 0.222 289), kept as the exact brand hex. */
+  --accent: #7a4cf0;
+  --accent-hover: oklch(0.61 0.205 289);
+  --accent-text: #ffffff;
+  /* Lighter purple for icons/text on dark backgrounds */
+  --accent-soft: oklch(0.76 0.13 289);
+  --ok: oklch(0.8 0.17 155);
+  --warn: oklch(0.79 0.16 70);
+  --danger: oklch(0.64 0.2 25);
+  --danger-hover: oklch(0.69 0.18 25);
+
+  /* One spacing scale for the whole app (4px steps) instead of random paddings */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Radii. Nested rounded things are concentric: inner radius = outer radius − the gap
+     between them (a 20px card with 12px padding holds 8px buttons). */
+  --radius-lg: 20px;
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Light design (Einstellungen → Design → Hell). Same purple, same status colors (a bit darker
+   so they stay readable on white). Only the variables change; components use them. */
+html[data-theme="light"] {
+  --bg: oklch(0.965 0.008 295);
+  --bg-raised: oklch(1 0 0);
+  --bg-card: oklch(1 0 0);
+  --bg-hover: oklch(0.94 0.016 295);
+  --bg-active: oklch(0.91 0.026 295);
+  --border: oklch(0.25 0.04 295 / 0.1);
+  --border-strong: oklch(0.25 0.04 295 / 0.2);
+  --bg-side: oklch(0.94 0.014 295);
+  --caption-bg: oklch(1 0 0 / 0.92);
+  --mix-base: oklch(0.965 0.008 295);
+  --bg-tint: oklch(0.94 0.04 293);
+  /* Light mode can use real shadows. */
+  --depth: 0 1px 2px oklch(0.3 0.05 295 / 0.06);
+  --depth-pop: 0 12px 32px oklch(0.3 0.05 295 / 0.14);
+  --text: oklch(0.2 0.03 295);
+  --text-dim: oklch(0.43 0.035 295);
+  --text-faint: oklch(0.55 0.03 295);
+  --accent-soft: oklch(0.5 0.22 289);
+  --ok: oklch(0.58 0.14 155);
+  --warn: oklch(0.6 0.14 70);
+  --danger: oklch(0.57 0.2 25);
+  color-scheme: light;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Glass designs ("glassmorphism"). "glass" = the default since 0.5.0 (dark), "glass-light" = the
+   same in white. Surfaces are see-through and whatever lies behind them is blurred, like frosted
+   glass. Behind everything sit big, soft purple lights (body::before/::after below). They are
+   flat-colored circles made soft with a blur filter, so the brand rule (no gradients) holds.
+   Real blur (backdrop-filter) is only on floating things and the frame (sidebar, title bar,
+   dialogs, menus, notices): on every card it would cost GPU time for little gain, because the
+   background under the cards is already soft.
+   Cards and tiles stay nearly solid: the glass is the frame and what floats above it, not every
+   card ("glassmorphism cards" everywhere is a known generic look and costs readability). */
+html[data-theme="glass"] {
+  --bg: oklch(0.13 0.02 292);
+  --bg-raised: oklch(0.24 0.03 295 / 0.62);
+  --bg-card: oklch(0.22 0.025 295 / 0.78);
+  --bg-hover: oklch(1 0 0 / 0.08);
+  --bg-active: oklch(1 0 0 / 0.13);
+  --border: oklch(1 0 0 / 0.1);
+  --border-strong: oklch(1 0 0 / 0.18);
+  --bg-side: oklch(0.16 0.02 295 / 0.55);
+  --caption-bg: oklch(0.14 0.015 295 / 0.7);
+  --mix-base: oklch(0.2 0.025 295);
+  --bg-tint: oklch(0.32 0.08 293 / 0.5);
+  /* Glass edge: a thin bright line on top (light hits the edge) + a soft drop shadow. */
+  --depth: inset 0 1px 0 oklch(1 0 0 / 0.09);
+  --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 16px 40px oklch(0 0 0 / 0.45);
+  /* The lights behind the glass. */
+  --glow-1: oklch(0.55 0.22 289 / 0.55);
+  --glow-2: oklch(0.42 0.2 295 / 0.75);
+  --glow-3: oklch(0.55 0.2 305 / 0.28);
+  --scrim: oklch(0.1 0.02 295 / 0.45);
+  color-scheme: dark;
+}
+/* White glass: frosted white panels over pale lilac lights. Text and status colors are the
+   ones from the light design, so everything stays as readable as there. */
+html[data-theme="glass-light"] {
+  --bg: oklch(0.97 0.012 295);
+  --bg-raised: oklch(1 0 0 / 0.66);
+  --bg-card: oklch(1 0 0 / 0.8);
+  --bg-hover: oklch(0.3 0.05 295 / 0.06);
+  --bg-active: oklch(0.3 0.05 295 / 0.11);
+  --border: oklch(1 0 0 / 0.7);
+  --border-strong: oklch(0.3 0.05 295 / 0.16);
+  --bg-side: oklch(1 0 0 / 0.45);
+  --caption-bg: oklch(1 0 0 / 0.78);
+  --mix-base: oklch(0.97 0.012 295);
+  --bg-tint: oklch(0.93 0.05 293 / 0.7);
+  --depth: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 1px 3px oklch(0.3 0.05 295 / 0.08);
+  --depth-pop: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 16px 40px oklch(0.3 0.06 295 / 0.16);
+  --text: oklch(0.2 0.03 295);
+  --text-dim: oklch(0.42 0.035 295);
+  --text-faint: oklch(0.53 0.03 295);
+  --accent-soft: oklch(0.5 0.22 289);
+  --ok: oklch(0.58 0.14 155);
+  --warn: oklch(0.6 0.14 70);
+  --danger: oklch(0.57 0.2 25);
+  --glow-1: oklch(0.78 0.13 289 / 0.6);
+  --glow-2: oklch(0.84 0.09 295 / 0.7);
+  --glow-3: oklch(0.86 0.08 305 / 0.55);
+  --scrim: oklch(0.35 0.05 295 / 0.25);
+  color-scheme: light;
+  color: var(--text);
+}
+html:is([data-theme="glass"], [data-theme="glass-light"]) {
+  --glass-blur: blur(22px) saturate(150%);
+  background: var(--bg);
+}
+html:is([data-theme="glass"], [data-theme="glass-light"]) body { background: transparent; }
+html:is([data-theme="glass"], [data-theme="glass-light"]) body::before,
+html:is([data-theme="glass"], [data-theme="glass-light"]) body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(110px);
+  pointer-events: none;
+}
+/* Big purple light top right + a second one bottom left (the box-shadow is a copy of the circle). */
+html:is([data-theme="glass"], [data-theme="glass-light"]) body::before {
+  width: 620px; height: 620px; right: -140px; top: -180px;
+  background: var(--glow-1);
+  box-shadow: -760px 640px 0 -60px var(--glow-2);
+}
+/* Small violet light in the middle, so the glass has something to blur. All lights stay in the
+   purple family on purpose: purple-to-blue/pink blends are the "every AI app" look. */
+html:is([data-theme="glass"], [data-theme="glass-light"]) body::after {
+  width: 360px; height: 360px; left: 38%; top: 42%;
+  background: var(--glow-3);
+}
+html:is([data-theme="glass"], [data-theme="glass-light"]) :is(.side, .titlebar, .overlay > .dialog, .overlay > .confirm, .menu, .packmenu, .target-menu, .toast, .inspector) {
+  backdrop-filter: var(--glass-blur);
+}
+/* Dialog backdrops: lighter and blurred instead of a plain dark sheet. */
+html:is([data-theme="glass"], [data-theme="glass-light"]) .overlay > .backdrop { background: var(--scrim) !important; backdrop-filter: blur(6px); }
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; }
+
+/* One calm font for everything (Manrope, bundled via @fontsource, works offline).
+   Headings are just bolder text, no big "hero" lettering. --font-display stays as an alias
+   so components that use it get the same font. */
+:root { --font: "Manrope Variable", "Segoe UI", system-ui, sans-serif; --font-display: var(--font); }
+h1, h2, h3 { font-family: var(--font); font-weight: 700; letter-spacing: -0.01em; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* Keyboard users see where they are; mouse clicks don't leave a ring. */
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+input:focus-visible, select:focus-visible { outline: none; }
+
+input, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--s2) var(--s3);
+  outline: none;
+}
+input:hover, select:hover { border-color: var(--border-strong); }
+input:focus, select:focus { border-color: var(--accent); }
+
+/* Buttons: icon + text side by side. Hover changes the background, it doesn't "fade". */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  height: 36px;
+  padding: 0 var(--s4);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  box-shadow: var(--depth);
+}
+.btn:hover:not(:disabled) { background: var(--bg-active); border-color: var(--border-strong); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: white; }
+.btn.danger:hover:not(:disabled) { background: var(--danger-hover); border-color: var(--danger-hover); }
+.btn.small { height: 30px; padding: 0 var(--s3); font-size: 13px; }
+
+/* Square button with only an icon (needs an aria-label). */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+}
+.icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+
+.overlay > .dialog, .overlay > .confirm { border-radius: var(--radius-lg) !important; box-shadow: var(--depth-pop); }
+
+/* Motion is a setting (Einstellungen → Animationen). Default "calm" (on). With "off",
+   hover/state changes happen instantly; only loading indicators (spinner, progress bar)
+   still move, so you can see work going on. */
+html:not([data-motion="calm"]) *,
+html:not([data-motion="calm"]) *::before,
+html:not([data-motion="calm"]) *::after { transition: none !important; }
+
+/* Motion tokens. Rules of thumb, so new animations feel like the old ones:
+   - Things that appear use --ease-out (fast start, soft landing): they react at once.
+   - Things that move from A to B while visible use --ease-in-out.
+   - Exits are ~20 % shorter than entrances: once you've decided, get out of the way.
+   - No bounce on everyday UI. Popovers start at scale 0.95, never at 0 (nothing in real
+     life grows out of nothing). */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur: 0.2s;
+}
+
+/* "Ruhig": short, quiet transitions (all under 0.2 s), no bouncing, no endless loops. */
+html[data-motion="calm"] :is(button, a, input, select, textarea, [role="button"]) {
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.15s var(--ease-out);
+}
+/* Press feedback: buttons give a little under the click (0.97, not less: subtle, not toy-like).
+   Transform only, so nothing around the button moves. */
+html[data-motion="calm"] :is(.btn, .icon-btn):active:not(:disabled) { transform: scale(0.97); }
+
+/* Lets height: auto (and other keyword sizes) be animated, e.g. panels that open. */
+html[data-motion="calm"] { interpolate-size: allow-keywords; }
+
+/* Dialogs: the dark backdrop fades, the box comes up from 0.95 (not from 0). */
+html[data-motion="calm"] .overlay { animation: fade-in var(--dur) var(--ease-out); }
+html[data-motion="calm"] .overlay > :is(.dialog, .confirm) { animation: pop-in-095 var(--dur) var(--ease-out); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in-095 { from { opacity: 0; transform: scale(0.95); } }
+
+/* Dropdown menus: 150 ms, growing out of the button that opened them (transform-origin =
+   the corner next to the trigger; menus that open upward set their own origin). */
+html[data-motion="calm"] :is(.menu, .packmenu, .target-menu) {
+  transform-origin: top right;
+  animation: pop-in-095 0.15s var(--ease-out);
+}
+
+/* Lists that fill in: rows arrive one after another, 30 ms apart (capped at 10, so a long
+   list doesn't keep you waiting). "backwards" = during the delay the start state shows, and
+   afterwards the element is free again (hover transforms still work). Keyed lists: only new
+   rows animate, not every row on each filter change. */
+html[data-motion="calm"] .stagger > * { animation: rise-in 0.24s var(--ease-out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(6) { animation-delay: 150ms; }
+.stagger > :nth-child(7) { animation-delay: 180ms; }
+.stagger > :nth-child(8) { animation-delay: 210ms; }
+.stagger > :nth-child(9) { animation-delay: 240ms; }
+.stagger > :nth-child(n + 10) { animation-delay: 270ms; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Error: a short sideways shake (0.35 s) so you notice what went wrong. */
+html[data-motion="calm"] :is(.shake, div.err, p.err, .err-banner, div.error, p.error, .notice.bad) { animation: shake 0.35s var(--ease-out); }
+@keyframes shake {
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+/* Success: the check mark draws itself (the check path is short, 24 units cover it). */
+html[data-motion="calm"] .draw-check path { stroke-dasharray: 24; animation: draw 0.3s var(--ease-out) 0.08s backwards; }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+/* GoArrow.svelte: › at rest, opens into → while the mouse is on its button. */
+.go-arrow { flex-shrink: 0; margin-right: -2px; }
+.go-arrow path { transform-box: fill-box; transition: transform 0.18s var(--ease-out), opacity 0.18s var(--ease-out); }
+.go-arrow .shaft { transform-origin: left center; transform: scaleX(0); opacity: 0; }
+.go-arrow .tip { transform: translateX(-3px); }
+:is(button, a):hover:not(:disabled) .go-arrow .shaft { transform: none; opacity: 1; }
+:is(button, a):hover:not(:disabled) .go-arrow .tip { transform: none; }
+
+/* "Working on it" text (launch stages): a soft light runs over the letters. It's a mask (the
+   text gets a bit fainter, then back), not a colored gradient, so the brand rule holds. */
+html[data-motion="calm"] .shimmer-text {
+  mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.45) 50%, #000 60%);
+  mask-size: 300% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes shimmer { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+
+/* Theme switch in one frame: api.applyTheme sets this class for a moment, so hundreds of
+   color transitions don't all fade separately. */
+html.no-transitions *, html.no-transitions *::before, html.no-transitions *::after { transition: none !important; }
+/* New page content fades in a little when you switch pages. */
+html[data-motion="calm"] main > * { animation: page-in 0.16s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Windows "Animationen anzeigen: Aus" wins over our setting. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion="calm"] *, html[data-motion="calm"] *::before, html[data-motion="calm"] *::after {
+    transition: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+/* Light design: pictures with a pale backdrop (mod icons, world icons) melt into the card. */
+html:is([data-theme="light"], [data-theme="glass-light"]) :is(.mod-icon-img, .wicon img) { mix-blend-mode: multiply; }
+
+/* Rows that scroll sideways fade out at the edge instead of being cut hard (a mask, not a
+   visible color gradient). */
+.fade-x { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }

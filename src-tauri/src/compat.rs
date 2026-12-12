@@ -1,0 +1,856 @@
+//! Stage 5: the compatibility checker.
+//!
+//! Before playing, every mod in an instance gets a color:
+//! - 🟢 ok       – everything it needs is there
+//! - 🟠 warn     – should start, but the authors know about problems
+//! - 🔴 error    – the game will (almost certainly) not start
+//! - ⚫ unknown  – the jar doesn't describe itself, so we can't tell
+//!
+//! What we check (all from the metadata in `modmeta.rs`, nothing is guessed from names):
+//! - made for this loader?  (a Forge mod in a Fabric instance → red)
+//! - every required mod installed, switched on and in a fitting version (incl. Minecraft/loader)
+//! - nothing installed that the mod "breaks"/is "incompatible" with (→ red) or "conflicts"/
+//!   is "discouraged" with (→ orange)
+//! - the same mod installed twice
+//! - a small built-in list of well-known conflicts that the mods don't declare themselves
+//!   (`known_conflicts.json`)
+//! The check only reads files; it never changes anything.
+
+use crate::instances::{self, Loader};
+use crate::modmeta::{self, DepKind, JarMeta, Kind, ModMeta, Req};
+use serde::{Deserialize, Serialize};
+use std::cmp::Ordering::{self, Equal, Greater, Less};
+use std::collections::HashMap;
+use tauri::AppHandle;
+
+// ───────────────────────── versions ─────────────────────────
+
+/// Compares versions roughly like the loaders do: "1.10" > "1.9", "1.0-beta" < "1.0",
+/// build info after "+" is ignored, a leading "v" too.
+pub fn cmp_versions(a: &str, b: &str) -> Ordering {
+    fn split(v: &str) -> (&str, Option<&str>) {
+        let v = v.trim().trim_start_matches(['v', 'V']);
+        let v = v.split('+').next().unwrap_or(v);
+        match v.split_once('-') {
+            Some((core, pre)) => (core, Some(pre)),
+            None => (v, None),
+        }
+    }
+    fn cmp_parts(a: &str, b: &str) -> Ordering {
+        let (a, b): (Vec<&str>, Vec<&str>) = (a.split('.').collect(), b.split('.').collect());
+        for i in 0..a.len().max(b.len()) {
+            let (x, y) = (a.get(i).copied().unwrap_or("0"), b.get(i).copied().unwrap_or("0"));
+            let o = match (x.parse::<u64>(), y.parse::<u64>()) {
+                (Ok(x), Ok(y)) => x.cmp(&y),
+                (Ok(_), Err(_)) => Less, // numbers sort before words (semver rule)
+                (Err(_), Ok(_)) => Greater,
+                (Err(_), Err(_)) => x.cmp(y),
+            };
+            if o != Equal {
+                return o;
+            }
+        }
+        Equal
+    }
+    let ((ca, pa), (cb, pb)) = (split(a), split(b));
+    match cmp_parts(ca, cb) {
+        Equal => match (pa, pb) {
+            (None, None) => Equal,
+            (None, Some(_)) => Greater, // a release is newer than its betas
+            (Some(_), None) => Less,
+            (Some(x), Some(y)) => cmp_parts(x, y),
+        },
+        o => o,
+    }
+}
+
+/// One Fabric condition like ">=0.90", "~1.21", "^2.0", "1.21.x" or "1.0.0".
+fn fabric_single(pred: &str, v: &str) -> bool {
+    let pred = pred.trim();
+    if pred.is_empty() || pred == "*" {
+        return true;
+    }
+    let (op, target) = ["<=", ">=", "<", ">", "=", "~", "^"]
+        .iter()
+        .find_map(|op| pred.strip_prefix(op).map(|rest| (*op, rest.trim())))
+        .unwrap_or(("", pred));
+    let core_of = |s: &str| s.split(['-', '+']).next().unwrap_or("").to_string();
+
+    // Wildcards: "1.21.x" matches every 1.21.something.
+    if matches!(op, "" | "=") {
+        let want = core_of(target);
+        let want: Vec<&str> = want.split('.').collect();
+        if let Some(pos) = want.iter().position(|p| matches!(*p, "x" | "X" | "*")) {
+            let have = core_of(v);
+            let have: Vec<&str> = have.split('.').collect();
+            return (0..pos).all(|i| cmp_versions(have.get(i).copied().unwrap_or("0"), want[i]) == Equal);
+        }
+    }
+    let o = cmp_versions(v, target);
+    match op {
+        ">=" => o != Less,
+        "<=" => o != Greater,
+        ">" => o == Greater,
+        "<" => o == Less,
+        // "~1.21.3" = at least 1.21.3 but below 1.22; "^2.1" = at least 2.1 but below 3.
+        "~" | "^" => {
+            if o == Less {
+                return false;
+            }
+            let nums: Vec<u64> = core_of(target).split('.').map(|p| p.parse().unwrap_or(0)).collect();
+            let upper = if op == "~" && nums.len() >= 2 {
+                format!("{}.{}", nums[0], nums[1] + 1)
+            } else {
+                format!("{}", nums.first().copied().unwrap_or(0) + 1)
+            };
+            cmp_versions(v, &upper) == Less
+        }
+        _ => o == Equal,
+    }
+}
+
+pub fn fabric_matches(any_of: &[String], v: &str) -> bool {
+    any_of.is_empty() || any_of.iter().any(|p| p.split_whitespace().all(|s| fabric_single(s, v)))
+}
+
+/// Maven ranges as Forge uses them: "[1.20,1.21)" (from 1.20, below 1.21), "[47,)" (47 or newer),
+/// "[1.0]" (exactly), several ranges separated by commas = any of them.
+pub fn maven_matches(spec: &str, v: &str) -> bool {
+    let spec = spec.trim();
+    if !spec.starts_with(['[', '(']) {
+        return true; // "*", "" or a bare "1.0" – Forge treats those as "any version"
+    }
+    let mut rest = spec;
+    while let Some(start) = rest.find(['[', '(']) {
+        let Some(len) = rest[start..].find([']', ')']) else { return true };
+        let end = start + len;
+        let inner = &rest[start + 1..end];
+        let (lo_inc, hi_inc) = (rest.as_bytes()[start] == b'[', rest.as_bytes()[end] == b']');
+        let ok = match inner.split_once(',') {
+            None => cmp_versions(v, inner) == Equal,
+            Some((lo, hi)) => {
+                let (lo, hi) = (lo.trim(), hi.trim());
+                (lo.is_empty() || matches!((cmp_versions(v, lo), lo_inc), (Greater, _) | (Equal, true)))
+                    && (hi.is_empty() || matches!((cmp_versions(v, hi), hi_inc), (Less, _) | (Equal, true)))
+            }
+        };
+        if ok {
+            return true;
+        }
+        rest = &rest[end + 1..];
+    }
+    false
+}
+
+/// Does `version` fit? Unknown versions count as fitting – we only complain when we're sure.
+pub(crate) fn req_matches(req: &Req, version: Option<&str>) -> bool {
+    match (req, version) {
+        (Req::Any, _) | (_, None) => true,
+        (Req::Fabric(list), Some(v)) => fabric_matches(list, v),
+        (Req::Maven(spec), Some(v)) => maven_matches(spec, v),
+    }
+}
+
+/// One Fabric condition for humans: ">=0.90" → "≥ 0.90", "1.2.3" → "genau 1.2.3".
+fn fabric_piece_text(s: &str) -> String {
+    if let Some(v) = s.strip_prefix(">=") {
+        format!("≥ {v}")
+    } else if let Some(v) = s.strip_prefix("<=") {
+        format!("≤ {v}")
+    } else if let Some(v) = s.strip_prefix('<') {
+        format!("unter {v}")
+    } else if let Some(v) = s.strip_prefix('>') {
+        tr!("über {v}", "above {v}")
+    } else if s.starts_with(|c: char| c.is_ascii_digit()) && !s.contains(['x', 'X', '*']) {
+        format!("genau {s}")
+    } else {
+        s.to_string()
+    }
+}
+
+/// Human-readable version requirement, e.g. "≥ 0.90" or "1.20 bis unter 1.21". Empty for "any".
+fn describe_req(req: &Req) -> String {
+    match req {
+        Req::Any => String::new(),
+        Req::Fabric(list) => {
+            let parts: Vec<String> = list
+                .iter()
+                .filter(|p| !p.trim().is_empty() && p.trim() != "*")
+                .map(|p| p.split_whitespace().map(fabric_piece_text).collect::<Vec<_>>().join(&tr!(" und ", " and ")))
+                .collect();
+            parts.join(" oder ")
+        }
+        Req::Maven(spec) => {
+            let s = spec.trim();
+            let Some(inner) = s.strip_prefix(['[', '(']).and_then(|x| x.strip_suffix([']', ')'])) else { return String::new() };
+            if inner.contains(['[', '(', ']', ')']) {
+                return s.to_string(); // several ranges – show as written
+            }
+            let (lo_inc, hi_inc) = (s.starts_with('['), s.ends_with(']'));
+            match inner.split_once(',') {
+                None => format!("genau {inner}"),
+                Some((lo, hi)) => match (lo.trim(), hi.trim()) {
+                    ("", "") => String::new(),
+                    (lo, "") => format!("{} {lo}", if lo_inc { "≥" } else { ">" }),
+                    ("", hi) => format!("{} {hi}", if hi_inc { "≤" } else { "<" }),
+                    (lo, hi) if hi_inc => format!("{lo} bis {hi}"),
+                    (lo, hi) => tr!("{lo} bis unter {hi}", "{lo} to below {hi}"),
+                },
+            }
+        }
+    }
+}
+
+// ───────────────────────── report types ─────────────────────────
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Ok,
+    Disabled,
+    Unknown,
+    Warn,
+    Error,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    Info,
+    Warn,
+    Error,
+}
+
+/// A one-click repair the UI can offer.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Fix {
+    /// "install" (target = Modrinth slug), "enable" (target = file name)
+    /// or "loader" (switch the instance to the newest loader version, target unused)
+    pub action: &'static str,
+    pub target: String,
+    pub label: String,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Problem {
+    pub level: Level,
+    pub text: String,
+    pub fix: Option<Fix>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ModReport {
+    pub file_name: String,
+    pub status: Status,
+    pub mod_id: Option<String>,
+    pub name: Option<String>,
+    pub version: Option<String>,
+    pub problems: Vec<Problem>,
+}
+
+/// One file in the mods folder.
+#[derive(Clone)]
+pub struct JarInfo {
+    pub file_name: String,
+    pub enabled: bool,
+    pub meta: JarMeta,
+}
+
+// ───────────────────────── the rules ─────────────────────────
+
+/// Which metadata kinds the instance's loader reads, best first.
+fn accepted_kinds(loader: Loader, game: &str) -> Vec<Kind> {
+    match loader {
+        Loader::Fabric => vec![Kind::Fabric],
+        // Quilt runs Fabric mods too.
+        Loader::Quilt => vec![Kind::Quilt, Kind::Fabric],
+        Loader::Forge if cmp_versions(game, "1.13") == Less => vec![Kind::LegacyForge],
+        Loader::Forge => vec![Kind::Forge],
+        // NeoForge still read Forge's mods.toml until Minecraft 1.20.4.
+        Loader::NeoForge if cmp_versions(game, "1.20.5") == Less => vec![Kind::NeoForge, Kind::Forge],
+        Loader::NeoForge => vec![Kind::NeoForge],
+        Loader::Vanilla => Vec::new(),
+    }
+}
+
+/// The descriptions in this jar that the loader will actually use.
+fn chosen<'a>(metas: &'a [ModMeta], accepted: &[Kind]) -> Vec<&'a ModMeta> {
+    for kind in accepted {
+        let found: Vec<&ModMeta> = metas.iter().filter(|m| m.kind == *kind).collect();
+        if !found.is_empty() {
+            return found;
+        }
+    }
+    Vec::new()
+}
+
+/// Something that counts as installed: a mod, something bundled in a mod, or the game/loader itself.
+struct Provider {
+    name: String,
+    version: Option<String>,
+    /// File it lives in; None for Minecraft/loader/Java.
+    file: Option<String>,
+}
+
+/// MixinExtras version that a Fabric Loader version ships inside itself (since 0.15.0),
+/// so mods that "need mixinextras" are satisfied without a separate jar. Rounded down to
+/// the first version each loader line shipped, which is what mods ask for in practice.
+fn fabric_mixinextras(loader_version: &str) -> Option<&'static str> {
+    if cmp_versions(loader_version, "0.17.0") != Ordering::Less {
+        Some("0.5.0")
+    } else if cmp_versions(loader_version, "0.16.0") != Ordering::Less {
+        Some("0.4.1")
+    } else if cmp_versions(loader_version, "0.15.0") != Ordering::Less {
+        Some("0.3.2")
+    } else {
+        None
+    }
+}
+
+/// Minecraft, the loader and Java are always "installed".
+fn builtins(loader: Loader, game: &str, loader_version: Option<&str>, java: Option<u32>) -> Vec<(&'static str, &'static str, Option<String>)> {
+    // Forge versions are stored as "1.20.1-47.4.28"; mods compare against "47.4.28".
+    let lv = loader_version.map(|v| v.strip_prefix(&format!("{game}-")).unwrap_or(v).to_string());
+    let mut list = vec![("minecraft", "Minecraft", Some(game.to_string())), ("java", "Java", java.map(|j| j.to_string()))];
+    match loader {
+        Loader::Fabric => {
+            if let Some(mx) = lv.as_deref().and_then(fabric_mixinextras) {
+                list.push(("mixinextras", crate::i18n::pick("MixinExtras (im Fabric Loader)", "MixinExtras (in Fabric Loader)"), Some(mx.to_string())));
+            }
+            list.push(("fabricloader", "Fabric Loader", lv));
+        }
+        Loader::Quilt => {
+            list.push(("quilt_loader", "Quilt Loader", lv));
+            list.push(("fabricloader", "Fabric Loader", None)); // Quilt pretends to be Fabric for Fabric mods
+            list.push(("mixinextras", crate::i18n::pick("MixinExtras (im Quilt Loader)", "MixinExtras (in Quilt Loader)"), None));
+        }
+        Loader::Forge => {
+            list.push(("forge", "Forge", lv));
+            list.extend([("javafml", "Forge", None), ("fml", "Forge", None), ("mcp", "Minecraft", None)]);
+        }
+        Loader::NeoForge => {
+            list.push(("neoforge", "NeoForge", lv));
+            list.extend([("forge", "NeoForge", None), ("javafml", "NeoForge", None), ("fml", "NeoForge", None)]);
+        }
+        Loader::Vanilla => {}
+    }
+    list
+}
+
+/// Fabric API is one download that contains ~50 small modules ("fabric-networking-api-v1", …).
+fn is_fabric_api_module(id: &str) -> bool {
+    id == "fabric" || (id.starts_with("fabric-") && id != "fabric-language-kotlin")
+}
+
+/// Nicer name for a mod that isn't installed (we only know its id).
+fn missing_name(id: &str) -> String {
+    if is_fabric_api_module(id) || id == "fabric-api" {
+        return "Fabric API".into();
+    }
+    match id {
+        "cloth-config" | "cloth-config2" | "cloth_config" => "Cloth Config".into(),
+        "architectury" => "Architectury API".into(),
+        "fabric-language-kotlin" => "Fabric Language Kotlin".into(),
+        "kotlinforforge" => "Kotlin for Forge".into(),
+        "geckolib" => "GeckoLib".into(),
+        // "cloth_config" → "Cloth Config": a readable guess until the mod is installed.
+        _ => id
+            .split(['-', '_'])
+            .filter(|w| !w.is_empty())
+            .map(|w| {
+                let mut chars = w.chars();
+                chars.next().map(|first| first.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+            })
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
+}
+
+/// Our best guess for the Modrinth project of a missing mod: most mods use their id as slug.
+fn modrinth_slug(id: &str) -> String {
+    if is_fabric_api_module(id) {
+        return "fabric-api".into();
+    }
+    match id {
+        "cloth_config" | "cloth-config2" => "cloth-config".into(),
+        _ => id.replace('_', "-"),
+    }
+}
+
+#[derive(Deserialize)]
+struct KnownConflict {
+    mods: [String; 2],
+    level: Level,
+    text: String,
+}
+
+fn known_conflicts() -> Vec<KnownConflict> {
+    serde_json::from_str(include_str!("known_conflicts.json")).unwrap_or_default()
+}
+
+/// The actual check. Pure function (no files, no network) so it can be tested directly.
+/// `java` = major version of the Java this instance starts with (None = not known yet).
+pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Option<u32>, jars: &[JarInfo]) -> Vec<ModReport> {
+    let accepted = accepted_kinds(loader, game);
+    let picked: Vec<Vec<&ModMeta>> = jars.iter().map(|j| chosen(&j.meta.own, &accepted)).collect();
+
+    // 1. What is installed and switched on?
+    let mut present: HashMap<String, Provider> = HashMap::new();
+    let builtin = builtins(loader, game, loader_version, java);
+    // MixinExtras inside the loader is only a fallback: a separately installed (newer) jar wins,
+    // like in the real loader. So it is added after the jars, below.
+    for (id, name, version) in builtin.iter().filter(|(id, _, _)| *id != "mixinextras") {
+        present.insert(id.to_string(), Provider { name: name.to_string(), version: version.clone(), file: None });
+    }
+    let mut owners: HashMap<&str, Vec<usize>> = HashMap::new(); // mod id → jars that contain it (top level)
+    for (i, jar) in jars.iter().enumerate().filter(|(_, j)| j.enabled) {
+        for m in &picked[i] {
+            owners.entry(m.id.as_str()).or_default().push(i);
+            let provider = || Provider { name: m.name.clone(), version: m.version.clone(), file: Some(jar.file_name.clone()) };
+            present.entry(m.id.clone()).or_insert_with(provider);
+            for p in &m.provides {
+                present.entry(p.clone()).or_insert_with(provider);
+            }
+        }
+    }
+    // Bundled mods only after all top-level ones, so a separately installed copy wins.
+    for jar in jars.iter().filter(|j| j.enabled) {
+        for m in jar.meta.nested.iter().filter(|m| accepted.contains(&m.kind)) {
+            let provider = || Provider { name: m.name.clone(), version: m.version.clone(), file: Some(jar.file_name.clone()) };
+            present.entry(m.id.clone()).or_insert_with(provider);
+            for p in &m.provides {
+                present.entry(p.clone()).or_insert_with(provider);
+            }
+        }
+    }
+    for (id, name, version) in builtin.iter().filter(|(id, _, _)| *id == "mixinextras") {
+        present.entry(id.to_string()).or_insert_with(|| Provider { name: name.to_string(), version: version.clone(), file: None });
+    }
+    // Switched off mods: (name, file) – to say "is there, but switched off".
+    let mut disabled: HashMap<&str, (&str, &str)> = HashMap::new();
+    for (i, jar) in jars.iter().enumerate().filter(|(_, j)| !j.enabled) {
+        for m in &picked[i] {
+            disabled.entry(m.id.as_str()).or_insert((m.name.as_str(), jar.file_name.as_str()));
+        }
+    }
+    let is_builtin = |id: &str| builtin.iter().any(|(b, _, _)| *b == id);
+    let conflicts = known_conflicts();
+
+    // 2. Judge every jar.
+    let mut reports = Vec::new();
+    for (i, jar) in jars.iter().enumerate() {
+        let first = picked[i].first().copied().or(jar.meta.own.first());
+        let mut report = ModReport {
+            file_name: jar.file_name.clone(),
+            status: Status::Ok,
+            mod_id: first.map(|m| m.id.clone()),
+            name: first.map(|m| m.name.clone()),
+            version: first.and_then(|m| m.version.clone()),
+            problems: Vec::new(),
+        };
+        let mut problems: Vec<Problem> = Vec::new();
+        let mut add = |level: Level, text: String, fix: Option<Fix>| {
+            let p = Problem { level, text, fix };
+            if !problems.contains(&p) {
+                problems.push(p);
+            }
+        };
+
+        if !jar.enabled {
+            report.status = Status::Disabled;
+            reports.push(report);
+            continue;
+        }
+        if picked[i].is_empty() {
+            if jar.meta.own.is_empty() {
+                add(Level::Info, tr!("Die Datei enthält keine Mod-Infos und kann deshalb nicht geprüft werden.", "The file has no mod info, so it can't be checked."), None);
+            } else {
+                let mut kinds: Vec<&str> = jar.meta.own.iter().map(|m| m.kind.label()).collect();
+                kinds.dedup();
+                let name = report.name.clone().unwrap_or_else(|| jar.file_name.clone());
+                let extra = if loader == Loader::NeoForge && kinds == ["Forge"] {
+                    crate::i18n::pick(" NeoForge lädt ab Minecraft 1.20.5 keine Forge-Mods mehr.", " From Minecraft 1.20.5 on, NeoForge no longer loads Forge mods.")
+                } else {
+                    ""
+                };
+                add(
+                    Level::Error,
+                    tr!("{name} ist ein {}-Mod, diese Instanz nutzt aber {}.{extra}", "{name} is a {} mod, but this instance uses {}.{extra}", kinds.join("/"), loader.label()),
+                    None,
+                );
+            }
+        }
+
+        // The jar's classes were compiled for a newer Java than the game runs on → instant crash
+        // ("UnsupportedClassVersionError"). Only checked for mods that belong to this loader.
+        if let (Some(need), Some(have)) = (jar.meta.java, java) {
+            if need > have && !picked[i].is_empty() {
+                let name = report.name.clone().unwrap_or_else(|| jar.file_name.clone());
+                add(Level::Error, tr!("{name} braucht Java {need}, Minecraft {game} startet hier aber mit Java {have}. Nimm eine ältere Version des Mods.", "{name} needs Java {need}, but Minecraft {game} runs with Java {have} here. Use an older version of the mod."), None);
+            }
+        }
+
+        for m in &picked[i] {
+            if let Some(others) = owners.get(m.id.as_str()).filter(|o| o.len() > 1) {
+                let files: Vec<&str> = others.iter().filter(|&&o| o != i).map(|&o| jars[o].file_name.as_str()).collect();
+                add(Level::Error, tr!("{} ist doppelt installiert (auch: {}). Lösch eine Datei.", "{} is installed twice (also: {}). Delete one file.", m.name, files.join(", ")), None);
+            }
+            if m.server_only {
+                add(Level::Warn, tr!("{} läuft nur auf Servern und tut im Spiel selbst nichts.", "{} only runs on servers and does nothing in the game itself.", m.name), None);
+            }
+            for d in &m.deps {
+                if d.id == m.id {
+                    continue;
+                }
+                let range = describe_req(&d.req);
+                let spaced = if range.is_empty() { String::new() } else { format!(" {range}") };
+                let found = present.get(&d.id);
+                match d.kind {
+                    DepKind::Required | DepKind::Optional => match found {
+                        Some(p) if !req_matches(&d.req, p.version.as_deref()) => {
+                            let have = p.version.clone().unwrap_or_default();
+                            let text = if d.id == "minecraft" {
+                                tr!("{} ist für Minecraft {range} gemacht, die Instanz hat {have}.", "{} is made for Minecraft {range}, the instance has {have}.", m.name)
+                            } else if is_builtin(&d.id) {
+                                tr!("{} braucht {}{spaced}, die Instanz hat {have}.", "{} needs {}{spaced}, the instance has {have}.", m.name, p.name)
+                            } else {
+                                tr!("{} braucht {}{spaced}, installiert ist {have}.", "{} needs {}{spaced}, installed is {have}.", m.name, p.name)
+                            };
+                            // Mod loader too old → one click to the newest loader version.
+                            let loader_fix = (p.file.is_none() && ["fabricloader", "quilt_loader", "forge", "neoforge"].contains(&d.id.as_str()))
+                                .then(|| Fix { action: "loader", target: String::new(), label: format!("{} aktualisieren", p.name) });
+                            add(Level::Error, text, loader_fix);
+                        }
+                        Some(_) => {}
+                        None if d.kind == DepKind::Optional => {}
+                        None => match disabled.get(d.id.as_str()) {
+                            Some((name, file)) => add(
+                                Level::Error,
+                                tr!("{} braucht {name}, aber {name} ist ausgeschaltet.", "{} needs {name}, but {name} is switched off.", m.name),
+                                Some(Fix { action: "enable", target: file.to_string(), label: format!("{name} einschalten") }),
+                            ),
+                            None => {
+                                let name = missing_name(&d.id);
+                                let fix = (!is_builtin(&d.id)).then(|| Fix {
+                                    action: "install",
+                                    target: modrinth_slug(&d.id),
+                                    label: format!("{name} installieren"),
+                                });
+                                add(Level::Error, tr!("{} braucht {name}{spaced}, ist aber nicht installiert.", "{} needs {name}{spaced}, but it is not installed.", m.name), fix);
+                            }
+                        },
+                    },
+                    DepKind::Breaks | DepKind::Conflicts => {
+                        let Some(p) = found.filter(|p| p.file.as_deref() != Some(jar.file_name.as_str())) else { continue };
+                        if !req_matches(&d.req, p.version.as_deref()) {
+                            continue;
+                        }
+                        let which = if d.id == "minecraft" || is_builtin(&d.id) {
+                            format!("{} {}", p.name, p.version.clone().unwrap_or_default()).trim().to_string()
+                        } else {
+                            p.name.clone()
+                        };
+                        if d.kind == DepKind::Breaks {
+                            add(Level::Error, tr!("{} verträgt sich nicht mit {which}.", "{} doesn't work together with {which}.", m.name), None);
+                        } else {
+                            add(Level::Warn, tr!("{} kann Probleme mit {which} machen (sagen die Entwickler).", "{} can cause problems with {which} (say its developers).", m.name), None);
+                        }
+                    }
+                }
+            }
+            for c in &conflicts {
+                let other = if c.mods[0] == m.id { &c.mods[1] } else if c.mods[1] == m.id { &c.mods[0] } else { continue };
+                if owners.get(other.as_str()).is_some_and(|o| o.iter().any(|&x| x != i)) {
+                    add(c.level, c.text.clone(), None);
+                }
+            }
+        }
+
+        report.status = if problems.iter().any(|p| p.level == Level::Error) {
+            Status::Error
+        } else if problems.iter().any(|p| p.level == Level::Warn) {
+            Status::Warn
+        } else if picked[i].is_empty() {
+            Status::Unknown
+        } else {
+            Status::Ok
+        };
+        report.problems = problems;
+        reports.push(report);
+    }
+    reports
+}
+
+/// Which Java (major version) Minecraft `game` starts with in Kubiq. Mojang writes it into the
+/// version file, which is on disk after the first launch. Before that we use the known ranges.
+pub fn instance_java(meta: &std::path::Path, game: &str) -> Option<u32> {
+    let file = meta.join("versions").join(game).join(format!("{game}.json"));
+    let from_file = std::fs::read(&file)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v["javaVersion"]["majorVersion"].as_u64())
+        .map(|v| v as u32);
+    from_file.or_else(|| {
+        if !game.starts_with("1.") {
+            return None; // snapshots and the new year-based numbers: wait for the real file
+        }
+        Some(if cmp_versions(game, "1.17") == Less {
+            8
+        } else if cmp_versions(game, "1.18") == Less {
+            16
+        } else if cmp_versions(game, "1.20.5") == Less {
+            17
+        } else {
+            21
+        })
+    })
+}
+
+/// Reads every jar in the mods folder (switched off ones too).
+pub fn scan(dir: &std::path::Path) -> Vec<JarInfo> {
+    let mut jars = Vec::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let (file_name, enabled) = match name.strip_suffix(".disabled") {
+            Some(base) => (base.to_string(), false),
+            None => (name.clone(), true),
+        };
+        if !file_name.ends_with(".jar") {
+            continue;
+        }
+        let meta = std::fs::File::open(entry.path())
+            .map(|f| modmeta::read_jar(std::io::BufReader::new(f)))
+            .unwrap_or_default();
+        jars.push(JarInfo { file_name, enabled, meta });
+    }
+    jars
+}
+
+/// Everything the verdict depends on: Kubiq version (rules), message language, loader, Java and every file in
+/// mods/ with size and change time. Same fingerprint = same result, no need to open the jars.
+fn fingerprint(dir: &std::path::Path, instance: &instances::Instance, java: Option<u32>) -> String {
+    let mut files: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let m = e.metadata().ok()?;
+            let t = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+            Some(format!("{}|{}|{t}", e.file_name().to_string_lossy(), m.len()))
+        })
+        .collect();
+    files.sort();
+    format!(
+        "{}|{}|{:?}|{}|{:?}|{:?}
+{}",
+        env!("CARGO_PKG_VERSION"),
+        if crate::i18n::german() { "de" } else { "en" },
+        instance.loader,
+        instance.game_version,
+        instance.loader_version,
+        java,
+        files.join("
+")
+    )
+}
+
+#[derive(Serialize, Deserialize)]
+struct CachedCheck {
+    fingerprint: String,
+    reports: serde_json::Value,
+}
+
+/// Tauri command: checks all mods of an instance. Vanilla → empty list.
+/// Runs before every start, so the result is cached in the instance folder and reused while
+/// nothing in mods/ changed (opening every jar, incl. nested ones, takes a few seconds).
+#[tauri::command]
+pub async fn check_mods(app: AppHandle, instance_id: String) -> Result<serde_json::Value, String> {
+    let instance = instances::load(&app, &instance_id)?;
+    if instance.loader == Loader::Vanilla {
+        return Ok(serde_json::Value::Array(Vec::new()));
+    }
+    let dir = crate::paths::instances_dir(&app)?.join(&instance.id).join("minecraft").join("mods");
+    let java = instance_java(&crate::paths::meta_dir(&app)?, &instance.game_version);
+    // Next to instance.json, outside minecraft/, so exports and server builds never pick it up.
+    let cache_file = crate::paths::instances_dir(&app)?.join(&instance.id).join("modcheck-cache.json");
+    let print = fingerprint(&dir, &instance, java);
+    if let Some(hit) = std::fs::read_to_string(&cache_file)
+        .ok()
+        .and_then(|t| serde_json::from_str::<CachedCheck>(&t).ok())
+        .filter(|c| c.fingerprint == print)
+    {
+        return Ok(hit.reports);
+    }
+    // Opening 100+ zip files is slow-ish disk work – keep it off the async threads.
+    let (loader, game, loader_version) = (instance.loader, instance.game_version.clone(), instance.loader_version.clone());
+    let reports = tokio::task::spawn_blocking(move || {
+        let jars = scan(&dir);
+        check(loader, &game, loader_version.as_deref(), java, &jars)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    // Remember the verdict for the colored stripe on the library tile.
+    let count = |s: Status| reports.iter().filter(|r| r.status == s).count() as u32;
+    let summary = instances::CheckSummary { errors: count(Status::Error), warnings: count(Status::Warn) };
+    if let Ok(mut fresh) = instances::load(&app, &instance_id) {
+        fresh.last_check = Some(summary);
+        let _ = instances::save(&app, &fresh);
+    }
+    let reports = serde_json::to_value(&reports).map_err(|e| e.to_string())?;
+    let cached = CachedCheck { fingerprint: print, reports: reports.clone() };
+    let _ = std::fs::write(&cache_file, serde_json::to_string(&cached).unwrap_or_default());
+    Ok(reports)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modmeta::Dep;
+
+    #[test]
+    fn fabric_loader_provides_mixinextras() {
+        assert_eq!(fabric_mixinextras("0.20.1"), Some("0.5.0"));
+        assert_eq!(fabric_mixinextras("0.15.11"), Some("0.3.2"));
+        assert_eq!(fabric_mixinextras("0.14.21"), None);
+        let b = builtins(Loader::Fabric, "1.21.11", Some("0.20.1"), Some(21));
+        assert!(b.iter().any(|(id, _, v)| *id == "mixinextras" && v.as_deref() == Some("0.5.0")));
+    }
+
+    #[test]
+    fn compares_versions() {
+        assert_eq!(cmp_versions("1.10", "1.9"), Greater);
+        assert_eq!(cmp_versions("1.21", "1.21.0"), Equal);
+        assert_eq!(cmp_versions("1.0.0-beta.2", "1.0.0"), Less);
+        assert_eq!(cmp_versions("0.141.7+1.21.11", "0.141.7"), Equal);
+        assert_eq!(cmp_versions("v2.0", "1.9"), Greater);
+    }
+
+    #[test]
+    fn fabric_predicates() {
+        let m = |p: &str, v: &str| fabric_matches(&[p.to_string()], v);
+        assert!(m(">=0.90.0", "0.141.7+1.21.11"));
+        assert!(!m(">=0.90.0", "0.89.1"));
+        assert!(m("~1.21", "1.21.11"));
+        assert!(!m("~1.21", "1.22"));
+        assert!(m("1.21.x", "1.21.11"));
+        assert!(!m("1.21.x", "1.20.1"));
+        assert!(m(">=1.20 <1.21", "1.20.4"));
+        assert!(!m(">=1.20 <1.21", "1.21"));
+        assert!(m("^2.1", "2.9"));
+        assert!(!m("^2.1", "3.0"));
+        assert!(m("*", "anything"));
+        assert!(fabric_matches(&["1.20.1".into(), "1.21.x".into()], "1.21.1"));
+    }
+
+    #[test]
+    fn maven_ranges() {
+        crate::i18n::set_language("de".into());
+        assert!(maven_matches("[47,)", "47.4.28"));
+        assert!(!maven_matches("[48,)", "47.4.28"));
+        assert!(maven_matches("[1.20,1.21)", "1.20.1"));
+        assert!(!maven_matches("[1.20,1.21)", "1.21"));
+        assert!(maven_matches("[1.20.1]", "1.20.1"));
+        assert!(maven_matches("(,1.0],[2.0,)", "2.5"));
+        assert!(!maven_matches("(,1.0],[2.0,)", "1.5"));
+        assert!(maven_matches("*", "1.0"));
+        assert_eq!(describe_req(&Req::Maven("[1.20,1.21)".into())), "1.20 bis unter 1.21");
+        assert_eq!(describe_req(&Req::Maven("[47,)".into())), "≥ 47");
+    }
+
+    fn fabric_mod(id: &str, version: &str, deps: Vec<(&str, DepKind, &str)>) -> ModMeta {
+        ModMeta {
+            kind: Kind::Fabric,
+            id: id.into(),
+            name: id.into(),
+            version: Some(version.into()),
+            deps: deps.into_iter().map(|(d, kind, r)| Dep { id: d.into(), kind, req: Req::Fabric(vec![r.into()]) }).collect(),
+            provides: Vec::new(),
+            server_only: false,
+            info: Default::default(),
+        }
+    }
+
+    fn jar(file: &str, enabled: bool, own: Vec<ModMeta>) -> JarInfo {
+        JarInfo { file_name: file.into(), enabled, meta: JarMeta { own, ..Default::default() } }
+    }
+
+    fn run(jars: &[JarInfo]) -> HashMap<String, ModReport> {
+        check(Loader::Fabric, "1.21.11", Some("0.17.2"), Some(21), jars).into_iter().map(|r| (r.file_name.clone(), r)).collect()
+    }
+
+    #[test]
+    fn finds_missing_and_wrong_versions() {
+        let r = run(&[
+            jar("a.jar", true, vec![fabric_mod("a", "1.0", vec![("fabric-api", DepKind::Required, ">=0.90"), ("minecraft", DepKind::Required, "~1.21")])]),
+            jar("b.jar", true, vec![fabric_mod("b", "1.0", vec![("minecraft", DepKind::Required, "1.20.x")])]),
+            jar("c.jar", true, vec![fabric_mod("c", "1.0", vec![("fabricloader", DepKind::Required, ">=0.16")])]),
+        ]);
+        assert_eq!(r["a.jar"].status, Status::Error);
+        let fix = r["a.jar"].problems[0].fix.as_ref().unwrap();
+        assert_eq!((fix.action, fix.target.as_str()), ("install", "fabric-api"));
+        assert_eq!(r["b.jar"].status, Status::Error); // made for 1.20
+        assert_eq!(r["c.jar"].status, Status::Ok);
+    }
+
+    #[test]
+    fn java_too_old() {
+        let mut new = jar("new.jar", true, vec![fabric_mod("new", "1", vec![])]);
+        new.meta.java = Some(25);
+        let mut fine = jar("fine.jar", true, vec![fabric_mod("fine", "1", vec![("java", DepKind::Required, ">=17")])]);
+        fine.meta.java = Some(17);
+        let wants = jar("wants.jar", true, vec![fabric_mod("wants", "1", vec![("java", DepKind::Required, ">=22")])]);
+        let r = run(&[new, fine, wants]);
+        assert_eq!(r["new.jar"].status, Status::Error);
+        assert!(r["new.jar"].problems[0].text.contains("Java 25"));
+        assert_eq!(r["fine.jar"].status, Status::Ok);
+        assert_eq!(r["wants.jar"].status, Status::Error);
+        let meta = std::path::Path::new("does-not-exist");
+        assert_eq!(instance_java(meta, "1.12.2"), Some(8));
+        assert_eq!(instance_java(meta, "1.20.1"), Some(17));
+        assert_eq!(instance_java(meta, "1.21.1"), Some(21));
+        assert_eq!(instance_java(meta, "26.3"), None);
+    }
+
+    #[test]
+    fn nested_fabric_api_modules_count() {
+        let mut api = jar("fabric-api.jar", true, vec![fabric_mod("fabric-api", "0.141.7", vec![])]);
+        api.meta.nested.push(fabric_mod("fabric-networking-api-v1", "4.0.0", vec![]));
+        let r = run(&[api, jar("m.jar", true, vec![fabric_mod("m", "1", vec![("fabric-networking-api-v1", DepKind::Required, "*")])])]);
+        assert_eq!(r["m.jar"].status, Status::Ok);
+    }
+
+    #[test]
+    fn breaks_conflicts_duplicates_disabled_and_loader() {
+        let r = run(&[
+            jar("sodium.jar", true, vec![fabric_mod("sodium", "0.8", vec![("optifabric", DepKind::Breaks, "*")])]),
+            jar("optifabric.jar", true, vec![fabric_mod("optifabric", "1.0", vec![])]),
+            jar("x1.jar", true, vec![fabric_mod("x", "1", vec![("y", DepKind::Conflicts, "*")])]),
+            jar("x2.jar", true, vec![fabric_mod("x", "2", vec![])]),
+            jar("y.jar", true, vec![fabric_mod("y", "1", vec![])]),
+            jar("needs-off.jar", true, vec![fabric_mod("n", "1", vec![("off", DepKind::Required, "*")])]),
+            jar("off.jar", false, vec![fabric_mod("off", "1", vec![])]),
+            jar("forge-mod.jar", true, vec![ModMeta { kind: Kind::Forge, ..fabric_mod("fm", "1", vec![]) }]),
+            jar("lib.jar", true, vec![]),
+        ]);
+        assert_eq!(r["sodium.jar"].status, Status::Error);
+        assert_eq!(r["optifabric.jar"].status, Status::Error); // from the known-conflicts list
+        assert_eq!(r["x1.jar"].status, Status::Error); // duplicate (and a conflict warning)
+        assert_eq!(r["x2.jar"].status, Status::Error);
+        assert_eq!(r["needs-off.jar"].problems[0].fix.as_ref().unwrap().action, "enable");
+        assert_eq!(r["off.jar"].status, Status::Disabled);
+        assert_eq!(r["forge-mod.jar"].status, Status::Error);
+        assert_eq!(r["lib.jar"].status, Status::Unknown);
+    }
+
+    #[test]
+    fn conflicts_are_orange() {
+        let r = run(&[
+            jar("x.jar", true, vec![fabric_mod("x", "1", vec![("y", DepKind::Conflicts, "<2")])]),
+            jar("y.jar", true, vec![fabric_mod("y", "1.5", vec![])]),
+        ]);
+        assert_eq!(r["x.jar"].status, Status::Warn);
+        assert_eq!(r["y.jar"].status, Status::Ok);
+    }
+}

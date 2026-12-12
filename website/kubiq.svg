@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Kubiq logo "Monolith" (2026-12-11): the silhouette of one block, its three faces only
+       hinted by thin cuts. White on the brand purple. Flat, no gradients. Source for `npx tauri icon`. -->
+  <rect width="512" height="512" rx="116" fill="#7a4cf0"/>
+  <path d="M256 80 L408 168 L408 344 L256 432 L104 344 L104 168 Z" fill="#ffffff"/>
+  <path d="M104 168 L256 256 L408 168 M256 256 L256 432" fill="none" stroke="#7a4cf0" stroke-width="24"/>
+</svg>

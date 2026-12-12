@@ -1,0 +1,74 @@
+[
+  {
+    "mods": [
+      "sodium",
+      "optifabric"
+    ],
+    "level": "error",
+    "text": "Sodium und OptiFine (OptiFabric) ersetzen beide die Grafik-Engine, zusammen stürzt das Spiel ab. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "iris",
+      "optifabric"
+    ],
+    "level": "error",
+    "text": "Iris und OptiFine (OptiFabric) bringen beide Shader mit, zusammen stürzt das Spiel ab. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "sodium",
+      "embeddium"
+    ],
+    "level": "error",
+    "text": "Sodium und Embeddium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "sodium",
+      "rubidium"
+    ],
+    "level": "error",
+    "text": "Sodium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "embeddium",
+      "rubidium"
+    ],
+    "level": "error",
+    "text": "Embeddium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "iris",
+      "oculus"
+    ],
+    "level": "error",
+    "text": "Iris und Oculus sind zwei Varianten desselben Shader-Mods. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "radiance",
+      "sodium"
+    ],
+    "level": "error",
+    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Sodium braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "radiance",
+      "iris"
+    ],
+    "level": "error",
+    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Iris braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen."
+  },
+  {
+    "mods": [
+      "e4mc",
+      "krypton"
+    ],
+    "level": "error",
+    "text": "e4mc und Krypton bauen beide die Login-Verschlüsselung um. Zusammen bleibt das Betreten einer Welt bei \"Spawn-Bereich wird vorbereitet\" hängen. Schalte Krypton aus, im Client bringt es kaum etwas."
+  }
+]

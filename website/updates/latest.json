@@ -1,0 +1,11 @@
+{
+    "version":  "0.6.0",
+    "notes":  "Ctrl+K quick search, duplicate instances, play time, screenshots and server ping. Drop .jar files on an instance to install them. Kubiq Client menu in the Glass look.",
+    "pub_date":  "2026-12-12T10:48:26Z",
+    "platforms":  {
+                      "windows-x86_64":  {
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDlKY2R3d2dNTC9wMDBsS3ovQ09STXNWZ1o5SEE2MkxSMDN3SkpNYVRPTUs0VnFLcHAvaUM1Q0d2SW4zSUdTR0FvS1JnQnY2ZUl0REsyM1V2NFpWWFFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDcyNTA2CWZpbGU6S3ViaXFfMC42LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuNi4wCmFPQjNlY0FVNkc5cytWTGZiek5FcWdtRFUvRDFYbUZvTGFSeTU1NUROL1QyeENOc2gzdzZPNEQwM3doVWtrZDNaVWVJYzhJME0xTmV2ZzdJYnlaZUF3PT0K",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.6.0_x64-setup.exe"
+                                         }
+                  }
+}

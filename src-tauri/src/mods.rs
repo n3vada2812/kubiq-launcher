@@ -1,0 +1,628 @@
+//! Mods installed in an instance.
+//!
+//! Files live in `instances\<id>\minecraft\mods\`. Disabled mods are renamed to `*.jar.disabled`
+//! (Minecraft only loads `.jar`). Next to the folder we keep `mods.json`, which remembers
+//! where each file came from (Modrinth project + version), so we can show names and icons,
+//! skip mods that are already there and – in stage 5 – check compatibility.
+//! Jars dropped in by hand still show up, just with less information.
+
+use crate::download::{self, Job};
+use crate::instances::{self, Loader};
+use crate::modrinth;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+use tauri::AppHandle;
+use tokio::sync::Mutex;
+
+/// Only one install/remove at a time, so two clicks can't overwrite each other's mods.json.
+pub static LOCK: Mutex<()> = Mutex::const_new(());
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ModEntry {
+    pub file_name: String,
+    pub title: String,
+    pub project_id: Option<String>,
+    pub version_id: Option<String>,
+    pub version_number: Option<String>,
+    pub icon_url: Option<String>,
+    pub sha1: Option<String>,
+    /// Installed automatically because another mod needs it.
+    #[serde(default)]
+    pub dependency: bool,
+}
+
+/// What the UI gets: the entry plus whether the file is currently enabled.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledMod {
+    #[serde(flatten)]
+    pub entry: ModEntry,
+    pub enabled: bool,
+}
+
+pub fn mods_dir(app: &AppHandle, instance_id: &str) -> Result<PathBuf, String> {
+    let instance = instances::load(app, instance_id)?; // also validates the id
+    let dir = crate::paths::instances_dir(app)?.join(&instance.id).join("minecraft").join("mods");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+fn index_path(mods: &Path) -> PathBuf {
+    mods.parent().unwrap_or(mods).join("mods.json")
+}
+
+pub fn read_index(mods: &Path) -> Vec<ModEntry> {
+    std::fs::read_to_string(index_path(mods)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+pub fn write_index(mods: &Path, entries: &[ModEntry]) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
+    std::fs::write(index_path(mods), json).map_err(|e| e.to_string())
+}
+
+/// While the game runs, Windows locks the jar files: renaming/deleting would fail halfway and
+/// an update could leave two versions of a mod behind. So mods only change while it's stopped.
+pub fn ensure_not_running(app: &AppHandle, instance_id: &str) -> Result<(), String> {
+    use tauri::Manager;
+    // A game only waiting hidden for Schnellstart is simply closed (it restarts later).
+    crate::launch::stop_hidden(app, instance_id);
+    if app.state::<crate::launch::Running>().is_running(instance_id) {
+        return Err(tr!("Das Spiel läuft gerade. Beende es zuerst, dann kannst du die Mods ändern.", "The game is running. Quit it first, then you can change the mods."));
+    }
+    Ok(())
+}
+
+/// A file name the UI sent us: must be a plain name inside the mods folder.
+fn check_file_name(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.contains(['/', '\\']) || name.contains("..") || !name.ends_with(".jar") {
+        return Err(tr!("Ungültiger Dateiname.", "Invalid file name."));
+    }
+    Ok(())
+}
+
+/// All mods in the folder, matched with what we know from mods.json.
+pub fn list(mods: &Path) -> Vec<InstalledMod> {
+    let index: HashMap<String, ModEntry> = read_index(mods).into_iter().map(|e| (e.file_name.clone(), e)).collect();
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(mods).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let (file_name, enabled) = if let Some(base) = name.strip_suffix(".disabled") {
+            (base.to_string(), false)
+        } else {
+            (name.clone(), true)
+        };
+        if !file_name.ends_with(".jar") {
+            continue;
+        }
+        let entry = index.get(&file_name).cloned().unwrap_or_else(|| ModEntry {
+            title: file_name.trim_end_matches(".jar").to_string(),
+            file_name: file_name.clone(),
+            project_id: None,
+            version_id: None,
+            version_number: None,
+            icon_url: None,
+            sha1: None,
+            dependency: false,
+        });
+        out.push(InstalledMod { entry, enabled });
+    }
+    out.sort_by_key(|m| m.entry.title.to_lowercase());
+    out
+}
+
+#[tauri::command]
+pub fn list_installed_mods(app: AppHandle, instance_id: String) -> Result<Vec<InstalledMod>, String> {
+    Ok(list(&mods_dir(&app, &instance_id)?))
+}
+
+#[tauri::command]
+pub async fn set_mod_enabled(app: AppHandle, instance_id: String, file_name: String, enabled: bool) -> Result<(), String> {
+    check_file_name(&file_name)?;
+    ensure_not_running(&app, &instance_id)?;
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    let on = mods.join(&file_name);
+    let off = mods.join(format!("{file_name}.disabled"));
+    let (from, to) = if enabled { (off, on) } else { (on, off) };
+    if from.exists() {
+        std::fs::rename(&from, &to).map_err(|e| tr!("Konnte {file_name} nicht umbenennen: {e}", "Could not rename {file_name}: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn remove_mod(app: AppHandle, instance_id: String, file_name: String) -> Result<(), String> {
+    check_file_name(&file_name)?;
+    ensure_not_running(&app, &instance_id)?;
+    crate::snapshots::take_async(&app, &instance_id, &tr!("Vor dem Entfernen von {file_name}", "Before removing {file_name}"), false, true).await?;
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    for path in [mods.join(&file_name), mods.join(format!("{file_name}.disabled"))] {
+        if path.exists() {
+            std::fs::remove_file(&path).map_err(|e| tr!("Konnte {file_name} nicht löschen: {e}", "Could not delete {file_name}: {e}"))?;
+        }
+    }
+    let mut index = read_index(&mods);
+    index.retain(|e| e.file_name != file_name);
+    write_index(&mods, &index)
+}
+
+/// Mehrfachauswahl: switch many mods on/off at once.
+#[tauri::command]
+pub async fn set_mods_enabled(app: AppHandle, instance_id: String, file_names: Vec<String>, enabled: bool) -> Result<(), String> {
+    for f in &file_names {
+        check_file_name(f)?;
+    }
+    ensure_not_running(&app, &instance_id)?;
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    for f in &file_names {
+        let on = mods.join(f);
+        let off = mods.join(format!("{f}.disabled"));
+        let (from, to) = if enabled { (off, on) } else { (on, off) };
+        if from.exists() {
+            std::fs::rename(&from, &to).map_err(|e| tr!("Konnte {f} nicht umbenennen: {e}", "Could not rename {f}: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// Mehrfachauswahl: delete many mods with ONE snapshot before (instead of one per mod).
+#[tauri::command]
+pub async fn remove_mods(app: AppHandle, instance_id: String, file_names: Vec<String>) -> Result<(), String> {
+    for f in &file_names {
+        check_file_name(f)?;
+    }
+    ensure_not_running(&app, &instance_id)?;
+    let label = tr!("Vor dem Entfernen von {} Mods", "Before removing {} mods", file_names.len());
+    crate::snapshots::take_async(&app, &instance_id, &label, false, true).await?;
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    for f in &file_names {
+        for path in [mods.join(f), mods.join(format!("{f}.disabled"))] {
+            if path.exists() {
+                std::fs::remove_file(&path).map_err(|e| tr!("Konnte {f} nicht löschen: {e}", "Could not delete {f}: {e}"))?;
+            }
+        }
+    }
+    let mut index = read_index(&mods);
+    index.retain(|e| !file_names.contains(&e.file_name));
+    write_index(&mods, &index)
+}
+
+/// Works out which versions to download: the mod itself plus every required dependency
+/// (and their dependencies…) that isn't installed yet. Refuses if Modrinth says the mod
+/// is incompatible with something already installed.
+async fn plan(
+    project_id: &str,
+    version_id: Option<String>,
+    loader: Loader,
+    game: &str,
+    installed: &[ModEntry],
+) -> Result<Vec<(modrinth::Version, bool)>, String> {
+    let installed_projects: HashSet<&str> = installed.iter().filter_map(|e| e.project_id.as_deref()).collect();
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    let mut incompatible = Vec::new();
+    // (project id, exact version id if the dependency names one, is dependency)
+    let mut queue = VecDeque::from([(Some(project_id.to_string()), version_id, false)]);
+
+    while let Some((project, version_id, is_dep)) = queue.pop_front() {
+        // Dependencies that are already installed are left alone.
+        if is_dep && project.as_deref().is_some_and(|p| installed_projects.contains(p)) {
+            continue;
+        }
+        let version = match (&version_id, &project) {
+            (Some(v), _) => modrinth::version(v).await?,
+            (None, Some(p)) => match modrinth::best_version(p, loader, game).await? {
+                Some(v) => v,
+                None => {
+                    let name = modrinth::projects(&[p.clone()]).await.ok().and_then(|l| l.into_iter().next()).map(|p| p.title);
+                    return Err(tr!(
+                        "{} gibt es nicht für {} {game}.", "{} is not available for {} {game}.",
+                        name.unwrap_or_else(|| p.clone()),
+                        loader.label()
+                    ));
+                }
+            },
+            (None, None) => continue,
+        };
+        if !seen.insert(version.project_id.clone()) {
+            continue;
+        }
+        if is_dep && installed_projects.contains(version.project_id.as_str()) {
+            continue;
+        }
+        for dep in &version.dependencies {
+            match dep.dependency_type.as_str() {
+                "required" => queue.push_back((dep.project_id.clone(), dep.version_id.clone(), true)),
+                "incompatible" => {
+                    if let Some(p) = &dep.project_id {
+                        if installed_projects.contains(p.as_str()) {
+                            incompatible.push((version.project_id.clone(), p.clone()));
+                        }
+                    }
+                }
+                _ => {} // optional / embedded: nothing to do
+            }
+        }
+        out.push((version, is_dep));
+    }
+
+    if !incompatible.is_empty() {
+        let ids: Vec<String> = incompatible.iter().flat_map(|(a, b)| [a.clone(), b.clone()]).collect();
+        let names: HashMap<String, String> =
+            modrinth::projects(&ids).await.unwrap_or_default().into_iter().map(|p| (p.id, p.title)).collect();
+        let name = |id: &String| names.get(id).cloned().unwrap_or_else(|| id.clone());
+        let lines: Vec<String> = incompatible.iter().map(|(a, b)| tr!("{} verträgt sich nicht mit {} (schon installiert).", "{} doesn't work together with {} (already installed).", name(a), name(b))).collect();
+        return Err(lines.join("\n"));
+    }
+    Ok(out)
+}
+
+/// "Als Datei speichern": saves the file of one Modrinth version where the player wants it
+/// ("Save as" dialog, opens on the desktop), without any instance. Only Modrinth's CDN,
+/// checked with the SHA-1 Modrinth lists. None = cancelled.
+#[tauri::command]
+pub async fn download_mod_file(app: AppHandle, version_id: String) -> Result<Option<String>, String> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+    let version = modrinth::version(&version_id).await?;
+    let file = version.primary_file().ok_or_else(|| tr!("Version {} hat keine Datei.", "Version {} has no file.", version.version_number))?.clone();
+    if !file.url.starts_with("https://cdn.modrinth.com/") {
+        return Err("Unerwartete Download-Adresse.".into());
+    }
+    // Mods are .jar, resource packs .zip: keep the file's own type, nothing else.
+    let ext = if file.filename.to_lowercase().ends_with(".zip") { "zip" } else { "jar" };
+    let mut dialog = app.dialog().file().set_title(tr!("Datei speichern", "Save file")).set_file_name(&file.filename).add_filter(if ext == "zip" { "Ressourcenpaket" } else { "Mod" }, &[ext]);
+    if let Ok(desktop) = app.path().desktop_dir() {
+        dialog = dialog.set_directory(desktop);
+    }
+    let Some(mut dest) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    if dest.extension().is_none_or(|e| e != ext) {
+        dest.set_extension(ext);
+    }
+    let job = crate::download::Job { url: file.url, path: dest.clone(), sha1: Some(file.hashes.sha1), size: Some(file.size) };
+    crate::download::fetch(&job).await?;
+    Ok(Some(dest.to_string_lossy().into_owned()))
+}
+
+/// Tauri command: installs a Modrinth mod (+ required dependencies) into an instance and
+/// returns the newly installed mods. `version_id` = one exact
+/// Modrinth version the player picked themself (may even be for another Minecraft version);
+/// without it Kubiq takes the newest version that fits the instance.
+#[tauri::command]
+pub async fn install_mod(app: AppHandle, instance_id: String, project_id: String, version_id: Option<String>) -> Result<Vec<ModEntry>, String> {
+    ensure_not_running(&app, &instance_id)?;
+    let instance = instances::load(&app, &instance_id)?;
+    if instance.loader == Loader::Vanilla {
+        return Err(tr!("Vanilla-Instanzen können keine Mods laden.", "Vanilla instances can't load mods."));
+    }
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    let mut index = read_index(&mods);
+
+    let planned = plan(&project_id, version_id, instance.loader, &instance.game_version, &index).await?;
+
+    // Names and icons for everything we're about to install.
+    let ids: Vec<String> = planned.iter().map(|(v, _)| v.project_id.clone()).collect();
+    let info: HashMap<String, modrinth::Project> =
+        modrinth::projects(&ids).await.unwrap_or_default().into_iter().map(|p| (p.id.clone(), p)).collect();
+
+    let mut new_entries = Vec::new();
+    for (version, is_dep) in planned {
+        let file = version.primary_file().ok_or_else(|| tr!("Version {} hat keine Datei.", "Version {} has no file.", version.version_number))?;
+        check_file_name(&file.filename)?;
+        download::fetch(&Job {
+            url: file.url.clone(),
+            path: mods.join(&file.filename),
+            sha1: Some(file.hashes.sha1.clone()),
+            size: Some(file.size),
+        })
+        .await?;
+
+        // Replace an older file of the same mod.
+        if let Some(old) = index.iter().find(|e| e.project_id.as_deref() == Some(&version.project_id) && e.file_name != file.filename) {
+            let _ = std::fs::remove_file(mods.join(&old.file_name));
+            let _ = std::fs::remove_file(mods.join(format!("{}.disabled", old.file_name)));
+        }
+        index.retain(|e| e.project_id.as_deref() != Some(&version.project_id) && e.file_name != file.filename);
+
+        let project = info.get(&version.project_id);
+        let entry = ModEntry {
+            file_name: file.filename.clone(),
+            title: project.map(|p| p.title.clone()).unwrap_or_else(|| file.filename.clone()),
+            project_id: Some(version.project_id.clone()),
+            version_id: Some(version.id.clone()),
+            version_number: Some(version.version_number.clone()),
+            icon_url: project.and_then(|p| p.icon_url.clone()),
+            sha1: Some(file.hashes.sha1.clone()),
+            dependency: is_dep,
+        };
+        index.push(entry.clone());
+        write_index(&mods, &index)?; // save after every file, so a failure halfway keeps what worked
+        new_entries.push(entry);
+    }
+    Ok(new_entries)
+}
+
+// ───────────────────────── Identify unknown jars ─────────────────────────
+
+/// The file on disk for a mod: `x.jar`, or `x.jar.disabled` if it's switched off.
+fn file_on_disk(mods: &Path, file_name: &str) -> PathBuf {
+    let on = mods.join(file_name);
+    if on.exists() { on } else { mods.join(format!("{file_name}.disabled")) }
+}
+
+/// Fills in mods.json for jars we know nothing about yet (copied from another launcher,
+/// dropped in by hand, unpacked from a modpack) by asking Modrinth which mod each file is.
+/// Afterwards they have names, icons and can be updated. Files Modrinth doesn't know stay "manual".
+/// Caller must hold `LOCK`.
+pub async fn identify(mods: &Path) -> Result<usize, String> {
+    let mut index = read_index(mods);
+    let known: HashSet<String> = index.iter().filter(|e| e.project_id.is_some()).map(|e| e.file_name.clone()).collect();
+    let mut todo: Vec<(String, String)> = Vec::new(); // (file name, sha1)
+    for m in list(mods) {
+        if known.contains(&m.entry.file_name) {
+            continue;
+        }
+        if let Ok(bytes) = tokio::fs::read(file_on_disk(mods, &m.entry.file_name)).await {
+            todo.push((m.entry.file_name.clone(), download::sha1_hex(&bytes)));
+        }
+    }
+    if todo.is_empty() {
+        return Ok(0);
+    }
+    let hashes: Vec<String> = todo.iter().map(|(_, h)| h.clone()).collect();
+    let found = modrinth::versions_by_hash(&hashes).await?;
+    let ids: Vec<String> = found.values().map(|v| v.project_id.clone()).collect::<HashSet<_>>().into_iter().collect();
+    let info: HashMap<String, modrinth::Project> =
+        modrinth::projects(&ids).await.unwrap_or_default().into_iter().map(|p| (p.id.clone(), p)).collect();
+
+    let mut count = 0;
+    for (file_name, sha1) in todo {
+        let Some(version) = found.get(&sha1) else { continue };
+        let project = info.get(&version.project_id);
+        index.retain(|e| e.file_name != file_name);
+        index.push(ModEntry {
+            file_name: file_name.clone(),
+            title: project.map(|p| p.title.clone()).unwrap_or_else(|| file_name.trim_end_matches(".jar").to_string()),
+            project_id: Some(version.project_id.clone()),
+            version_id: Some(version.id.clone()),
+            version_number: Some(version.version_number.clone()),
+            icon_url: project.and_then(|p| p.icon_url.clone()),
+            sha1: Some(sha1),
+            dependency: false,
+        });
+        count += 1;
+    }
+    write_index(mods, &index)?;
+    Ok(count)
+}
+
+// ───────────────────────── Updates ─────────────────────────
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ModUpdate {
+    pub file_name: String,
+    pub title: String,
+    pub current: Option<String>,
+    pub new_version: String,
+}
+
+/// For every Modrinth mod in the folder: the newest fitting version, if it's different from the
+/// installed one. Alpha versions are skipped (too likely to break a working pack).
+async fn newer_versions(mods: &Path, loader: Loader, game: &str) -> Result<Vec<(ModEntry, modrinth::Version)>, String> {
+    let mut entries = Vec::new();
+    for m in list(mods) {
+        if m.entry.project_id.is_none() {
+            continue;
+        }
+        let sha1 = match &m.entry.sha1 {
+            Some(h) => h.clone(),
+            None => match tokio::fs::read(file_on_disk(mods, &m.entry.file_name)).await {
+                Ok(bytes) => download::sha1_hex(&bytes),
+                Err(_) => continue,
+            },
+        };
+        entries.push((m.entry, sha1));
+    }
+    let hashes: Vec<String> = entries.iter().map(|(_, h)| h.clone()).collect();
+    let latest = modrinth::latest_by_hash(&hashes, loader, game).await?;
+    let mut out = Vec::new();
+    for (entry, sha1) in entries {
+        let Some(v) = latest.get(&sha1) else { continue };
+        let same_file = v.primary_file().is_some_and(|f| f.hashes.sha1.eq_ignore_ascii_case(&sha1));
+        if same_file || entry.version_id.as_deref() == Some(v.id.as_str()) || v.version_type == "alpha" {
+            continue;
+        }
+        out.push((entry, v.clone()));
+    }
+    Ok(out)
+}
+
+/// Tauri command: which mods have a newer version? (Also identifies unknown jars first.)
+#[tauri::command]
+pub async fn check_updates(app: AppHandle, instance_id: String) -> Result<Vec<ModUpdate>, String> {
+    let instance = instances::load(&app, &instance_id)?;
+    if instance.loader == Loader::Vanilla {
+        return Ok(Vec::new());
+    }
+    let mods = mods_dir(&app, &instance_id)?;
+    let _guard = LOCK.lock().await;
+    identify(&mods).await?;
+    let found = newer_versions(&mods, instance.loader, &instance.game_version).await?;
+    Ok(found
+        .into_iter()
+        .map(|(e, v)| ModUpdate { file_name: e.file_name, title: e.title, current: e.version_number, new_version: v.version_number })
+        .collect())
+}
+
+/// An update that was held back because it would break the pack.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkippedUpdate {
+    pub title: String,
+    pub new_version: String,
+    /// The first new error the mod check found with this update.
+    pub reason: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateOutcome {
+    pub updated: usize,
+    pub skipped: Vec<SkippedUpdate>,
+}
+
+/// Error texts of a mod check: the "fingerprint" of what is broken right now.
+fn error_texts(reports: &[crate::compat::ModReport]) -> HashSet<String> {
+    reports
+        .iter()
+        .flat_map(|r| &r.problems)
+        .filter(|p| matches!(p.level, crate::compat::Level::Error))
+        .map(|p| p.text.clone())
+        .collect()
+}
+
+/// Tauri command: the smart update assistant. Updates the given mods (by file name), but
+/// each one only if the mod check finds no NEW error with it (e.g. the new version needs a
+/// newer Fabric API that isn't there). Those are held back and reported. Switched-off mods
+/// stay switched off. A snapshot is taken first, so everything can be undone anyway.
+#[tauri::command]
+pub async fn update_mods(app: AppHandle, instance_id: String, file_names: Vec<String>) -> Result<UpdateOutcome, String> {
+    ensure_not_running(&app, &instance_id)?;
+    let instance = instances::load(&app, &instance_id)?;
+    // Time machine: if an update breaks the pack anyway, one click brings the old mods back.
+    crate::snapshots::take_async(&app, &instance_id, "Vor dem Update", false, true).await?;
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    let found = newer_versions(&mods, instance.loader, &instance.game_version).await?;
+    let java = crate::compat::instance_java(&crate::paths::meta_dir(&app)?, &instance.game_version);
+    let check = |jars: &[crate::compat::JarInfo]| {
+        crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, jars)
+    };
+
+    // New files are downloaded here first and only moved into mods once they passed the check.
+    let staging = mods.join(".kubiq-update");
+    let _ = std::fs::remove_dir_all(&staging);
+    std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
+
+    let mut jars = crate::compat::scan(&mods);
+    let mut known_errors = error_texts(&check(&jars));
+    let mut index = read_index(&mods);
+    let mut outcome = UpdateOutcome { updated: 0, skipped: Vec::new() };
+
+    for (old, version) in found.into_iter().filter(|(e, _)| file_names.contains(&e.file_name)) {
+        let Some(file) = version.primary_file() else { continue };
+        check_file_name(&file.filename)?;
+        let staged = staging.join(&file.filename);
+        download::fetch(&Job { url: file.url.clone(), path: staged.clone(), sha1: Some(file.hashes.sha1.clone()), size: Some(file.size) }).await?;
+
+        // Try it: the jar list as it would be with the new version instead of the old one.
+        let was_enabled = mods.join(&old.file_name).exists();
+        let meta = std::fs::File::open(&staged).map(|f| crate::modmeta::read_jar(std::io::BufReader::new(f))).unwrap_or_default();
+        let mut trial: Vec<crate::compat::JarInfo> = jars.iter().filter(|j| j.file_name != old.file_name).cloned().collect();
+        trial.push(crate::compat::JarInfo { file_name: file.filename.clone(), enabled: was_enabled, meta });
+        let errors = error_texts(&check(&trial));
+        if let Some(new_error) = errors.difference(&known_errors).next() {
+            outcome.skipped.push(SkippedUpdate {
+                title: old.title.clone(),
+                new_version: version.version_number.clone(),
+                reason: new_error.clone(),
+            });
+            let _ = std::fs::remove_file(&staged);
+            continue;
+        }
+
+        // Passed: swap the files.
+        let _ = std::fs::remove_file(mods.join(&old.file_name));
+        let _ = std::fs::remove_file(mods.join(format!("{}.disabled", old.file_name)));
+        let target = if was_enabled { mods.join(&file.filename) } else { mods.join(format!("{}.disabled", file.filename)) };
+        std::fs::rename(&staged, &target).map_err(|e| format!("{}: {e}", file.filename))?;
+        index.retain(|e| e.file_name != old.file_name && e.file_name != file.filename);
+        index.push(ModEntry {
+            file_name: file.filename.clone(),
+            version_id: Some(version.id.clone()),
+            version_number: Some(version.version_number.clone()),
+            sha1: Some(file.hashes.sha1.clone()),
+            ..old
+        });
+        write_index(&mods, &index)?; // after every file, so a network error halfway keeps what worked
+        jars = trial;
+        known_errors = errors;
+        outcome.updated += 1;
+    }
+    let _ = std::fs::remove_dir_all(&staging);
+    Ok(outcome)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_file_name;
+
+    #[test]
+    fn rejects_unsafe_file_names() {
+        assert!(check_file_name("sodium-0.6.jar").is_ok());
+        assert!(check_file_name("../evil.jar").is_err());
+        assert!(check_file_name("a\\b.jar").is_err());
+        assert!(check_file_name("notes.txt").is_err());
+    }
+}
+
+/// Result of dropping .jar files onto an instance.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalAdd {
+    pub added: Vec<String>,
+    /// "file: reason" for every file that was not copied.
+    pub skipped: Vec<String>,
+}
+
+/// .jar files dragged from Explorer onto an instance: copied into its mods folder after the
+/// malware scan (security.rs), then identified on Modrinth where possible (name, icon,
+/// updates). The paths come from Windows' drag and drop, i.e. from the user's own hand.
+/// A file with the same name is not overwritten.
+#[tauri::command]
+pub async fn add_local_mods(app: AppHandle, instance_id: String, paths: Vec<String>) -> Result<LocalAdd, String> {
+    ensure_not_running(&app, &instance_id)?;
+    let instance = instances::load(&app, &instance_id)?;
+    if instance.loader == Loader::Vanilla {
+        return Err(tr!("Vanilla-Instanzen können keine Mods laden.", "Vanilla instances can't load mods."));
+    }
+    let _guard = LOCK.lock().await;
+    let mods = mods_dir(&app, &instance_id)?;
+    tokio::fs::create_dir_all(&mods).await.map_err(|e| e.to_string())?;
+    let mut out = LocalAdd { added: Vec::new(), skipped: Vec::new() };
+    for p in paths {
+        let path = PathBuf::from(&p);
+        let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+        if !name.to_lowercase().ends_with(".jar") {
+            out.skipped.push(tr!("{name}: keine .jar-Datei", "{name}: not a .jar file"));
+            continue;
+        }
+        if file_on_disk(&mods, &name).exists() {
+            out.skipped.push(tr!("{name}: schon da", "{name}: already there"));
+            continue;
+        }
+        let bytes = match tokio::fs::read(&path).await {
+            Ok(b) if b.len() <= 300 * 1024 * 1024 => b,
+            Ok(_) => { out.skipped.push(tr!("{name}: zu groß", "{name}: too big")); continue; }
+            Err(e) => { out.skipped.push(format!("{name}: {e}")); continue; }
+        };
+        // Same check as before every modded launch: known malware markers block the file.
+        if let Some((_, why)) = crate::security::scan_jar(&bytes, 0).into_iter().find(|(l, _)| matches!(l, crate::security::Level::Danger)) {
+            out.skipped.push(tr!("{name}: blockiert ({why})", "{name}: blocked ({why})"));
+            continue;
+        }
+        tokio::fs::write(mods.join(&name), &bytes).await.map_err(|e| e.to_string())?;
+        out.added.push(name);
+    }
+    if !out.added.is_empty() {
+        let _ = identify(&mods).await; // offline is fine: then they stay "manual"
+    }
+    Ok(out)
+}

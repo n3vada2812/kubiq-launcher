@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "app.kubiq.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["ClientLevelParticleMixin", "FramerateLimitMixin", "GameRendererMixin",
+    "GuiCrosshairMixin", "LeavesMixin", "LoadingOverlayMixin", "MinecraftMixin", "ParticleEngineMixin", "ParticleGroupAccessor", "SoundManagerMixin", "WindowMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

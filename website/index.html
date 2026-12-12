@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kubiq: Minecraft-Launcher mit Mod-Check</title>
+  <meta name="description" content="Kubiq ist ein kostenloser Minecraft-Launcher, der vor jedem Start prüft, ob deine Mods zusammenpassen, und dir in einfachen Worten sagt, was fehlt." />
+  <link rel="icon" href="kubiq.svg" type="image/svg+xml" />
+  <style>
+    /* Same look as the launcher's Glass design: dark, solid purple #7a4cf0, Manrope, soft purple
+       lights (flat circles with a blur filter, no gradients), no animations, no badges above headings. */
+    @font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    :root {
+      --bg: #100e16; --bg-raised: #17141f; --bg-card: #1c1926; --border: #2a2536; --border-strong: #3d3650;
+      --text: #eeedf2; --text-dim: #aaa6b8; --text-faint: #7f7a90;
+      --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #b39dff;
+      --ok: #3ddc84; --warn: #f5a524; --danger: #ef5350;
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.55; }
+    body { margin: 0; }
+    a { color: inherit; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--s5); }
+
+    nav.top { display: flex; align-items: center; justify-content: space-between; padding: var(--s5) 0; }
+    .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 20px; text-decoration: none; }
+    .brand img { width: 34px; height: 34px; }
+    .top-links { display: flex; gap: var(--s5); color: var(--text-dim); font-weight: 600; }
+    .top-links a { text-decoration: none; }
+    .top-links a:hover { color: var(--text); }
+
+    .intro { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s6); align-items: center; padding: var(--s6) 0 64px; }
+    h1 { font-size: 34px; line-height: 1.2; margin: 0 0 var(--s3); font-weight: 800; }
+    /* The lights behind the page, like the launcher's Glass design. */
+    body::before, body::after { content: ""; position: fixed; z-index: -1; border-radius: 50%; filter: blur(120px); pointer-events: none; }
+    body::before { width: 620px; height: 620px; right: -160px; top: -200px; background: rgb(122 76 240 / 0.45); }
+    body::after { width: 460px; height: 460px; left: -160px; top: 55%; background: rgb(92 52 200 / 0.35); }
+    html { background: var(--bg); }
+    body { background: transparent; }
+    .lead { color: var(--text-dim); font-size: 17px; margin: 0 0 var(--s5); }
+    .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); height: 46px; padding: 0 var(--s5); border-radius: 10px; font-weight: 700; text-decoration: none; border: 1px solid var(--border-strong); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.soon { background: var(--bg-card); color: var(--text-dim); cursor: default; }
+    .note { color: var(--text-faint); font-size: 13px; }
+
+    /* Drawn preview of the launcher (pure HTML, no screenshot). */
+    .app { background: rgb(28 25 38 / 0.6); backdrop-filter: blur(20px); border: 1px solid rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 40px rgb(0 0 0 / 0.4); border-radius: 18px; overflow: hidden; display: flex; min-height: 330px; }
+    .app .side { width: 132px; background: rgb(13 12 17 / 0.55); padding: var(--s3) var(--s2); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .app .side .logo { display: flex; align-items: center; gap: var(--s2); font-weight: 800; padding: 4px 6px 12px; }
+    .app .side .logo img { width: 20px; }
+    .app .side span { padding: 6px 8px; border-radius: 6px; color: var(--text-faint); font-weight: 600; }
+    .app .side span.on { background: rgb(122 76 240 / 0.2); color: #d9ccff; }
+    .app .main { flex: 1; padding: var(--s4); }
+    .app .main b.h { display: block; margin-bottom: var(--s3); }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+    .tile { aspect-ratio: 4 / 5; border-radius: 10px; position: relative; overflow: hidden; border: 1px solid var(--border); }
+    .tile svg { position: absolute; width: 74%; left: 13%; top: 8%; }
+    .tile .cap { position: absolute; left: 0; right: 0; bottom: 0; background: rgb(13 12 17 / 0.88); padding: 6px 8px; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .tile .cap small { display: block; font-weight: 500; color: var(--text-faint); font-size: 11px; }
+    .tile .cap i { width: 18px; height: 18px; border-radius: 6px; background: var(--accent); flex-shrink: 0; }
+
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 24px; margin: 0 0 var(--s2); font-weight: 800; }
+    .sub { color: var(--text-dim); margin: 0 0 var(--s5); max-width: 620px; }
+
+    /* The mod check, drawn the way the launcher shows it. */
+    .check { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); align-items: center; }
+    .rows { display: flex; flex-direction: column; gap: var(--s2); }
+    .row { display: flex; align-items: center; gap: var(--s3); background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: var(--s3) var(--s4); }
+    .row .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .row b { display: block; font-size: 15px; }
+    .row small { color: var(--text-dim); font-size: 13px; }
+    .legend { display: grid; gap: var(--s3); }
+    .legend div { display: flex; gap: var(--s3); align-items: baseline; color: var(--text-dim); }
+    .legend b { color: var(--text); min-width: 140px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s4); }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s5); }
+    .card .ic { width: 40px; height: 40px; border-radius: 10px; background: rgb(122 76 240 / 0.18); color: var(--accent-soft); display: grid; place-items: center; margin-bottom: var(--s3); }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: var(--text-dim); font-size: 14px; }
+
+    .faq details { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: var(--s3) var(--s4); margin-bottom: var(--s2); }
+    .faq summary { font-weight: 700; cursor: pointer; }
+    .faq p { color: var(--text-dim); margin: var(--s2) 0 0; }
+
+    footer { border-top: 1px solid var(--border); padding: var(--s5) 0 var(--s6); color: var(--text-faint); font-size: 13px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+
+    @media (max-width: 820px) {
+      .intro, .check { grid-template-columns: 1fr; }
+      .top-links { display: none; }
+      .app .side { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="top">
+      <a class="brand" href="#"><img src="kubiq.svg" alt="" /> Kubiq</a>
+      <div class="top-links">
+        <a href="#mod-check">Mod-Check</a>
+        <a href="#funktionen">Funktionen</a>
+        <a href="#fragen">Fragen</a>
+      </div>
+    </nav>
+
+    <div class="intro">
+      <div>
+        <h1>Der Minecraft-Launcher, der deine Mods prüft, bevor du spielst.</h1>
+        <p class="lead">
+          Kubiq sagt dir vor dem Start in einfachen Worten, ob deine Mods zusammenpassen.
+          Statt eines Absturzes nach drei Minuten Ladezeit siehst du sofort: „Iron Chests braucht Fabric API ab 0.90. Fehlt.“
+          Und mit einem Klick ist es behoben.
+        </p>
+        <div class="buttons">
+          <!-- Stable name, release.ps1 copies every new installer here (the auto-updater uses updates/). -->
+          <a class="btn primary" href="/Kubiq-Setup.exe" download>Für Windows herunterladen</a>
+          <a class="btn" href="#funktionen">Was Kubiq kann</a>
+        </div>
+        <p class="note">Kostenlos, für Windows. Du brauchst ein gekauftes Minecraft: Java Edition und ein Microsoft-Konto.</p>
+      </div>
+
+      <div class="app" aria-label="Vorschau der Kubiq-Bibliothek">
+        <div class="side">
+          <div class="logo"><img src="kubiq.svg" alt="" /> Kubiq</div>
+          <span class="on">Bibliothek</span>
+          <span>Entdecken</span>
+          <span>Neue Instanz</span>
+        </div>
+        <div class="main">
+          <b class="h">Bibliothek</b>
+          <div class="tiles">
+            <div class="tile" style="background:#3b2f63">
+              <svg viewBox="-40 -30 80 60"><g id="c"><path d="M0-20l17 10-17 10-17-10z" fill="#9b84e0"/><path d="M-17-10l17 10v20l-17-10z" fill="#5e4a9e"/><path d="M17-10L0 0v20l17-10z" fill="#4a3a80"/></g><use href="#c" x="-17" y="10"/><use href="#c" x="17" y="10"/></svg>
+              <div class="cap"><span>Survival<small>Fabric · 46 Mods</small></span><i></i></div>
+            </div>
+            <div class="tile" style="background:#284636">
+              <svg viewBox="-40 -30 80 60"><g id="g"><path d="M0-20l17 10-17 10-17-10z" fill="#7cc79a"/><path d="M-17-10l17 10v20l-17-10z" fill="#3f7a57"/><path d="M17-10L0 0v20l17-10z" fill="#2f6146"/></g><use href="#g" x="-17" y="10"/><use href="#g" y="-14"/></svg>
+              <div class="cap"><span>Technik<small>Forge · 120 Mods</small></span><i></i></div>
+            </div>
+            <div class="tile" style="background:#542d36">
+              <svg viewBox="-40 -30 80 60"><g id="r"><path d="M0-20l17 10-17 10-17-10z" fill="#e08a95"/><path d="M-17-10l17 10v20l-17-10z" fill="#9c4b57"/><path d="M17-10L0 0v20l17-10z" fill="#7f3b46"/></g><use href="#r" x="17" y="10"/></svg>
+              <div class="cap"><span>Vanilla<small>Minecraft</small></span><i></i></div>
+            </div>
+            <div class="tile" style="background:#283f55">
+              <svg viewBox="-40 -30 80 60"><g id="b"><path d="M0-20l17 10-17 10-17-10z" fill="#7fb0e0"/><path d="M-17-10l17 10v20l-17-10z" fill="#426c96"/><path d="M17-10L0 0v20l17-10z" fill="#33577b"/></g><use href="#b" x="-17" y="10"/><use href="#b" x="17" y="10"/><use href="#b" y="20"/></svg>
+              <div class="cap"><span>Mit Freunden<small>NeoForge · 64 Mods</small></span><i></i></div>
+            </div>
+            <div class="tile" style="background:#4a2d55">
+              <svg viewBox="-40 -30 80 60"><g id="p"><path d="M0-20l17 10-17 10-17-10z" fill="#d08ae0"/><path d="M-17-10l17 10v20l-17-10z" fill="#8a4b9c"/><path d="M17-10L0 0v20l17-10z" fill="#703b80"/></g><use href="#p" y="-14"/></svg>
+              <div class="cap"><span>Shader-Test<small>Quilt · 8 Mods</small></span><i></i></div>
+            </div>
+            <div class="tile" style="background:#3f3a26">
+              <svg viewBox="-40 -30 80 60"><g id="y"><path d="M0-20l17 10-17 10-17-10z" fill="#d9c77a"/><path d="M-17-10l17 10v20l-17-10z" fill="#8f8044"/><path d="M17-10L0 0v20l17-10z" fill="#736736"/></g><use href="#y" x="-17" y="10"/><use href="#y" x="17" y="10"/></svg>
+              <div class="cap"><span>Skyblock<small>Fabric · 31 Mods</small></span><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="mod-check">
+    <div class="wrap check">
+      <div>
+        <h2>Der Mod-Check</h2>
+        <p class="sub">
+          Kubiq liest jede Mod in deiner Instanz und vergleicht, was sie braucht, mit dem, was da ist:
+          Loader, Minecraft-Version, Abhängigkeiten, Java-Version und bekannte Konflikte.
+        </p>
+        <div class="legend">
+          <div><b style="color:var(--ok)">Grün</b> Passt.</div>
+          <div><b style="color:var(--warn)">Orange</b> Könnte Ärger machen.</div>
+          <div><b style="color:var(--danger)">Rot</b> Startet so nicht. Mit Grund und Lösung.</div>
+          <div><b style="color:var(--text-faint)">Grau</b> Unbekannt, keine Angaben in der Mod.</div>
+        </div>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="dot" style="background:var(--danger)"></span><div><b>Iron Chests</b><small>Braucht Fabric API ab 0.90. Fehlt, ein Klick installiert sie.</small></div></div>
+        <div class="row"><span class="dot" style="background:var(--warn)"></span><div><b>OptiFine</b><small>Verträgt sich oft nicht mit Sodium.</small></div></div>
+        <div class="row"><span class="dot" style="background:var(--ok)"></span><div><b>Sodium</b><small>Passt.</small></div></div>
+        <div class="row"><span class="dot" style="background:var(--ok)"></span><div><b>Mod Menu</b><small>Passt.</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funktionen">
+    <div class="wrap">
+      <h2>Was Kubiq noch kann</h2>
+      <p class="sub">Alles, was man von einem modernen Launcher erwartet, und dazu Werkzeuge für große Modpacks.</p>
+      <div class="grid">
+        <div class="card"><h3>Mods und Modpacks entdecken</h3><p>Suchen und installieren über Modrinth, mit Bildern, Beschreibung und Versionen. Abhängigkeiten kommen automatisch mit.</p></div>
+        <div class="card"><h3>Alle Loader</h3><p>Vanilla, Fabric, Quilt, Forge und NeoForge. Die passende Java-Version lädt Kubiq selbst.</p></div>
+        <div class="card"><h3>Absturz erklärt</h3><p>Nach einem Crash zeigt Kubiq, welche Mod wahrscheinlich schuld ist. Die Crash-Suche findet sie notfalls Schritt für Schritt.</p></div>
+        <div class="card"><h3>Zeitmaschine</h3><p>Vor Updates und Änderungen wird automatisch gesichert. Ging etwas schief, ist der alte Stand einen Klick entfernt.</p></div>
+        <div class="card"><h3>Sicherheits-Scan</h3><p>Vor jedem Start werden Mods auf bekannte Schadsoftware geprüft.</p></div>
+        <div class="card"><h3>Umzug leicht gemacht</h3><p>Instanzen aus Modrinth App, Prism, MultiMC und CurseForge übernehmen. Modpacks als .mrpack mit Freunden teilen.</p></div>
+        <div class="card"><h3>Server-Generator</h3><p>Aus deiner Instanz einen passenden Server bauen. Reine Client-Mods lässt Kubiq dabei weg.</p></div>
+        <div class="card"><h3>Kleine Helfer</h3><p>Strg+K springt überall hin. Mod-Dateien einfach auf eine Instanz ziehen. Spielzeit, Screenshots und Server-Ping pro Instanz.</p></div>
+        <div class="card"><h3>Config-Editor</h3><p>Mod-Einstellungen bearbeiten, ohne Dateien suchen zu müssen. Mit Rückgängig.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fragen">
+    <div class="wrap faq">
+      <h2>Fragen</h2>
+      <details><summary>Kostet Kubiq etwas?</summary><p>Nein. Kubiq ist kostenlos. Minecraft selbst musst du gekauft haben.</p></details>
+      <details><summary>Sieht Kubiq mein Passwort?</summary><p>Nein. Du meldest dich direkt bei Microsoft an. Kubiq bekommt nur eine Anmeldung, die sicher in der Windows-Anmeldeinformationsverwaltung liegt.</p></details>
+      <details><summary>Windows warnt beim Installieren. Ist das schlimm?</summary><p>Nein. Kubiq ist noch nicht mit einem bezahlten Zertifikat signiert, deshalb zeigt Windows „Der Computer wurde durch Windows geschützt“. Klick auf „Weitere Informationen“ und dann „Trotzdem ausführen“.</p></details>
+      <details><summary>Ist das ein offizieller Launcher?</summary><p>Nein. Kubiq ist ein unabhängiges Projekt und nicht mit Mojang oder Microsoft verbunden.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Kubiq</span>
+      <span>Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</span>
+    </div>
+  </footer>
+</body>
+</html>

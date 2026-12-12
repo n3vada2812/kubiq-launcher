@@ -1,0 +1,527 @@
+<script lang="ts">
+  import { t } from "$lib/i18n.svelte";
+  // "Entdecken": search Modrinth for mods (that fit the chosen instance) or whole modpacks.
+  // Clicking a card opens its detail page (ProjectView) with pictures, description and versions.
+  import {
+    formatCount,
+    installMod,
+    installModpackVersion,
+    listGameVersions,
+    projectVersions,
+    searchModpacks,
+    type GameVersion,
+    type VersionInfo,
+    listInstalledMods,
+    loaderLabel,
+    searchMods,
+    searchContent,
+    type Instance,
+    type ModSort,
+    type SearchHit,
+  } from "$lib/api";
+  import { untrack } from "svelte";
+  import ModIcon from "./ModIcon.svelte";
+  import Icon from "./Icon.svelte";
+  import { confetti } from "$lib/confetti";
+  import SearchField from "./SearchField.svelte";
+  import { instanceHue } from "./InstanceCover.svelte";
+  import { toast } from "$lib/toast.svelte";
+  import EmptyState from "./EmptyState.svelte";
+  import ProjectView from "./ProjectView.svelte";
+  import AddModDialog from "./AddModDialog.svelte";
+  import FavStar from "./FavStar.svelte";
+  import FavoriteList from "./FavoriteList.svelte";
+  import { canTake, installOne, KIND_TEXT } from "$lib/content";
+  import { listen } from "@tauri-apps/api/event";
+  import { onDestroy } from "svelte";
+
+  let { instances, initialId, initialQuery = null, onOpenInstance, onInstancesChanged }: {
+    instances: Instance[];
+    initialId: string | null;
+    /** Search text handed over from the quick search (Strg+K → "Mods suchen: …"). */
+    initialQuery?: { text: string } | null;
+    onOpenInstance: (i: Instance) => void;
+    /** A modpack became a new instance: reload the library. */
+    onInstancesChanged: () => Promise<void>;
+  } = $props();
+
+  // Mods (into an instance), modpacks (become a new instance), resource packs or shaders.
+  let mode = $state<"mod" | "modpack" | "resourcepack" | "shader">("mod");
+  // "Meine …": the favorites of the current kind instead of the Modrinth search.
+  let mine = $state(false);
+  const TAB_TITLE = { mod: "Mods", modpack: "Modpacks", resourcepack: "Ressourcenpakete", shader: "Shader" } as const;
+  // Detail page that is open (Modrinth project id), null = search results.
+  let openId = $state<string | null>(null);
+
+  // Modpack filters (optional).
+  let packGame = $state("");
+  let packLoader = $state("");
+  let gameVersions = $state<GameVersion[]>([]);
+  listGameVersions().then((v) => (gameVersions = v.filter((x) => x.kind === "release"))).catch(() => {});
+
+  // Modpack install: one at a time, progress from the importer (import-progress event).
+  let packInstalling = $state<string | null>(null); // project or version id
+  let packStage = $state("");
+  let packDone = $state<Instance | null>(null);
+  const unlisten = listen<{ stage: string; done: number; total: number }>("import-progress", ({ payload }) => {
+    if (packInstalling) packStage = payload.total ? `${payload.stage} ${payload.done}/${payload.total}` : payload.stage;
+  });
+  onDestroy(() => unlisten.then((f) => f()));
+
+  async function installPack(versionId: string, key: string) {
+    packInstalling = key;
+    packStage = t("Starte …");
+    packDone = null;
+    try {
+      const inst = await installModpackVersion(versionId);
+      await onInstancesChanged();
+      packDone = inst;
+      toast(t("„{name}“ ist als neue Instanz da.", { name: inst.name }), "ok", { label: t("Öffnen"), run: () => onOpenInstance(inst) });
+      confetti(); // big moment: a whole modpack is ready
+    } catch (e) {
+      toast(String(e), "bad");
+    } finally {
+      packInstalling = null;
+    }
+  }
+
+  /** Card/header button: newest release that fits the filters (or newest at all). */
+  async function installNewestPack(projectId: string) {
+    packInstalling = projectId;
+    packStage = t("Suche passende Version …");
+    try {
+      const list: VersionInfo[] = await projectVersions(projectId);
+      const fits = list.filter((v) => (!packGame || v.game_versions.includes(packGame)) && (!packLoader || v.loaders.includes(packLoader)));
+      const pick = fits.find((v) => v.version_type === "release") ?? fits[0] ?? list[0];
+      if (!pick) throw new Error(t("Keine Version gefunden."));
+      await installPack(pick.id, projectId);
+    } catch (e) {
+      packInstalling = null;
+      toast(String(e), "bad");
+    }
+  }
+
+  // Only instances with a mod loader can get mods; resource packs and shaders go everywhere.
+  const moddable = $derived(instances.filter((i) => i.loader !== "vanilla"));
+  const targets = $derived(mode === "mod" ? moddable : instances);
+  // Target instance for one-click installs. Empty by default: then every mod is shown and
+  // "Hinzufügen" asks where it should go. Coming from an instance page preselects it.
+  let selectedId = $state(untrack(() => initialId) ?? "");
+  $effect(() => {
+    if (selectedId && !targets.some((i) => i.id === selectedId)) selectedId = "";
+  });
+  const selected = $derived(targets.find((i) => i.id === selectedId));
+  let targetOpen = $state(false);
+  /** Mod for the "Zu Modpack hinzufügen" dialog. */
+  let adding = $state<{ id: string; title: string; iconUrl: string | null; kind: "mod" | "resourcepack" | "shader" } | null>(null);
+  // Coming from an instance (or with a target chosen) you are filling that instance: modpacks
+  // (which always become a new instance) don't belong there.
+  $effect(() => {
+    if (selected && mode === "modpack") mode = "mod";
+  });
+
+  let query = $state("");
+  // A new hand-over (new object each time, so the same text twice still works) fills the box.
+  $effect(() => {
+    if (initialQuery) { query = initialQuery.text; mode = "mod"; mine = false; openId = null; }
+  });
+  let sort = $state<ModSort>("relevance");
+  let hits = $state<SearchHit[]>([]);
+  let total = $state(0);
+  let loading = $state(true); // true from the start: no "nothing found" flash before the first search
+  let error = $state("");
+  let installed = $state(new Set<string>()); // Modrinth project ids already in the instance
+  let status = $state<Record<string, "installing" | "done">>({});
+  let request = 0;
+
+  async function load(append: boolean) {
+    const mine = ++request;
+    loading = true;
+    error = "";
+    try {
+      const offset = append ? hits.length : 0;
+      const result = mode === "mod"
+        ? await searchMods(query, selected?.loader ?? null, selected?.gameVersion ?? null, sort, offset)
+        : mode === "resourcepack" || mode === "shader"
+        ? await searchContent(mode, query, selected?.gameVersion ?? null, sort, offset)
+        : await searchModpacks(query, packGame || null, packLoader || null, sort, offset);
+      if (mine !== request) return; // a newer search was started meanwhile
+      hits = append ? [...hits, ...result.hits] : result.hits;
+      total = result.total_hits;
+    } catch (e) {
+      if (mine === request) error = String(e);
+    } finally {
+      if (mine === request) loading = false;
+    }
+  }
+
+  // Search again (with a short pause while typing) whenever tab, query, sort or instance change.
+  $effect(() => {
+    void mode;
+    void query;
+    void sort;
+    void packGame;
+    void packLoader;
+    void selected;
+    loading = true; // no "nothing found" flash during the pause
+    const timer = setTimeout(() => load(false), 300);
+    return () => clearTimeout(timer);
+  });
+
+  // Which mods the chosen instance already has.
+  $effect(() => {
+    const inst = selected;
+    status = {};
+    installed = new Set();
+    if (!inst) return;
+    listInstalledMods(inst.id)
+      .then((list) => (installed = new Set(list.map((m) => m.projectId).filter((p): p is string => !!p))))
+      .catch(() => {});
+  });
+
+  async function install(hit: { project_id: string; title: string }) {
+    if (!selected || mode === "modpack") return;
+    status[hit.project_id] = "installing";
+    try {
+      const deps = await installOne(selected, mode, hit.project_id);
+      status[hit.project_id] = "done";
+      toast(t("{title} ist jetzt in „{name}“.", { title: hit.title, name: selected.name }) + (deps.length ? t(" Automatisch dazu: {list}.", { list: deps.join(", ") }) : "") + (mode !== "mod" ? " " + t(KIND_TEXT[mode].enable) : ""));
+    } catch (e) {
+      delete status[hit.project_id];
+      toast(String(e), "bad");
+    }
+  }
+
+  // Loader names are already clear from the instance; show only real categories.
+  const LOADER_TAGS = new Set(["fabric", "forge", "neoforge", "quilt", "liteloader", "modloader", "rift"]);
+
+  // Card banner color: Modrinth's project color, mixed into our dark background so white text
+  // stays readable. Projects without a color get the same seeded hue as instances.
+  function bannerColor(hit: SearchHit): string {
+    if (hit.color == null) return `hsl(${instanceHue(hit.title)} 32% 26%)`;
+    const hex = "#" + hit.color.toString(16).padStart(6, "0");
+    return `color-mix(in srgb, ${hex} 55%, var(--mix-base))`;
+  }
+</script>
+
+{#snippet modButton(id: string, title: string, iconUrl: string | null, small: boolean)}
+  {#if selected}
+    {@const st = installed.has(id) ? "done" : status[id]}
+    <button class="btn" class:small class:primary={!st} class:done={st === "done"} disabled={!!st} onclick={() => install({ project_id: id, title })}>
+      {#if st === "installing"}{t("Installiere …")}{:else if st === "done"}<Icon name="check" size={16} /> {t("Installiert")}{:else}<Icon name="download" size={16} /> {t("Installieren")}{/if}
+    </button>
+  {:else}
+    <!-- No target chosen: pick an instance (and version) in the dialog. -->
+    <button class="btn primary" class:small onclick={() => { if (mode !== "modpack") adding = { id, title, iconUrl, kind: mode }; }}>
+      <Icon name="plus" size={16} /> {t("Hinzufügen")}
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet packButton(id: string, label: string, primary: boolean)}
+  <button class="btn" class:primary disabled={packInstalling !== null} onclick={() => installNewestPack(id)}>
+    {#if packInstalling === id}{packStage}{:else}<Icon name="download" size={16} /> {label}{/if}
+  </button>
+{/snippet}
+
+{#if openId}
+  <ProjectView id={openId} onBack={() => (openId = null)}>
+    {#snippet action(p)}
+      <FavStar fav={{ kind: mode, id: p.id, title: p.title, iconUrl: p.icon_url ?? null }} />
+      {#if mode !== "modpack"}
+        {@render modButton(p.id, p.title, p.icon_url ?? null, false)}
+        {#if selected}<span class="dim small">{t("in {name}", { name: selected.name })}</span>{/if}
+      {:else}
+        {@render packButton(p.id, t("Als Instanz installieren"), true)}
+        {#if packDone}<button class="btn small" onclick={() => packDone && onOpenInstance(packDone)}>{t("Instanz öffnen")}</button>{/if}
+      {/if}
+    {/snippet}
+    {#snippet versionAction(v)}
+      {#if mode === "modpack"}
+        <button class="btn small" disabled={packInstalling !== null} onclick={() => installPack(v.id, v.id)}>
+          {packInstalling === v.id ? packStage : t("Installieren")}
+        </button>
+      {/if}
+    {/snippet}
+  </ProjectView>
+{:else}
+<div class="tabsrow">
+  <div class="modes" role="tablist" aria-label={t("Was suchen")}>
+    {#each (["mod", "modpack", "resourcepack", "shader"] as const).filter((m) => m !== "modpack" || !selected) as m (m)}
+      <button role="tab" aria-selected={mode === m} class:on={mode === m} onclick={() => { mode = m; hits = []; }}>{t(TAB_TITLE[m])}</button>
+    {/each}
+  </div>
+  <!-- Own favorites of the current kind; the label follows the tab (Meine Mods, Meine Shader …). -->
+  <button class="mine" class:on={mine} aria-pressed={mine} onclick={() => (mine = !mine)}>
+    <Icon name={mine ? "star-filled" : "star"} size={15} /> {t("Meine {v}", { v: t(TAB_TITLE[mode]) })}
+  </button>
+</div>
+
+<header>
+  <div>
+    <h1>{mine ? t("Meine {v}", { v: t(TAB_TITLE[mode]) }) : t("{v} entdecken", { v: t(TAB_TITLE[mode]) })}</h1>
+    <p class="sub">
+      {mine ? (selected ? t("Deine Favoriten. Mehrere auswählen und auf einmal in „{name}“ installieren, oder als eigenes Pack speichern.", { name: selected.name }) : t("Deine Favoriten. Mehrere auswählen und auf einmal installieren, oder als eigenes Pack speichern.")) : mode === "shader" ? (selected ? t("Shader für Minecraft {gameVersion}. Brauchen Iris oder OptiFine.", { gameVersion: selected.gameVersion }) : t("Shader von Modrinth. Brauchen Iris oder OptiFine im Spiel.")) : mode === "resourcepack" ? (selected ? t("Texturen und Looks für Minecraft {gameVersion}.", { gameVersion: selected.gameVersion }) : t("Texturen und Looks von Modrinth. Beim Hinzufügen wählst du die Instanz.")) : mode === "mod" ? (selected ? t("Mods von Modrinth, die zu „{name}“ passen.", { name: selected.name }) : t("Mods von Modrinth. Beim Hinzufügen wählst du, in welche Instanz.")) : t("Fertige Modpacks von Modrinth. Jedes wird mit einem Klick zu einer eigenen Instanz.")}
+    </p>
+  </div>
+  {#if mode === "modpack"}
+    <div class="filters">
+      <select bind:value={packGame} aria-label={t("Minecraft-Version")}>
+        <option value="">{t("Alle Versionen")}</option>
+        {#each gameVersions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}
+      </select>
+      <select bind:value={packLoader} aria-label={t("Loader")}>
+        <option value="">{t("Alle Loader")}</option>
+        <option value="fabric">{t("Fabric")}</option>
+        <option value="neoforge">{t("NeoForge")}</option>
+        <option value="forge">{t("Forge")}</option>
+        <option value="quilt">{t("Quilt")}</option>
+      </select>
+    </div>
+  {:else if targets.length}
+    <!-- Install target, deliberately quiet: just a hint and the 4-block button. -->
+    <div class="target">
+      <span class="hint">{t("Installieren in")}</span>
+      {#if selected}
+        <span class="chip">
+          {selected.name}
+          <button class="x" aria-label={t("Kein festes Ziel")} title={t("Kein festes Ziel")} onclick={() => (selectedId = "")}><Icon name="close" size={12} /></button>
+        </span>
+      {/if}
+      <button class="icon-btn" class:on={targetOpen} title={t("Instanz wählen")} aria-label={t("Instanz wählen")} aria-expanded={targetOpen} onclick={() => (targetOpen = !targetOpen)}><Icon name="library" size={18} /></button>
+      {#if targetOpen}
+        <button class="menu-backdrop" aria-label={t("Schließen")} onclick={() => (targetOpen = false)}></button>
+        <div class="target-menu" role="menu">
+          <button class="m-item" class:on={!selected} role="menuitem" onclick={() => { selectedId = ""; targetOpen = false; }}>
+            <span class="m-text"><b>{t("Kein festes Ziel")}</b><span>{t("Alles zeigen, beim Hinzufügen auswählen")}</span></span>
+          </button>
+          {#each targets as i (i.id)}
+            <button class="m-item" class:on={selectedId === i.id} role="menuitem" onclick={() => { selectedId = i.id; targetOpen = false; }}>
+              <span class="tile sm" style="background: hsl({instanceHue(i.name)} 32% 30%)">{i.name.charAt(0).toUpperCase()}</span>
+              <span class="m-text"><b>{i.name}</b><span>{t("{v} {gameVersion} · nur Passendes", { v: loaderLabel(i.loader), gameVersion: i.gameVersion })}</span></span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</header>
+
+{#if adding}
+  <AddModDialog
+    project={adding}
+    kind={adding.kind}
+    instances={instances.filter((i) => adding && canTake(i, adding.kind))}
+    onClose={() => (adding = null)}
+    onInstalled={(id) => { if (id === selectedId) installed = new Set([...installed, adding?.id ?? ""]); }}
+  />
+{/if}
+
+  {#if mine}
+    <FavoriteList
+      kinds={[mode]}
+      instances={targets}
+      target={selected ?? null}
+      emptyText={t("Klick bei {v} auf den Stern. Dann findest du sie hier wieder.", { v: t(TAB_TITLE[mode]) })}
+      onModpack={(f) => installNewestPack(f.id)}
+      modpackBusy={packInstalling}
+    />
+  {:else}
+  <div class="searchbar">
+    <div class="search">
+      <Icon name="search" size={20} />
+      <SearchField bare style="height: 100%" placeholder={mode === "shader" ? t("Shader suchen, z. B. Complementary, BSL …") : mode === "resourcepack" ? t("Ressourcenpakete suchen, z. B. Faithful, Fresh Animations …") : mode === "mod" ? t("Mods suchen, z. B. Sodium, JEI, Create …") : t("Modpacks suchen, z. B. Fabulously Optimized, Cobblemon …")} bind:value={query} />
+    </div>
+    <select bind:value={sort} aria-label={t("Sortierung")}>
+      <option value="relevance">{t("Relevanz")}</option>
+      <option value="downloads">{t("Downloads")}</option>
+      <option value="updated">{t("Zuletzt aktualisiert")}</option>
+      <option value="newest">{t("Neueste")}</option>
+    </select>
+  </div>
+
+  {#if error}<div class="notice bad">{error}</div>{/if}
+
+  {#if loading && hits.length === 0}
+    <!-- Grey placeholder cards in the shape of the results, instead of "Suche …". -->
+    <div class="results" aria-label={t("Suche läuft")}>
+      {#each Array(6) as _, i (i)}
+        <div class="card skeleton" aria-hidden="true">
+          <div class="banner"></div>
+          <div class="head"><span class="ico sk-ico"></span><div class="title"><i style="width: 60%"></i><i style="width: 35%"></i></div></div>
+          <div class="text"><i style="width: 95%"></i><i style="width: 70%"></i></div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
+  <div class="results stagger">
+    {#each hits as hit (hit.project_id)}
+      <!-- Click anywhere on the card (except its button) opens the detail page. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="card" onclick={(e) => { if (!(e.target as HTMLElement).closest("button")) openId = hit.project_id; }}>
+        <!-- Banner: the project's title picture, or a flat tint of its own color. -->
+        <div class="banner" style="background-color: {bannerColor(hit)}">
+          {#if hit.featured_gallery}<img src={hit.featured_gallery} alt="" loading="lazy" />{/if}
+          <span class="fav"><FavStar fav={{ kind: mode, id: hit.project_id, title: hit.title, iconUrl: hit.icon_url, author: hit.author }} size={16} /></span>
+        </div>
+        <div class="head">
+          <span class="ico"><ModIcon url={hit.icon_url} title={hit.title} size={64} /></span>
+          <div class="title">
+            <b>{hit.title}</b>
+            <span class="dim">{t("von {author}", { author: hit.author })}</span>
+            <span class="dl"><Icon name="download" size={14} /> {formatCount(hit.downloads)}</span>
+          </div>
+        </div>
+        <div class="text">
+        <p>{hit.description}</p>
+        <div class="foot">
+          <div class="tags">
+            {#each hit.display_categories.filter((c) => !LOADER_TAGS.has(c)).slice(0, 3) as c (c)}
+              <span class="tag">{c}</span>
+            {/each}
+          </div>
+          {#if mode !== "modpack"}
+            {@render modButton(hit.project_id, hit.title, hit.icon_url, true)}
+          {:else}
+            <button class="btn small primary" disabled={packInstalling !== null} onclick={() => installNewestPack(hit.project_id)}>
+              {#if packInstalling === hit.project_id}{packStage}{:else}<Icon name="download" size={16} /> {t("Installieren")}{/if}
+            </button>
+          {/if}
+        </div>
+        </div>
+      </div>
+    {/each}
+  </div>
+
+  {#if loading && hits.length > 0}
+    <p class="dim center">{t("Lade mehr …")}</p>
+  {:else if !loading && hits.length === 0 && !error}
+    <EmptyState kind="search" title={t("Keine {v} gefunden", { v: t(TAB_TITLE[mode]) })} text={t("Probier ein anderes Suchwort oder eine andere Sortierung.")} />
+  {:else if hits.length < total}
+    <div class="center"><button class="btn" onclick={() => load(true)}>{t("Mehr laden ({v} weitere)", { v: formatCount(total - hits.length) })}</button></div>
+  {/if}
+  {/if}
+{/if}
+
+<style>
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
+  h1 { margin: 0; font-size: 24px; }
+  .sub { margin: var(--s1) 0 0; color: var(--text-dim); }
+
+  /* Quiet target hint: no box, just text, an optional chip and the 4-block button. */
+  .target { position: relative; display: flex; align-items: center; gap: var(--s2); }
+  .hint { font-size: 13px; color: var(--text-faint); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--bg-hover); border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+  .x { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--text-faint); }
+  .x:hover { background: var(--bg-active); color: var(--text); }
+  .icon-btn.on { background: var(--bg-hover); color: var(--text); }
+  .menu-backdrop { position: fixed; inset: 0; z-index: 20; cursor: default; }
+  .target-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 21; width: 320px; max-height: 360px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--depth-pop); }
+  /* Menu radius 14, padding 6 → items 8. */
+  .m-item { display: flex; align-items: center; gap: var(--s3); padding: 8px; border-radius: 8px; text-align: left; }
+  .m-item:hover { background: var(--bg-hover); }
+  .m-item.on { background: var(--bg-hover); box-shadow: inset 2px 0 0 var(--accent); }
+  .m-text { display: flex; flex-direction: column; min-width: 0; }
+  .m-text b { font-weight: 600; font-size: 13px; }
+  .m-text span { font-size: 12px; color: var(--text-dim); }
+  .tile { width: 40px; height: 40px; border-radius: var(--radius-sm); display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; flex-shrink: 0; }
+  .tile.sm { width: 30px; height: 30px; font-size: 13px; border-radius: 7px; }
+
+  .searchbar { display: flex; gap: var(--s3); margin-bottom: var(--s5); }
+  /* Big search field with the icon inside, like a search engine. */
+  .search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    height: 50px;
+    padding: 0 var(--s4);
+    background: var(--bg-card); box-shadow: var(--depth);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-faint);
+  }
+  .search:focus-within { border-color: var(--accent); color: var(--accent-soft); }
+  /* The input itself is SearchField (bare); it fills the rest of the box. */
+  .search :global(.sf) { flex: 1; font-size: 15px; }
+  .searchbar select { height: 50px; border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--depth); }
+
+  .notice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3);
+    background: rgb(122 76 240 / 0.14);
+    color: var(--text);
+    padding: var(--s2) var(--s2) var(--s2) var(--s4);
+    border-radius: var(--radius);
+    margin-bottom: var(--s4);
+    white-space: pre-line;
+  }
+  .notice.bad { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); }
+
+  /* Cards in a grid instead of one long list: more mods visible at once. */
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); }
+  .card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card); box-shadow: var(--depth);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .banner { position: relative; height: 92px; }
+  .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Star sits on the banner, on a small dark plate so it reads on any picture. */
+  .fav { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: oklch(0.15 0.012 295 / 0.7); backdrop-filter: blur(6px); }
+  .fav :global(.star) { color: oklch(0.9 0.01 295); }
+  .fav :global(.star.on) { color: oklch(0.8 0.12 289); }
+  /* Icon sits half on the banner, half on the card, with a ring in the card color. */
+  .ico { margin-top: -36px; border-radius: 14px; box-shadow: 0 0 0 4px var(--bg-card); line-height: 0; flex-shrink: 0; position: relative; }
+  .text { flex: 1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
+  .card:hover { border-color: var(--border-strong); }
+  .card { cursor: pointer; }
+  .tabsrow { display: flex; align-items: flex-start; gap: var(--s2); flex-wrap: wrap; }
+  .mine { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); }
+  .mine:hover { color: var(--text); }
+  .mine.on { background: var(--accent); border-color: transparent; color: #fff; }
+  .modes { display: inline-flex; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: 999px; padding: 3px; margin-bottom: var(--s4); }
+  .modes button { padding: 6px var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); }
+  .modes button.on { background: var(--accent); color: #fff; }
+  .filters { display: flex; gap: var(--s2); }
+  .filters select { height: 40px; background: var(--bg-card); box-shadow: var(--depth); border-radius: var(--radius); }
+  .small { font-size: 12px; }
+  .head { display: flex; gap: var(--s3); align-items: flex-end; min-width: 0; padding: 0 var(--s4); }
+  .title { display: flex; flex-direction: column; min-width: 0; }
+  .title b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title .dim { font-size: 13px; }
+  p {
+    flex: 1;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; min-width: 0; }
+  .dl { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text-faint); font-size: 12px; }
+  .tag { background: var(--bg-hover); padding: 2px var(--s2); border-radius: var(--radius-sm); color: var(--text-dim); }
+  .foot .btn { flex-shrink: 0; }
+  .btn.done:disabled { opacity: 1; background: transparent; color: var(--accent-soft); border-color: transparent; }
+
+  .dim { color: var(--text-dim); font-size: 14px; }
+  .skeleton { cursor: default; }
+  .skeleton .banner { background: var(--bg-hover); }
+  .sk-ico { width: 64px; height: 64px; background: var(--bg-active); }
+  .skeleton i { display: block; height: 12px; border-radius: 6px; background: var(--bg-hover); margin: 4px 0; }
+  .skeleton .title { flex: 1; padding-bottom: 6px; }
+  /* Loading indicator: a slow, soft pulse (with animations on). */
+  :global(html[data-motion="calm"]) .skeleton { animation: sk-pulse 1.4s ease-in-out infinite; }
+  @keyframes sk-pulse { 50% { opacity: 0.55; } }
+  .center { text-align: center; margin: var(--s5) 0; }
+</style>

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Kubiq",
+  "version": "0.6.0",
+  "identifier": "app.kubiq.launcher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Kubiq",
+        "width": 1200,
+        "height": 760,
+        "minWidth": 820,
+        "minHeight": 560,
+        "decorations": false,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "Kubiq",
+    "copyright": "Kubiq. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "category": "Game",
+    "shortDescription": "Minecraft launcher with a mod compatibility check",
+    "longDescription": "Kubiq is a Minecraft launcher that checks every mod in an instance before you play and explains problems in plain words.",
+    "homepage": "https://kubiq-launcher.pages.dev",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "German"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQzMEI1NUFCMENGRDU2RDQKUldUVVZ2ME1xMVVMMC9oUmJSRkd2Rm02NCs1eXB0RE9oVWRXYmw4bTVDYXJ0Y2RmVkFEUWVZekIK",
+      "endpoints": [
+        "https://kubiq-launcher.pages.dev/updates/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
