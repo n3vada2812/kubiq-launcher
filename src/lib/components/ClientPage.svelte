@@ -13,6 +13,8 @@
     listInstalledMods,
     stopInstance,
     listWorlds,
+    listScreenshots,
+    getScreenshot,
     listServers,
     pingServer,
     type PingResult,
@@ -50,6 +52,8 @@
   } = $props();
 
   let inst = $state<Instance | null>(null);
+  /** Background picture (data URL of the newest screenshot), null = drawn landscape. */
+  let bg = $state<string | null>(null);
   // Friends whose status says they're in the Kubiq Client.
   const friendsHere = $derived(social.friends.filter((f) => f.state === "friend" && f.status === "playing" && f.detail.startsWith("Kubiq Client")));
   let renderer = $state<Renderer>("sodium"); // choice before setup; detected from the mods after
@@ -162,6 +166,13 @@
         .filter((w) => w.folder !== "KubiqBench")
         .sort((a, b) => b.lastPlayed - a.lastPlayed)
         .slice(0, 8);
+      // Newest screenshot of the client as the page background (Lunar style); none = block landscape.
+      listScreenshots(inst.id)
+        .then((shots) => {
+          const newest = [...shots].sort((a, b) => b.taken - a.taken)[0];
+          if (newest && inst) return getScreenshot(inst.id, newest.file).then((url) => (bg = url));
+        })
+        .catch(() => {});
       servers = (await listServers(inst.id).catch(() => [] as Server[])).slice(0, 8);
       // All at once in the background; each card fills in when its answer comes.
       for (const s of servers) pingServer(s.ip).then((r) => (pings[s.ip] = r)).catch(() => (pings[s.ip] = null));
@@ -231,22 +242,22 @@
 
 <div class="page">
   <!-- Lunar-style hero: full-width scene, big title, one big Play button. -->
+  <!-- Lunar-style hero: full-width picture (newest screenshot or the block landscape), logo and name in
+       the middle, one wide Play button with the version glued to it at the bottom. -->
   <section class="hero">
-    <HeroScene />
+    <div class="bg" aria-hidden="true">
+      {#if bg}<img class="shot" src={bg} alt="" />{:else}<HeroScene />{/if}
+      <div class="scrim"></div>
+    </div>
+    {#if inst}
+      <button class="corner" onclick={() => inst && onAdvanced(inst)}><Icon name="tool" size={15} weight={1.6} /> {t("Mods, Welten & mehr")}</button>
+    {/if}
+    <div class="center">
+      <ClientLogo size={88} />
+      <h1 class="title">{t("Kubiq Client")}</h1>
+      <p class="facts">{facts}</p>
+    </div>
     <div class="hero-content">
-      <!-- Big name + real facts instead of a slogan (owner: slogans sound cringe). -->
-      <h1 class="title"><ClientLogo size={44} /> {t("Kubiq Client")}</h1>
-      <p class="facts">
-        {facts}
-      </p>
-      <!-- Friends in the Kubiq Client right now (from the friends system), as heads + names. -->
-      {#if friendsHere.length}
-        <div class="friends-here">
-          <span class="heads">{#each friendsHere.slice(0, 4) as f (f.uuid)}<SkinHead uuid={f.uuid} name={f.name} size={24} />{/each}</span>
-          <span>{friendsHere.length === 1 ? t("{name} spielt gerade", { name: friendsHere[0].name }) : t("{name} und {n} weitere spielen gerade", { name: friendsHere[0].name, n: friendsHere.length - 1 })}</span>
-        </div>
-      {/if}
-
       <!-- While the game runs the button itself says "Beenden" (no extra badge). A failed start
            shows its reason here (e.g. "Bitte anmelden"), so a click never seems to do nothing. -->
       {#if run?.state === "failed" && run.message}
@@ -279,7 +290,6 @@
         </button>
         <div class="picker">
           <button class="version" disabled={running || busy} onclick={() => (pickerOpen = !pickerOpen)} aria-expanded={pickerOpen}>
-            <span class="v-label">{t("Version")}</span>
             <span class="v-value">{FPS_GAME_VERSION} · {renderer === "vulkan" ? "VulkanMod" : t("Sodium")}</span>
             <Icon name="chevron-down" size={14} />
           </button>
@@ -307,10 +317,15 @@
         </div>
       </div>
       {#if progress}<p class="progress-text">{progress.text}</p>{/if}
+      <!-- Friends in the Kubiq Client right now (from the friends system), as heads + names. -->
+      {#if friendsHere.length}
+        <div class="friends-here">
+          <span class="heads">{#each friendsHere.slice(0, 4) as f (f.uuid)}<SkinHead uuid={f.uuid} name={f.name} size={24} />{/each}</span>
+          <span>{friendsHere.length === 1 ? t("{name} spielt gerade", { name: friendsHere[0].name }) : t("{name} und {n} weitere spielen gerade", { name: friendsHere[0].name, n: friendsHere.length - 1 })}</span>
+        </div>
+      {/if}
+
     </div>
-    {#if inst}
-      <button class="corner" onclick={() => inst && onAdvanced(inst)}><Icon name="tool" size={15} weight={1.6} /> {t("Mods, Welten & mehr")}</button>
-    {/if}
   </section>
 
   {#if loaded && !inst && !busy}
@@ -439,27 +454,45 @@
   }
   h3 { margin: 0 0 var(--s3); font-size: 15px; color: var(--text-dim); font-weight: 600; }
 
-  /* Hero: the scene fills it; text sits on the left where the sky is empty. */
+  /* Hero: full-bleed (cancels the page padding), picture behind, content centered. */
   .hero {
     position: relative;
     overflow: hidden;
-    min-height: clamp(340px, 58dvh, 600px);
-    border-radius: var(--r-outer);
-    border: 1px solid var(--line);
+    /* main has --s6 padding, .page --s5: pull out by both so the picture touches the window edges. */
+    margin: calc((var(--s5) + var(--s6)) * -1) calc((var(--s5) + var(--s6)) * -1) 0;
+    padding-top: calc(56px + var(--s5));
+    min-height: clamp(460px, 74dvh, 820px);
     display: flex;
-    align-items: flex-end;
-    color: oklch(0.98 0.005 295); /* the scene is always dark, also in the light theme */
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: var(--s5); padding-right: var(--s5); padding-bottom: 36px;
+    color: oklch(0.98 0.005 295); /* the picture is always dark, also in the light theme */
   }
-  .hero-content { position: relative; padding: 36px; display: flex; flex-direction: column; gap: var(--s4); max-width: 580px; }
-  /* The slogan is the only line of text: calm size, no big hero lettering. */
-  .title { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }
-  .facts { margin: 0; color: var(--text-dim); font-size: 14px; }
-  .friends-here { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: var(--accent-soft); font-weight: 600; }
+  .bg { position: absolute; inset: 0; }
+  .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); }
+  /* Very slow pan over the screenshot, only with animations on. */
+  :global(html[data-motion="calm"]) .shot { animation: pan 50s ease-in-out infinite alternate; }
+  @keyframes pan { from { transform: scale(1.06) translate(-1.5%, 0); } to { transform: scale(1.1) translate(1.5%, -1%); } }
+  @media (prefers-reduced-motion: reduce) { .shot { animation: none !important; } }
+  /* Darkens the picture so white text stays readable: a bit everywhere, more at the bottom where
+     the button sits, and fades into the page color so there's no hard edge. */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, oklch(0.12 0.02 292 / 0.35) 0%, oklch(0.12 0.02 292 / 0.15) 35%, oklch(0.12 0.02 292 / 0.75) 80%, var(--bg) 100%);
+  }
+  .center { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s3); margin-top: auto; text-align: center; }
+  .title { margin: 0; font-size: 56px; line-height: 1; letter-spacing: -0.03em; font-weight: 800; text-shadow: 0 2px 24px oklch(0 0 0 / 0.5); }
+  .facts { margin: 0; color: oklch(0.9 0.02 295); font-size: 14px; text-shadow: 0 1px 8px oklch(0 0 0 / 0.6); }
+  .hero-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s3); margin-top: auto; width: 100%; }
+  .friends-here { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: oklch(0.86 0.08 289); font-weight: 600; }
   /* Heads overlap a little, like a stack. */
   .heads { display: flex; }
   .heads :global(canvas), .heads :global(span) { margin-right: -6px; border: 2px solid oklch(0.15 0.012 295); border-radius: 7px; }
   .heads + span { margin-left: 8px; }
-  .launch { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; margin-top: var(--s2); }
+  .launch { display: flex; align-items: stretch; height: 58px; border-radius: 14px; overflow: visible; box-shadow: 0 12px 40px oklch(0 0 0 / 0.45); }
   /* Solid brand purple, no glow, no lift: it stands out by color alone. */
   .play {
     position: relative;
@@ -468,15 +501,15 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 50px;
-    min-width: 240px;
-    padding: 0 var(--s5);
+    height: 58px;
+    min-width: 300px;
+    padding: 0 var(--s6);
     border: none;
-    border-radius: 12px;
+    border-radius: 14px 0 0 14px;
     background: var(--accent);
     color: #fff;
-    font-size: 16px;
-    font-weight: 650;
+    font-size: 18px;
+    font-weight: 700;
     cursor: pointer;
     transition: background 0.15s;
   }
@@ -490,29 +523,30 @@
   .swap-item { grid-area: 1 / 1; display: grid; place-items: center; white-space: nowrap; }
   .swap.label { justify-items: start; }
   /* Version box: same height rhythm as the pills it replaced, opens a small menu upwards. */
-  .picker { position: relative; }
+  .picker { position: relative; display: flex; }
   .version {
     display: flex;
     align-items: center;
     gap: var(--s2);
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: oklch(1 0 0 / 0.07);
-    border: 1px solid oklch(1 0 0 / 0.1);
+    height: 58px;
+    padding: 0 16px;
+    border-radius: 0 14px 14px 0;
+    background: var(--accent-hover);
+    border: none;
+    border-left: 1px solid oklch(0 0 0 / 0.25);
+    color: #fff;
     color: oklch(0.92 0.01 295);
     font-size: 13px;
     cursor: pointer;
   }
-  .version:hover:not(:disabled) { background: oklch(1 0 0 / 0.11); }
-  .v-label { color: oklch(0.72 0.03 295); }
+  .version:hover:not(:disabled) { background: oklch(0.62 0.2 289); }
   .v-value { font-weight: 600; }
   .backdrop { position: fixed; inset: 0; background: none; border: none; cursor: default; z-index: 5; }
   /* This menu opens upward from its button, so it grows out of the bottom-left corner. */
-  :global(html[data-motion="calm"]) .menu { transform-origin: bottom left; }
+  :global(html[data-motion="calm"]) .menu { transform-origin: bottom right; }
   .menu {
     position: absolute;
-    left: 0;
+    right: 0;
     bottom: calc(100% + 6px);
     z-index: 6;
     min-width: 260px;
@@ -536,15 +570,15 @@
   /* 12px from the hero's edge: radius 22 − 12 = 10 (concentric). */
   .corner {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: var(--s4);
+    right: var(--s4);
     display: flex;
     align-items: center;
     gap: var(--s2);
     padding: 8px 14px;
     border-radius: 10px;
     border: 1px solid oklch(1 0 0 / 0.12);
-    background: oklch(0.16 0.02 295);
+    background: oklch(0.16 0.02 295 / 0.8);
     color: oklch(0.95 0.01 295);
     font-size: 13px;
     font-weight: 500;

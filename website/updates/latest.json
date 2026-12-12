@@ -1,11 +1,11 @@
 {
-    "version":  "0.11.1",
-    "notes":  "Entdecken startet bei Modpacks, Filter und Kategorien rechts und einklappbar.",
-    "pub_date":  "2026-12-12T23:00:55Z",
+    "version":  "0.11.2",
+    "notes":  "Neue Kubiq-Client-Seite im Lunar-Stil mit großem Hintergrundbild.",
+    "pub_date":  "2026-12-12T23:08:58Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCszWnpCWVF6TlIza3RTVnRCREg3NzF3YUhac3ZFNlNpSXBMYzR3TGVDcjNTMmdHMEtwbVM3U2c0bkI2WGd5WTdmRGMrV0RjYVpIbk5EK3IzS1FHRkFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE2NDU0CWZpbGU6S3ViaXFfMC4xMS4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjEKWFY0Y3V6TkRPUk9hY1pobGRTN0ttVkliSVo0TlNhQm9PQVlRa2s1TVFudXhTNWdHZTJKMGNkaSt6YjBRZDlqUnZueGVlcTJXQmJJY2JmUUNrOXBPQ0E9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.1_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDlFT1FPWmgzVU1oV0RxbGRneGlXSmR2aGs0TlZHajlQTk9qbEJoSTU1UlhvRWJFL1F5aHZ5MW16VTY0bG5VcTcydDJ2RVpQWVhvY0pkWDRMb2kvenc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTE2OTM4CWZpbGU6S3ViaXFfMC4xMS4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjExLjIKdnJ4cVhjY3ZIREpIWWpudTlqZXo4dGlHTFNVWjZoU0VqbmVsa0hKRUJKcHdmRC9IN01xWDBtb3Zpc1NhenpxMi9DSTd2N3M4VDNURXBGTmNYV2RVQ1E9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.11.2_x64-setup.exe"
                                          }
                   }
 }

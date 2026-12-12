@@ -1032,4 +1032,6 @@ export const en: Record<string, string> = {
   "Die Client-Seite zeigt jetzt echte Infos statt Spruch, und welche Freunde gerade im Kubiq Client sind.": "The client page shows real info instead of a slogan, plus which friends are in the Kubiq Client right now.",
   "Entdecken startet jetzt bei Modpacks, die stehen auch als Erstes oben.": "Discover now opens on modpacks, and they're the first tab.",
   "Filter und Kategorien stehen jetzt rechts, jeder Block lässt sich einklappen.": "Filters and categories are on the right now, and every block folds away.",
+  "Die Kubiq-Client-Seite ist neu: großes Bild über die ganze Breite, Logo in der Mitte, breiter Spielen-Knopf mit Version dran.": "The Kubiq Client page got a makeover: a big full-width picture, logo in the middle, one wide Play button with the version right next to it.",
+  "Als Hintergrund kommt dein neuester Screenshot aus dem Client (F2 im Spiel), sonst eine Block-Landschaft.": "The background is your newest screenshot from the client (F2 in game), otherwise a block landscape.",
 };
