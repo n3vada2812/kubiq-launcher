@@ -26,7 +26,7 @@
     :root {
       --bg: #0e0c13; --bg-raised: #14111b; --bg-card: #1a1723; --bg-hover: #221e2d;
       --border: rgb(255 255 255 / 0.075); --border-strong: rgb(255 255 255 / 0.14);
-      --text: #efedf4; --text-dim: #aba6ba; --text-faint: #7d7892;
+      --text: #efedf4; --text-dim: #aba6ba; --text-faint: #8a85a0;
       --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #b8a3ff; --accent-tint: #241d38;
       --warn: #f0a640; --danger: #ef6060;
       --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
@@ -94,7 +94,7 @@
     .states b { color: var(--text); }
     .dot { width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
     .dot.ok { background: var(--accent-soft); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--danger); } .dot.unk { background: #5d5870; }
-    .quote { border-left: 3px solid var(--accent); padding: var(--s1) 0 var(--s1) var(--s4); margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
+    .quote { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
     .quote small { display: block; color: var(--text-faint); font-weight: 600; font-size: 13px; margin-top: var(--s1); }
 
     /* ── tour (tabs with real screenshots) ── */
@@ -112,9 +112,10 @@
     .panel li svg.i { width: 18px; height: 18px; color: var(--accent-soft); margin-top: 3px; }
 
     /* ── features ── */
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); }
-    .card { padding: var(--s5); border-radius: var(--r); background: var(--bg-raised); border: 1px solid var(--border); }
-    .card svg.i { width: 24px; height: 24px; color: var(--accent-soft); margin-bottom: var(--s4); }
+    /* A plain two-column list with dividers, not a wall of icon boxes. */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: var(--s7); }
+    .card { padding: var(--s5) 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: 28px 1fr; column-gap: var(--s3); }
+    .card svg.i { grid-row: span 2; width: 20px; height: 20px; color: var(--text-dim); margin-top: 2px; }
     .card h3 { margin: 0 0 var(--s2); font-size: 17px; letter-spacing: -0.01em; }
     .card p { margin: 0; color: var(--text-dim); font-size: 15px; }
 
@@ -169,7 +170,7 @@
     footer a:hover { color: var(--text); }
 
     @media (max-width: 1000px) {
-      .grid { grid-template-columns: repeat(2, 1fr); }
+
       .split { grid-template-columns: 1fr; gap: var(--s6); }
       .panel { grid-template-columns: 1fr; }
       .top-links a:not(.btn) { display: none; }
@@ -330,7 +331,7 @@
     <section id="features">
       <div class="wrap">
         <h2>And the rest</h2>
-        <p class="sub">A modern launcher first, with the small things done right.</p>
+        <p class="sub">The smaller things you notice every day.</p>
         <div class="grid">
           <div class="card"><svg class="i"><use href="#i-alert"/></svg><h3>Crashes explained</h3><p>After a crash Kubiq names the likely culprit and can copy a clean help report.</p></div>
           <div class="card"><svg class="i"><use href="#i-shield"/></svg><h3>Malware scan</h3><p>Every modded launch first checks your mods for known malware like fractureiser.</p></div>
