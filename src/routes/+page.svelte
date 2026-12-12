@@ -18,6 +18,7 @@
   } from "$lib/api";
   import { runs, startListening } from "$lib/game.svelte";
   import InstanceCard from "$lib/components/InstanceCard.svelte";
+  import InstanceSide from "$lib/components/InstanceSide.svelte";
   import FolderDialog from "$lib/components/FolderDialog.svelte";
   import AskHost from "$lib/components/AskHost.svelte";
   import { refreshUpdateCounts, updateCounts } from "$lib/updates.svelte";
@@ -329,6 +330,12 @@
 
   // Just created: its tile builds its block island once (with animations on).
   let freshId = $state<string | null>(null);
+  // Library (Prism style): one instance is selected and shown in the side panel.
+  // Default = the last played one, so Play is one click away after opening the launcher.
+  let selectedId = $state<string | null>(null);
+  const selected = $derived(library.find((i) => i.id === selectedId) ?? lastPlayed ?? filtered[0] ?? null);
+  // Bumped when a cover picture changes, so the grid icon and the side panel reload it.
+  let coverVersion = $state(0);
   // "Duplizieren" in a tile's menu: copy, then the copy builds itself in like a new instance.
   async function duplicate(i: Instance) {
     try {
@@ -591,22 +598,18 @@
             <InstanceCard
               {instance}
               run={runs[instance.id]}
-              onPlay={() => play(instance)}
-              onStop={() => stopInstance(instance.id).catch((e) => (error = String(e)))}
-              onShowLog={() => (logFor = instance)}
-              onShowCrash={() => (crashFor = instance)}
-              onOpenFolder={() => openFolder(instance)}
-              onDelete={() => (toDelete = [instance])}
-              onDuplicate={() => duplicate(instance)}
-              onMoveToFolder={() => (folderFor = [instance])}
-              updates={updateCounts[instance.id] ?? 0}
-              onOpen={() => openInstance(instance)}
+              selected={selected?.id === instance.id}
+              {coverVersion}
+              onSelect={() => (selectedId = instance.id)}
+              onPlay={() => { selectedId = instance.id; play(instance); }}
               picked={picked.has(instance.id)}
               selecting={picked.size > 0}
               onPick={(shift) => pick(instance, shift)}
               fresh={freshId === instance.id}
             />
         {/snippet}
+        <div class="libwrap">
+        <div class="libmain">
         {#each sections as sec (sec.name ?? "")}
           {#if sec.name}
             {@const name = sec.name}
@@ -625,6 +628,27 @@
         {#if loaded && filtered.length === 0}
           <EmptyState kind="search" title={t("Nichts gefunden")} text={search ? t("Keine Instanz passt zu „{search}“.", { search }) : t("Keine Instanz mit diesem Loader.")} />
         {/if}
+        </div>
+        {#if selected}
+          {@const inst = selected}
+          <InstanceSide
+            instance={inst}
+            run={runs[inst.id]}
+            updates={updateCounts[inst.id] ?? 0}
+            {coverVersion}
+            onPlay={() => play(inst)}
+            onStop={() => stopInstance(inst.id).catch((e) => (error = String(e)))}
+            onOpen={() => openInstance(inst)}
+            onShowLog={() => (logFor = inst)}
+            onShowCrash={() => (crashFor = inst)}
+            onOpenFolder={() => openFolder(inst)}
+            onDuplicate={() => duplicate(inst)}
+            onMoveToFolder={() => (folderFor = [inst])}
+            onDelete={() => (toDelete = [inst])}
+            onCoverChanged={() => { coverVersion++; refresh(); }}
+          />
+        {/if}
+        </div>
       {/if}
     {/if}
   </main>
@@ -817,7 +841,10 @@
   .chip.on span { color: rgb(255 255 255 / 0.75); }
   .tools { display: flex; gap: var(--s2); }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s4); }
+  /* Library: icon grid on the left, selected instance on the right (Prism style). */
+  .libwrap { display: flex; gap: var(--s5); align-items: flex-start; }
+  .libmain { flex: 1; min-width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: var(--s1); }
   .grid + .folder-head, .folder-head + .folder-head { margin-top: var(--s5); }
   .folder-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); padding: 4px 8px 4px 4px; border-radius: var(--radius-sm); color: var(--text-dim); }
   .folder-head:hover { background: var(--bg-hover); color: var(--text); }

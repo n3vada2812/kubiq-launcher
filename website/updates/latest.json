@@ -1,11 +1,11 @@
 {
-    "version":  "0.10.3",
-    "notes":  "Simpler new-instance dialog, tidier library tiles, no more dots or badges.",
-    "pub_date":  "2026-12-12T20:50:53Z",
+    "version":  "0.10.4",
+    "notes":  "New library like Prism: block icons with names, a side panel with Play and every action, double-click to start.",
+    "pub_date":  "2026-12-12T21:16:15Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDN0VEsyYTFvSFZoOEJ4OG1QTnVxQjVrU0VkSFdnbk92NDlqb3JlcmJzTjJHMFNJRTNCNnhKTmZIYnR0Q0pBMGZQellvT1JyT2czUEY2MU9PZHdpQ0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTA4NjUzCWZpbGU6S3ViaXFfMC4xMC4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjMKcklPdlFMYmJaZS9qZjFGa0YycExFWmFXZFcwQ21TUEIrMnhRejI3dEVnS3IwUDhjR25zNzdCczIvT1AzekxmWHBTaDJZb0w2MVB5djMwbmk3cytPQ3c9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.3_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDFsVXhwTGsvdUZhWS9IZ05sNG90WlRzWU9SWGozaGZodlQ5UkNYTFlKcG9iSktPQ1EzQUVnaGtsb1FuVFVuQjhybGZaZVR0dmFRcnRDL2tOWGw4TlFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTEwMTc1CWZpbGU6S3ViaXFfMC4xMC40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEwLjQKeG16bGFlTHlUR3lFTG9DNHZkQzZQSVV1K1ZLY0VIUzhXcVVsaGhZTWlZREo4ZXM5MHZ4NTFnOG5sZmh6MEhndE0rSVFCdWRmYS9GMjQ1ZEFFanltQVE9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.10.4_x64-setup.exe"
                                          }
                   }
 }

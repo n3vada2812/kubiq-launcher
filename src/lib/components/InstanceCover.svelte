@@ -91,16 +91,23 @@
     name,
     height = 110,
     /** "card" = island in the middle-right; "banner" = bigger island at the far right;
-        "tile" = fills its parent (square library tile), island centered in the upper part. */
+        "tile" = fills its parent (square library tile), island centered in the upper part;
+        "icon" = square library icon, only the island, centered and filling it. */
     variant = "card",
     /** 0..1: how much of the island is built (launch screen). 1 = complete (default). */
     built = 1,
     /** Minecraft version: the island takes that update's colors and prop (drops.ts). */
     gameVersion = null,
     children,
-  }: { name: string; height?: number | string; variant?: "card" | "banner" | "tile"; built?: number; gameVersion?: string | null; children?: Snippet } = $props();
+  }: { name: string; height?: number | string; variant?: "card" | "banner" | "tile" | "icon"; built?: number; gameVersion?: string | null; children?: Snippet } = $props();
 
   const drop = $derived(dropFor(gameVersion));
+  // Square icon: crop the drawing to the island itself (the floaters sit further left and stay out).
+  const viewBox = $derived(
+    variant === "icon"
+      ? drop?.prop === "tree" ? "-52 -66 104 104" : drop?.prop === "pillar" ? "-50 -56 100 100" : "-48 -48 96 96"
+      : drop?.prop === "tree" ? "-92 -62 140 98" : drop?.prop === "pillar" ? "-92 -50 140 86" : "-92 -42 140 78",
+  );
   const hue = $derived(drop?.hue ?? instanceHue(name));
   const allCubes = $derived(island(name, drop?.prop ?? "crystal"));
   // Painter's order already goes bottom/back first, so taking the first N cubes "builds" the island.
@@ -124,7 +131,7 @@
 
 <div class="cover {variant}" style="height: {typeof height === 'number' ? height + 'px' : height}; background: hsl({hue} 32% 24%)">
   <!-- One drawing: island on the right, mini cubes floating to its left. -->
-  <svg class="island" viewBox={drop?.prop === "tree" ? "-92 -62 140 98" : drop?.prop === "pillar" ? "-92 -50 140 86" : "-92 -42 140 78"} aria-hidden="true">
+  <svg class="island" {viewBox} aria-hidden="true">
     {#each floaters as fl, i (i)}
       {@const f = faces({ x: 0, y: 0, z: 0, kind: "soil" })}
       <g class="floater" transform="translate({fl.x} {fl.y}) scale({fl.s})">
@@ -159,5 +166,6 @@
   @keyframes drop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
   .banner .island { height: 125%; right: 3%; top: -8%; }
   /* Square tile: size by width (the drawing is wider than tall), leave room for the caption below. */
+  .icon .island { inset: 8%; width: 84%; height: 84%; }
   .tile .island { height: auto; width: 96%; right: 2%; top: 1%; }
 </style>
