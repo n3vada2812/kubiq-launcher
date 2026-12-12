@@ -50,6 +50,8 @@ pub struct WorldBackup {
     /// Milliseconds since 1970.
     pub created: u64,
     pub size: u64,
+    /// Made by "Welten vor dem Spielen sichern" (only the newest few of those are kept).
+    pub auto: bool,
 }
 
 // ---------- NBT (just enough to read level.dat) ----------
@@ -276,15 +278,19 @@ fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// "<folder>__<ms>.zip" → (folder, ms)
+/// "<folder>__<ms>.zip" (or ".auto.zip" for automatic ones) → (folder, ms)
 fn parse_backup_name(file: &str) -> Option<(String, u64)> {
-    let stem = file.strip_suffix(".zip")?;
+    let stem = file.strip_suffix(".auto.zip").or_else(|| file.strip_suffix(".zip"))?;
     let (folder, ms) = stem.rsplit_once("__")?;
     Some((folder.to_string(), ms.parse().ok()?))
 }
 
 /// Zips one world. Blocking.
 fn backup(app: &AppHandle, instance_id: &str, folder: &str) -> Result<WorldBackup, String> {
+    make_backup(app, instance_id, folder, false)
+}
+
+fn make_backup(app: &AppHandle, instance_id: &str, folder: &str, auto: bool) -> Result<WorldBackup, String> {
     check_folder(folder)?;
     let world = saves_dir(app, instance_id)?.join(folder);
     if !world.join("level.dat").is_file() {
@@ -293,7 +299,7 @@ fn backup(app: &AppHandle, instance_id: &str, folder: &str) -> Result<WorldBacku
     let dir = backups_dir(app, instance_id)?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let created = now_ms();
-    let file = format!("{folder}__{created}.zip");
+    let file = if auto { format!("{folder}__{created}.auto.zip") } else { format!("{folder}__{created}.zip") };
     let part = dir.join(format!("{file}.part"));
 
     fn walk(base: &Path, path: &Path, out: &mut Vec<(PathBuf, String)>) {
@@ -327,7 +333,7 @@ fn backup(app: &AppHandle, instance_id: &str, folder: &str) -> Result<WorldBacku
     }
     let target = dir.join(&file);
     fs::rename(&part, &target).map_err(|e| e.to_string())?;
-    Ok(WorldBackup { file, folder: folder.to_string(), created, size: fs::metadata(&target).map(|m| m.len()).unwrap_or(0) })
+    Ok(WorldBackup { file, folder: folder.to_string(), created, size: fs::metadata(&target).map(|m| m.len()).unwrap_or(0), auto })
 }
 
 fn list_backups(app: &AppHandle, instance_id: &str) -> Result<Vec<WorldBackup>, String> {
@@ -338,13 +344,47 @@ fn list_backups(app: &AppHandle, instance_id: &str) -> Result<Vec<WorldBackup>, 
                 .filter_map(|e| {
                     let file = e.file_name().to_string_lossy().into_owned();
                     let (folder, created) = parse_backup_name(&file)?;
-                    Some(WorldBackup { size: e.metadata().map(|m| m.len()).unwrap_or(0), file, folder, created })
+                    Some(WorldBackup { size: e.metadata().map(|m| m.len()).unwrap_or(0), auto: file.ends_with(".auto.zip"), file, folder, created })
                 })
                 .collect()
         })
         .unwrap_or_default();
     out.sort_by(|a, b| b.created.cmp(&a.created));
     Ok(out)
+}
+
+/// Automatic backups kept per world; older automatic ones are deleted, manual ones never.
+const AUTO_KEEP: usize = 3;
+
+/// "Welten vor dem Spielen sichern": before a start, zips every world that has no backup
+/// (manual or automatic) from the last 20 hours, so at most about once a day. Blocking.
+/// Returns how many worlds were saved. Errors on single worlds are skipped: a backup must
+/// never stop the game from starting.
+pub fn auto_backup_all(app: &AppHandle, instance_id: &str) -> usize {
+    let Ok(saves) = saves_dir(app, instance_id) else { return 0 };
+    let existing = list_backups(app, instance_id).unwrap_or_default();
+    let day_ago = now_ms().saturating_sub(20 * 60 * 60 * 1000);
+    let mut made = 0;
+    for e in fs::read_dir(&saves).into_iter().flatten().flatten() {
+        let folder = e.file_name().to_string_lossy().into_owned();
+        if !e.path().join("level.dat").is_file() || check_folder(&folder).is_err() {
+            continue;
+        }
+        if existing.iter().any(|b| b.folder == folder && b.created >= day_ago) {
+            continue;
+        }
+        if make_backup(app, instance_id, &folder, true).is_ok() {
+            made += 1;
+        }
+        // list is newest first: everything after the first AUTO_KEEP automatic ones goes.
+        let autos: Vec<WorldBackup> = list_backups(app, instance_id).unwrap_or_default().into_iter().filter(|b| b.auto && b.folder == folder).collect();
+        if let Ok(dir) = backups_dir(app, instance_id) {
+            for old in autos.iter().skip(AUTO_KEEP) {
+                let _ = fs::remove_file(dir.join(&old.file));
+            }
+        }
+    }
+    made
 }
 
 /// A backup file name from the UI must be one of ours, not a path.
@@ -621,6 +661,7 @@ mod tests {
         assert_eq!(parse_backup_name("Neue Welt__1700.zip"), Some(("Neue Welt".into(), 1700)));
         assert_eq!(parse_backup_name("a__b__5.zip"), Some(("a__b".into(), 5)));
         assert!(parse_backup_name("x.zip").is_none());
+        assert_eq!(parse_backup_name("Welt__42.auto.zip"), Some(("Welt".into(), 42)));
         assert!(check_folder("..").is_err());
         assert!(check_folder("a/b").is_err());
         assert!(check_folder("C:x").is_err());

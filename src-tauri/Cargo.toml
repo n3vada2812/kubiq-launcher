@@ -46,10 +46,16 @@ sha2 = "0.10"
 # The Modrinth App keeps its instance list in an SQLite database (we only read a copy of it).
 # "bundled" compiles SQLite into Kubiq, so nothing has to be installed on the PC.
 rusqlite = { version = "0.32", features = ["bundled"] }
-# Microsoft login: the refresh token is kept in the Windows Credential Manager, not in a file.
-keyring = { version = "3", features = ["windows-native"] }
 tauri-plugin-updater = "2"
 base64 = "0.22"
+
+# Microsoft login: the refresh token is kept in the system's password store, never in a file.
+# Windows: Credential Manager. Linux: the Secret Service (GNOME Keyring / KWallet).
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

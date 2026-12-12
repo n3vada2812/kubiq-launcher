@@ -626,3 +626,78 @@ pub async fn add_local_mods(app: AppHandle, instance_id: String, paths: Vec<Stri
     }
     Ok(out)
 }
+
+// ───────────────────────── Mod profiles ─────────────────────────
+// "PvP", "Bauen" …: a saved on/off state of the mods. Applying one switches every mod it
+// knows to its saved state; mods added after saving keep their current state.
+// Stored next to instance.json (outside minecraft/, so exports never pick it up).
+
+#[derive(Serialize, Deserialize, Default, Clone)]
+struct ModProfile {
+    on: Vec<String>,
+    off: Vec<String>,
+}
+
+type Profiles = std::collections::BTreeMap<String, ModProfile>;
+
+fn profiles_file(app: &AppHandle, instance_id: &str) -> Result<PathBuf, String> {
+    instances::game_dir(app, instance_id)?; // validates the id
+    Ok(crate::paths::instances_dir(app)?.join(instance_id).join("mod-profiles.json"))
+}
+
+fn read_profiles(app: &AppHandle, instance_id: &str) -> Profiles {
+    profiles_file(app, instance_id)
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn profile_name(name: &str) -> Result<String, String> {
+    let n = name.trim();
+    if n.is_empty() || n.chars().count() > 40 {
+        return Err(tr!("Der Name muss 1 bis 40 Zeichen lang sein.", "The name must be 1 to 40 characters long."));
+    }
+    Ok(n.to_string())
+}
+
+#[tauri::command]
+pub fn list_mod_profiles(app: AppHandle, instance_id: String) -> Result<Vec<String>, String> {
+    Ok(read_profiles(&app, &instance_id).into_keys().collect())
+}
+
+/// Saves which mods are on and off right now under `name` (replaces a profile of that name).
+#[tauri::command]
+pub async fn save_mod_profile(app: AppHandle, instance_id: String, name: String) -> Result<(), String> {
+    let name = profile_name(&name)?;
+    let _guard = LOCK.lock().await;
+    let mods = list(&mods_dir(&app, &instance_id)?);
+    let profile = ModProfile {
+        on: mods.iter().filter(|m| m.enabled).map(|m| m.entry.file_name.clone()).collect(),
+        off: mods.iter().filter(|m| !m.enabled).map(|m| m.entry.file_name.clone()).collect(),
+    };
+    let mut all = read_profiles(&app, &instance_id);
+    all.insert(name, profile);
+    let text = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+    std::fs::write(profiles_file(&app, &instance_id)?, text).map_err(|e| e.to_string())
+}
+
+/// Switches the mods to the saved state. Files that no longer exist are skipped.
+#[tauri::command]
+pub async fn apply_mod_profile(app: AppHandle, instance_id: String, name: String) -> Result<(), String> {
+    let profile = read_profiles(&app, &instance_id)
+        .remove(name.trim())
+        .ok_or_else(|| tr!("Dieses Profil gibt es nicht mehr.", "This profile no longer exists."))?;
+    let on: Vec<String> = profile.on.into_iter().filter(|f| check_file_name(f).is_ok()).collect();
+    let off: Vec<String> = profile.off.into_iter().filter(|f| check_file_name(f).is_ok()).collect();
+    set_mods_enabled(app.clone(), instance_id.clone(), on, true).await?;
+    set_mods_enabled(app, instance_id, off, false).await
+}
+
+#[tauri::command]
+pub fn delete_mod_profile(app: AppHandle, instance_id: String, name: String) -> Result<(), String> {
+    let mut all = read_profiles(&app, &instance_id);
+    all.remove(name.trim());
+    let text = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+    std::fs::write(profiles_file(&app, &instance_id)?, text).map_err(|e| e.to_string())
+}

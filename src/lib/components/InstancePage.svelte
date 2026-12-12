@@ -29,6 +29,7 @@
     type UpdateOutcome,
   } from "$lib/api";
   import { toast } from "$lib/toast.svelte";
+  import { setUpdateCount } from "$lib/updates.svelte";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import type { InstanceRun } from "$lib/game.svelte";
   import ModIcon from "./ModIcon.svelte";
@@ -37,6 +38,7 @@
   import InstanceCover from "./InstanceCover.svelte";
   import { loadCover } from "$lib/covers";
   import ScreenshotsPanel from "./ScreenshotsPanel.svelte";
+  import ModProfiles from "./ModProfiles.svelte";
   import WorldsPanel from "./WorldsPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
   import SnapshotsPanel from "./SnapshotsPanel.svelte";
@@ -214,6 +216,7 @@
     try {
       const list = await checkUpdates(instance.id);
       updates = Object.fromEntries(list.map((u) => [u.fileName, u]));
+      setUpdateCount(instance.id, list.length);
       // The check also recognizes jars from other launchers: reload to show their names + icons.
       mods = await listInstalledMods(instance.id);
     } catch {
@@ -227,6 +230,7 @@
     try {
       updateResult = await updateMods(instance.id, Object.keys(updates));
       updates = {};
+      setUpdateCount(instance.id, updateResult.skipped.length);
       await refresh();
       await findUpdates();
     } catch (e) {
@@ -423,6 +427,7 @@
           <Icon name="up" size={16} /> {updating ? t("Aktualisiere …") : `${updateCount} ${updateCount === 1 ? t("Update") : t("Updates")}`}
         </button>
       {/if}
+      {#if mods.length > 1}<ModProfiles instanceId={instance.id} disabled={busy} onApplied={() => refresh()} />{/if}
       <!-- The check runs by itself after every change; this is just the quiet manual "again". -->
       {#if mods.length > 0}
         <button class="icon-btn" class:spin={checking} disabled={checking} onclick={check} title={checking ? t("Prüfe Mods …") : t("Mods neu prüfen")} aria-label={t("Mods neu prüfen")}>

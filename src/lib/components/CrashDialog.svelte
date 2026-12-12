@@ -3,7 +3,8 @@
   // Shown after the game crashed: what went wrong in one sentence, which mod is probably to
   // blame (with a button to switch it off) and what to do next. Logic: src-tauri/src/crash.rs
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
-  import { explainCrash, setModEnabled, type CrashExplanation, type Instance } from "$lib/api";
+  import { toast } from "$lib/toast.svelte";
+  import { crashHelpReport, explainCrash, setModEnabled, type CrashExplanation, type Instance } from "$lib/api";
   import Icon from "./Icon.svelte";
 
   let { instance, onClose, onShowLog }: { instance: Instance; onClose: () => void; onShowLog: () => void } = $props();
@@ -14,6 +15,21 @@
 
   // svelte-ignore state_referenced_locally
   explainCrash(instance.id).then((i) => (info = i)).catch((e) => (error = String(e)));
+
+  // "Hilfe holen": a text for Discord/forums (versions, explanation, mods, error), copied to
+  // the clipboard. Name, Windows user folder and tokens are removed in Rust (crash::scrub).
+  let copying = $state(false);
+  async function copyHelp() {
+    copying = true;
+    try {
+      await navigator.clipboard.writeText(await crashHelpReport(instance.id));
+      toast(t("Kopiert. Füg es in Discord oder einem Forum ein, dann kann man dir helfen."), "ok");
+    } catch (e) {
+      toast(String(e), "bad");
+    } finally {
+      copying = false;
+    }
+  }
 
   async function switchOff(fileName: string) {
     try {
@@ -68,6 +84,7 @@
         <button class="btn" onclick={() => revealItemInDir(file)}><Icon name="folder" size={16} /> {t("Crash-Report")}</button>
       {/if}
       <button class="btn" onclick={onShowLog}><Icon name="log" size={16} /> {t("Log")}</button>
+      <button class="btn" disabled={copying || !info} title={t("Kopiert einen Bericht ohne deinen Namen, zum Einfügen in Discord")} onclick={copyHelp}><Icon name="share" size={16} /> {t("Hilfe holen")}</button>
       <button class="btn primary" onclick={onClose}>{t("Schließen")}</button>
     </div>
   </div>

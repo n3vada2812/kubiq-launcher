@@ -264,6 +264,18 @@
               changed(() => (v ? prewarmClient() : stopPrewarm()));
             })}
           </div>
+
+          <div class="row">
+            <div class="label">
+              <b>{t("Welten vor dem Spielen sichern")}</b>
+              <span>{t("Packt jede Welt vor dem Start in ein Backup, höchstens einmal am Tag. Die neuesten 3 automatischen Backups bleiben, zu finden im Tab Welten.")}</span>
+            </div>
+            {@render toggle(settings.backupBeforePlay, t("Welten vor dem Spielen sichern"), (v) => {
+              if (!settings) return;
+              settings.backupBeforePlay = v;
+              changed();
+            })}
+          </div>
         </div>
       </section>
 

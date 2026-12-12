@@ -22,6 +22,7 @@
     onDelete,
     onDuplicate,
     onOpen,
+    updates = 0,
     picked = false,
     selecting = false,
     onPick,
@@ -38,6 +39,8 @@
     /** Copy the whole instance (to try mods without risking it). */
     onDuplicate: () => void;
     onOpen: () => void;
+    /** Number of mod updates found in the background (0 = no hint). */
+    updates?: number;
     /** Mehrfachauswahl: is this card ticked / is anything ticked at all. */
     picked?: boolean;
     selecting?: boolean;
@@ -174,6 +177,10 @@
         </div>
         <!-- Last played + total play time, e.g. "Gestern · 12 Std gespielt". -->
         <div class="played">{ago(instance.lastPlayed)}{#if playtime(instance.playtimeSecs ?? 0)} · {playtime(instance.playtimeSecs ?? 0)}{/if}</div>
+        {#if updates > 0}
+          <!-- Opens the instance; its mods tab shows the updates and "Alle aktualisieren". -->
+          <button class="upd" onclick={onOpen}><Icon name="download" size={12} /> {updates === 1 ? t("1 Mod-Update") : t("{n} Mod-Updates", { n: updates })}</button>
+        {/if}
       </div>
       <!-- While the game runs, the play button becomes the stop button: never a second start. -->
       <button
@@ -296,6 +303,8 @@
   .meta { display: flex; gap: 6px; align-items: center; margin-top: 2px; color: var(--text-dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
   .sep-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-faint); flex-shrink: 0; }
   .played { margin-top: 1px; font-size: 12px; color: var(--text-faint); }
+  .upd { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border: 0; border-radius: 999px; background: var(--bg-tint); color: var(--accent-soft); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .upd:hover { color: var(--text); }
 
   .play {
     flex-shrink: 0;

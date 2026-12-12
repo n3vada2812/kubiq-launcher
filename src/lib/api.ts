@@ -189,6 +189,8 @@ export interface Settings {
   themeVersion: number;
   /** Schnellstart: Kubiq Client waits loaded and hidden while Kubiq is open. */
   fastStart: boolean;
+  /** Zip every world before a start, about once a day (worlds.rs auto_backup_all). */
+  backupBeforePlay: boolean;
   /** Page Kubiq opens on. */
   startPage: "client" | "library";
   /** After the game window opens: keep Kubiq open or minimize it (it comes back when the game closes). */
@@ -359,6 +361,8 @@ export interface CrashExplanation {
 }
 
 export const explainCrash = (instanceId: string) => invoke<CrashExplanation>("explain_crash", { instanceId });
+/** Ready-to-paste crash text for Discord/forums, personal things removed. */
+export const crashHelpReport = (instanceId: string) => invoke<string>("crash_help_report", { instanceId });
 
 // ---- Snapshots ("Zeitmaschine"), see src-tauri/src/snapshots.rs ----
 
@@ -433,6 +437,8 @@ export interface WorldBackup {
   /** ms since 1970 */
   created: number;
   size: number;
+  /** Made automatically before a start. */
+  auto: boolean;
 }
 export const listWorlds = (instanceId: string) => invoke<World[]>("list_worlds", { instanceId });
 
@@ -743,3 +749,9 @@ export const projectsInfo = (ids: string[]) => invoke<ProjectInfo[]>("projects_i
 export const importSkinData = (data: string, name: string, variant: "classic" | "slim") => invoke<SkinEntry>("import_skin_data", { data, name, variant });
 /** "Save as" dialog for a library skin; null = cancelled. */
 export const saveSkinFile = (id: string) => invoke<string | null>("save_skin_file", { id });
+
+// ---- Mod profiles (mods.rs): saved on/off states like "PvP" or "Bauen" ----
+export const listModProfiles = (instanceId: string) => invoke<string[]>("list_mod_profiles", { instanceId });
+export const saveModProfile = (instanceId: string, name: string) => invoke<void>("save_mod_profile", { instanceId, name });
+export const applyModProfile = (instanceId: string, name: string) => invoke<void>("apply_mod_profile", { instanceId, name });
+export const deleteModProfile = (instanceId: string, name: string) => invoke<void>("delete_mod_profile", { instanceId, name });

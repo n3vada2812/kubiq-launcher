@@ -379,15 +379,88 @@ fn modrinth_slug(id: &str) -> String {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct KnownConflict {
     mods: [String; 2],
     level: Level,
     text: String,
+    /// English text (older entries may lack it, then the German one is shown).
+    #[serde(default)]
+    text_en: Option<String>,
+}
+
+impl KnownConflict {
+    fn text(&self) -> String {
+        match (&self.text_en, crate::i18n::german()) {
+            (Some(en), false) => en.clone(),
+            _ => self.text.clone(),
+        }
+    }
+}
+
+// ── Online list ──
+// New conflicts are added to website/conflicts.json and reach every Kubiq without an update.
+// Loaded from the cache file on start, refreshed from the website in the background; the
+// built-in list always applies, the online one only adds pairs it doesn't have yet.
+
+const ONLINE_URL: &str = "https://kubiq-launcher.pages.dev/conflicts.json";
+static ONLINE: std::sync::RwLock<Vec<KnownConflict>> = std::sync::RwLock::new(Vec::new());
+
+/// Parses and sanity-checks a downloaded list: bad entries are dropped, a broken or huge file
+/// counts as empty (the website is trusted, but a cut-off download must not wreck the check).
+fn parse_online(text: &str) -> Vec<KnownConflict> {
+    if text.len() > 512 * 1024 {
+        return Vec::new();
+    }
+    // Entry by entry, so one bad line (typo in a level) only drops that line.
+    let raw: Vec<serde_json::Value> = serde_json::from_str(text).unwrap_or_default();
+    raw.into_iter()
+        .filter_map(|v| serde_json::from_value::<KnownConflict>(v).ok())
+        .filter(|c| !c.mods[0].is_empty() && !c.mods[1].is_empty() && c.mods[0] != c.mods[1])
+        .filter(|c| c.text.len() <= 600 && c.text_en.as_ref().is_none_or(|t| t.len() <= 600))
+        .take(2000)
+        .collect()
+}
+
+fn online_cache(app: &AppHandle) -> Option<std::path::PathBuf> {
+    crate::paths::data_dir(app).ok().map(|d| d.join("known-conflicts.json"))
+}
+
+/// On start: use the cached list right away, then fetch the newest one in the background.
+pub fn start_online_list(app: AppHandle) {
+    if let Some(text) = online_cache(&app).and_then(|p| std::fs::read_to_string(p).ok()) {
+        *ONLINE.write().unwrap() = parse_online(&text);
+    }
+    tauri::async_runtime::spawn(async move {
+        let Ok(value) = crate::download::get_json::<serde_json::Value>(ONLINE_URL).await else { return };
+        let text = value.to_string();
+        let list = parse_online(&text);
+        if list.is_empty() {
+            return;
+        }
+        if let Some(p) = online_cache(&app) {
+            let _ = std::fs::write(p, &text);
+        }
+        *ONLINE.write().unwrap() = list;
+    });
 }
 
 fn known_conflicts() -> Vec<KnownConflict> {
-    serde_json::from_str(include_str!("known_conflicts.json")).unwrap_or_default()
+    let mut list: Vec<KnownConflict> = serde_json::from_str(include_str!("known_conflicts.json")).unwrap_or_default();
+    let same = |a: &KnownConflict, b: &KnownConflict| {
+        (a.mods[0] == b.mods[0] && a.mods[1] == b.mods[1]) || (a.mods[0] == b.mods[1] && a.mods[1] == b.mods[0])
+    };
+    for c in ONLINE.read().unwrap().iter() {
+        if !list.iter().any(|b| same(b, c)) {
+            list.push(c.clone());
+        }
+    }
+    list
+}
+
+/// Changes whenever the online list changes, so cached mod checks are redone.
+fn online_version() -> usize {
+    ONLINE.read().map(|l| l.iter().map(|c| c.text.len() + c.mods[0].len() * 7 + c.mods[1].len() * 13).sum::<usize>() + l.len() * 1_000_003).unwrap_or(0)
 }
 
 /// The actual check. Pure function (no files, no network) so it can be tested directly.
@@ -563,7 +636,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
             for c in &conflicts {
                 let other = if c.mods[0] == m.id { &c.mods[1] } else if c.mods[1] == m.id { &c.mods[0] } else { continue };
                 if owners.get(other.as_str()).is_some_and(|o| o.iter().any(|&x| x != i)) {
-                    add(c.level, c.text.clone(), None);
+                    add(c.level, c.text(), None);
                 }
             }
         }
@@ -645,7 +718,7 @@ fn fingerprint(dir: &std::path::Path, instance: &instances::Instance, java: Opti
     format!(
         "{}|{}|{:?}|{}|{:?}|{:?}
 {}",
-        env!("CARGO_PKG_VERSION"),
+        format!("{}+{}", env!("CARGO_PKG_VERSION"), online_version()),
         if crate::i18n::german() { "de" } else { "en" },
         instance.loader,
         instance.game_version,
@@ -660,6 +733,39 @@ fn fingerprint(dir: &std::path::Path, instance: &instances::Instance, java: Opti
 struct CachedCheck {
     fingerprint: String,
     reports: serde_json::Value,
+}
+
+/// Two switched-on mods that both replace (@Overwrite) the same Minecraft method: orange on
+/// both, naming the other mod. See mixin.rs. Disk work, call off the async threads.
+fn add_mixin_conflicts(dir: &std::path::Path, jars: &[JarInfo], reports: &mut [ModReport]) {
+    let mods: Vec<(String, Vec<crate::mixin::Overwrite>)> = jars
+        .iter()
+        .filter(|j| j.enabled)
+        .filter_map(|j| {
+            let file = std::fs::File::open(dir.join(&j.file_name)).ok()?;
+            Some((j.file_name.clone(), crate::mixin::overwrites(std::io::BufReader::new(file))))
+        })
+        .collect();
+    let name_of = |file: &str| {
+        reports.iter().find(|r| r.file_name == file).and_then(|r| r.name.clone()).unwrap_or_else(|| file.trim_end_matches(".jar").to_string())
+    };
+    let mut add: Vec<(String, String)> = Vec::new();
+    for (a, b, place) in crate::mixin::conflicts(&mods) {
+        let (na, nb) = (name_of(&a), name_of(&b));
+        add.push((a, tr!("{na} und {nb} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine Mod kann gewinnen, die andere funktioniert dort dann nicht.", "{na} and {nb} both replace the same part of Minecraft ({place}). Only one mod can win, the other then doesn't work there.")));
+        add.push((b, tr!("{nb} und {na} ersetzen beide dieselbe Stelle in Minecraft ({place}). Nur eine Mod kann gewinnen, die andere funktioniert dort dann nicht.", "{nb} and {na} both replace the same part of Minecraft ({place}). Only one mod can win, the other then doesn't work there.")));
+    }
+    for (file, text) in add {
+        if let Some(r) = reports.iter_mut().find(|r| r.file_name == file) {
+            let p = Problem { level: Level::Warn, text, fix: None };
+            if !r.problems.contains(&p) {
+                r.problems.push(p);
+            }
+            if matches!(r.status, Status::Ok | Status::Unknown) {
+                r.status = Status::Warn;
+            }
+        }
+    }
 }
 
 /// Tauri command: checks all mods of an instance. Vanilla → empty list.
@@ -687,7 +793,9 @@ pub async fn check_mods(app: AppHandle, instance_id: String) -> Result<serde_jso
     let (loader, game, loader_version) = (instance.loader, instance.game_version.clone(), instance.loader_version.clone());
     let reports = tokio::task::spawn_blocking(move || {
         let jars = scan(&dir);
-        check(loader, &game, loader_version.as_deref(), java, &jars)
+        let mut reports = check(loader, &game, loader_version.as_deref(), java, &jars);
+        add_mixin_conflicts(&dir, &jars, &mut reports);
+        reports
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -852,5 +960,32 @@ mod tests {
         ]);
         assert_eq!(r["x.jar"].status, Status::Warn);
         assert_eq!(r["y.jar"].status, Status::Ok);
+    }
+}
+
+#[cfg(test)]
+mod online_tests {
+    use super::*;
+
+    #[test]
+    fn online_list_is_checked() {
+        let text = r#"[
+          {"mods":["a","b"],"level":"warn","text":"A und B","text_en":"A and B"},
+          {"mods":["c","c"],"level":"error","text":"same mod twice"},
+          {"mods":["d","e"],"level":"nonsense","text":"bad level"}
+        ]"#;
+        // The same-mod pair and the unknown level are dropped, the good entry stays.
+        let list = parse_online(text);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].text_en.as_deref(), Some("A and B"));
+        assert!(parse_online("not json").is_empty());
+    }
+
+    #[test]
+    fn builtin_list_parses_with_english() {
+        let list: Vec<KnownConflict> = serde_json::from_str(include_str!("known_conflicts.json")).unwrap();
+        assert!(list.len() >= 9);
+        assert!(list.iter().all(|c| c.text_en.is_some()));
+        assert_eq!(parse_online(include_str!("../../website/conflicts.json")).len(), list.len());
     }
 }

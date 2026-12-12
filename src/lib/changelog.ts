@@ -2,6 +2,13 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.7.0": [
+    "Die Kacheln zeigen, wenn Mod-Updates bereitliegen.",
+    "Mod-Profile: speichere, welche Mods an sind (z. B. PvP oder Bauen), und schalte mit einem Klick um.",
+    "Nach einem Absturz kopiert „Hilfe holen“ einen Bericht ohne deinen Namen, fertig für Discord.",
+    "Der Mod-Check erkennt jetzt, wenn zwei Mods dieselbe Stelle in Minecraft ersetzen, und lernt neue Konflikte online dazu.",
+    "Auf Wunsch sichert Kubiq deine Welten vor dem Spielen (Einstellungen).",
+  ],
   "0.6.0": [
     "Strg+K öffnet die Schnellsuche: Instanzen, Seiten und Mods, ohne zu klicken.",
     "Instanzen lassen sich im Kachel-Menü duplizieren, zum gefahrlosen Ausprobieren.",

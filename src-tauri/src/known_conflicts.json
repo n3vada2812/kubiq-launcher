@@ -5,7 +5,8 @@
       "optifabric"
     ],
     "level": "error",
-    "text": "Sodium und OptiFine (OptiFabric) ersetzen beide die Grafik-Engine, zusammen stürzt das Spiel ab. Nimm nur einen."
+    "text": "Sodium und OptiFine (OptiFabric) ersetzen beide die Grafik-Engine, zusammen stürzt das Spiel ab. Nimm nur einen.",
+    "text_en": "Sodium and OptiFine (OptiFabric) both replace the graphics engine, together the game crashes. Use only one."
   },
   {
     "mods": [
@@ -13,7 +14,8 @@
       "optifabric"
     ],
     "level": "error",
-    "text": "Iris und OptiFine (OptiFabric) bringen beide Shader mit, zusammen stürzt das Spiel ab. Nimm nur einen."
+    "text": "Iris und OptiFine (OptiFabric) bringen beide Shader mit, zusammen stürzt das Spiel ab. Nimm nur einen.",
+    "text_en": "Iris and OptiFine (OptiFabric) both bring shaders, together the game crashes. Use only one."
   },
   {
     "mods": [
@@ -21,7 +23,8 @@
       "embeddium"
     ],
     "level": "error",
-    "text": "Sodium und Embeddium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+    "text": "Sodium und Embeddium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen.",
+    "text_en": "Sodium and Embeddium are two versions of the same graphics mod. Use only one."
   },
   {
     "mods": [
@@ -29,7 +32,8 @@
       "rubidium"
     ],
     "level": "error",
-    "text": "Sodium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+    "text": "Sodium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen.",
+    "text_en": "Sodium and Rubidium are two versions of the same graphics mod. Use only one."
   },
   {
     "mods": [
@@ -37,7 +41,8 @@
       "rubidium"
     ],
     "level": "error",
-    "text": "Embeddium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen."
+    "text": "Embeddium und Rubidium sind zwei Varianten desselben Grafik-Mods. Nimm nur einen.",
+    "text_en": "Embeddium and Rubidium are two versions of the same graphics mod. Use only one."
   },
   {
     "mods": [
@@ -45,7 +50,8 @@
       "oculus"
     ],
     "level": "error",
-    "text": "Iris und Oculus sind zwei Varianten desselben Shader-Mods. Nimm nur einen."
+    "text": "Iris und Oculus sind zwei Varianten desselben Shader-Mods. Nimm nur einen.",
+    "text_en": "Iris and Oculus are two versions of the same shader mod. Use only one."
   },
   {
     "mods": [
@@ -53,7 +59,8 @@
       "sodium"
     ],
     "level": "error",
-    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Sodium braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen."
+    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Sodium braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen.",
+    "text_en": "Radiance replaces all graphics with Vulkan, but Sodium needs OpenGL. Together the game crashes on start. Use only one."
   },
   {
     "mods": [
@@ -61,7 +68,8 @@
       "iris"
     ],
     "level": "error",
-    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Iris braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen."
+    "text": "Radiance ersetzt die ganze Grafik durch Vulkan, Iris braucht aber OpenGL. Zusammen stürzt das Spiel beim Start ab. Nimm nur einen.",
+    "text_en": "Radiance replaces all graphics with Vulkan, but Iris needs OpenGL. Together the game crashes on start. Use only one."
   },
   {
     "mods": [
@@ -69,6 +77,7 @@
       "krypton"
     ],
     "level": "error",
-    "text": "e4mc und Krypton bauen beide die Login-Verschlüsselung um. Zusammen bleibt das Betreten einer Welt bei \"Spawn-Bereich wird vorbereitet\" hängen. Schalte Krypton aus, im Client bringt es kaum etwas."
+    "text": "e4mc und Krypton bauen beide die Login-Verschlüsselung um. Zusammen bleibt das Betreten einer Welt bei \"Spawn-Bereich wird vorbereitet\" hängen. Schalte Krypton aus, im Client bringt es kaum etwas.",
+    "text_en": "e4mc and Krypton both rebuild the login encryption. Together joining a world hangs at \"Preparing spawn area\". Turn Krypton off, it does little in the client."
   }
 ]

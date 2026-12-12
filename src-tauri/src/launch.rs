@@ -86,13 +86,21 @@ pub fn stop_hidden(app: &AppHandle, id: &str) -> bool {
 }
 
 fn kill_pid(pid: u32) -> bool {
-    let mut cmd = std::process::Command::new("taskkill");
-    cmd.args(["/PID", &pid.to_string(), "/F"]);
     #[cfg(windows)]
-    {
+    let cmd = {
         use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("taskkill");
+        cmd.args(["/PID", &pid.to_string(), "/F"]);
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
+        cmd
+    };
+    #[cfg(not(windows))]
+    let cmd = {
+        let mut cmd = std::process::Command::new("kill");
+        cmd.args(["-9", &pid.to_string()]);
+        cmd
+    };
+    let mut cmd = cmd;
     cmd.status().is_ok_and(|s| s.success())
 }
 
@@ -509,6 +517,14 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
                 return Err(msg);
             }
         }
+    }
+
+    // Optional world backups (setting), only for real starts: a hidden Schnellstart preload
+    // would back up worlds nobody is about to play.
+    if !hidden && settings::load(&app).backup_before_play {
+        emit_progress(&app, &id, &tr!("Sichere Welten …", "Backing up worlds …"), 0, 0);
+        let (a2, id2) = (app.clone(), id.clone());
+        let _ = tokio::task::spawn_blocking(move || crate::worlds::auto_backup_all(&a2, &id2)).await;
     }
 
     let prepared = prepare(&app, &cache, &instance).await;

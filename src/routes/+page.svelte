@@ -18,6 +18,7 @@
   } from "$lib/api";
   import { runs, startListening } from "$lib/game.svelte";
   import InstanceCard from "$lib/components/InstanceCard.svelte";
+  import { refreshUpdateCounts, updateCounts } from "$lib/updates.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import LogDialog from "$lib/components/LogDialog.svelte";
   import NewInstanceDialog from "$lib/components/NewInstanceDialog.svelte";
@@ -240,6 +241,7 @@
       }
       instances = list;
       error = "";
+      refreshUpdateCounts(list); // background, does not hold up the library
     } catch (e) {
       error = String(e);
     } finally {
@@ -554,6 +556,7 @@
               onOpenFolder={() => openFolder(instance)}
               onDelete={() => (toDelete = [instance])}
               onDuplicate={() => duplicate(instance)}
+              updates={updateCounts[instance.id] ?? 0}
               onOpen={() => openInstance(instance)}
               picked={picked.has(instance.id)}
               selecting={picked.size > 0}

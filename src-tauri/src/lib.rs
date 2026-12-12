@@ -36,6 +36,7 @@ mod jvmargs;
 mod skin;
 mod tuning;
 mod updater;
+mod mixin;
 mod ping;
 mod shots;
 
@@ -92,6 +93,7 @@ pub fn run() {
             importers::import_external_instance,
             compat::check_mods,
             crash::explain_crash,
+            crash::crash_help_report,
             settings::get_settings,
             settings::save_settings,
             settings::data_info,
@@ -136,6 +138,10 @@ pub fn run() {
             shots::open_screenshots_folder,
             shots::open_screenshot,
             mods::add_local_mods,
+            mods::list_mod_profiles,
+            mods::save_mod_profile,
+            mods::apply_mod_profile,
+            mods::delete_mod_profile,
             worlds::set_join_target,
             worlds::backup_world,
             worlds::list_world_backups,
@@ -155,6 +161,11 @@ pub fn run() {
             updater::check_update,
             updater::install_update,
         ])
+        .setup(|app| {
+            // Known mod conflicts from the website (cached copy first, newest in the background).
+            compat::start_online_list(app.handle().clone());
+            Ok(())
+        })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {

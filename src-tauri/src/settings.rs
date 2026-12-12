@@ -35,6 +35,9 @@ pub struct Settings {
     /// UI language: "en" (default for everyone) or "de". Older versions saved "auto"
     /// (followed Windows); load() turns that into "en", the owner wanted English for all.
     pub language: String,
+    /// "Welten vor dem Spielen sichern": zip every world before a start, at most about once a
+    /// day per world, newest 3 automatic backups kept. Off by default (big worlds take disk space).
+    pub backup_before_play: bool,
 }
 
 impl Default for Settings {
@@ -51,6 +54,7 @@ impl Default for Settings {
             window_width: 0,
             window_height: 0,
             language: "en".into(),
+            backup_before_play: false,
         }
     }
 }

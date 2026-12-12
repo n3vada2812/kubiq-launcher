@@ -439,3 +439,121 @@ mod tests {
         assert!(e.hints.iter().any(|h| h.contains("Ticking block entity")));
     }
 }
+
+// ───────────────────────── "Hilfe holen" ─────────────────────────
+
+/// Removes things that identify the player before the report is shared: the Windows user
+/// folder (contains the account name), the Minecraft name and UUID, and any token-looking
+/// launch argument. Pure function, unit tested.
+pub fn scrub(text: &str, secrets: &[String]) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        let lower = line.to_lowercase();
+        // Launch arguments / session lines can carry the login token: drop the whole line.
+        if lower.contains("accesstoken") || lower.contains("access_token") || lower.contains("session id is") || lower.contains("--xuid") {
+            out.push_str("[removed]\n");
+            continue;
+        }
+        let mut l = line.to_string();
+        for s in secrets.iter().filter(|s| s.len() >= 3) {
+            l = l.replace(s.as_str(), "<hidden>");
+        }
+        out.push_str(&l);
+        out.push('\n');
+    }
+    out
+}
+
+/// Tauri command: a ready-to-paste text about the last crash (for Discord or a forum):
+/// versions, Kubiq's explanation, the mod list and the first lines of the error. Personal
+/// things are removed (`scrub`). Discord turns long pastes into a file by itself.
+#[tauri::command]
+pub async fn crash_help_report(app: AppHandle, instance_id: String) -> Result<String, String> {
+    let explanation = explain_crash(app.clone(), instance_id.clone()).await?;
+    let instance = instances::load(&app, &instance_id)?;
+    let game_dir = crate::paths::instances_dir(&app)?.join(&instance.id).join("minecraft");
+    let since = instance.last_played.unwrap_or(0);
+
+    // Who must not appear in the text.
+    let mut secrets = Vec::new();
+    if let Ok(home) = std::env::var("USERPROFILE") {
+        secrets.push(home.clone());
+        secrets.push(home.replace('\\', "/"));
+        if let Some(user) = Path::new(&home).file_name() {
+            secrets.push(format!("\\{}\\", user.to_string_lossy()));
+            secrets.push(format!("/{}/", user.to_string_lossy()));
+        }
+    }
+    if let Some(acc) = crate::auth::load_account(&app) {
+        secrets.push(acc.name);
+        secrets.push(acc.uuid);
+    }
+
+    let mods_dir = game_dir.join("mods");
+    let mods = crate::mods::list(&mods_dir);
+    let kubiq = app.package_info().version.to_string();
+
+    let mut t = String::new();
+    t.push_str(&tr!("**Minecraft-Absturz** (Bericht von Kubiq {})\n", "**Minecraft crash** (report from Kubiq {})\n", kubiq));
+    t.push_str(&format!(
+        "Minecraft {} · {}{} · {} {}\n\n",
+        instance.game_version,
+        instance.loader.label(),
+        instance.loader_version.as_deref().map(|v| format!(" {v}")).unwrap_or_default(),
+        mods.iter().filter(|m| m.enabled).count(),
+        tr!("Mods an", "mods on"),
+    ));
+    t.push_str(&tr!("**Kubiq sagt:** {}\n", "**Kubiq says:** {}\n", explanation.summary));
+    for h in &explanation.hints {
+        t.push_str(&format!("- {h}\n"));
+    }
+    if !explanation.culprits.is_empty() {
+        let names: Vec<&str> = explanation.culprits.iter().map(|c| c.name.as_str()).collect();
+        t.push_str(&tr!("Wahrscheinlich schuld: {}\n", "Probably to blame: {}\n", names.join(", ")));
+    }
+    if instance.loader != Loader::Vanilla {
+        t.push_str(&tr!("\n**Mods**\n", "\n**Mods**\n"));
+        let mut list: Vec<String> = mods
+            .iter()
+            .map(|m| {
+                let v = m.entry.version_number.as_deref().map(|v| format!(" {v}")).unwrap_or_default();
+                let off = if m.enabled { "" } else { " (off)" };
+                format!("{}{v}{off}", m.entry.title)
+            })
+            .collect();
+        list.sort_by_key(|s| s.to_lowercase());
+        t.push_str(&list.join(", "));
+        t.push('\n');
+    }
+
+    // The error itself: the start of the crash report, otherwise the end of the log.
+    let excerpt: Vec<String> = if let Some(text) = newest_crash_report(&game_dir, since).and_then(|p| std::fs::read_to_string(p).ok()) {
+        text.lines().take(60).map(|l| l.chars().take(300).collect()).collect()
+    } else if let Ok(log) = std::fs::read_to_string(game_dir.join("logs").join("latest.log")) {
+        let lines: Vec<&str> = log.lines().collect();
+        lines[lines.len().saturating_sub(60)..].iter().map(|l| l.chars().take(300).collect()).collect()
+    } else {
+        Vec::new()
+    };
+    if !excerpt.is_empty() {
+        t.push_str(&tr!("\n**Fehler**\n```\n", "\n**Error**\n```\n"));
+        t.push_str(&excerpt.join("\n"));
+        t.push_str("\n```\n");
+    }
+    Ok(scrub(&t, &secrets))
+}
+
+#[cfg(test)]
+mod help_tests {
+    use super::scrub;
+
+    #[test]
+    fn hides_personal_things() {
+        let text = "at C:\\Users\\Max\\AppData\\x.jar\nSetting user: Steve123\n--accessToken eyJhbGci\nfine line";
+        let out = scrub(text, &["C:\\Users\\Max".into(), "Steve123".into()]);
+        assert!(!out.contains("Max"), "{out}");
+        assert!(!out.contains("Steve123"));
+        assert!(!out.contains("eyJhbGci"));
+        assert!(out.contains("fine line"));
+    }
+}

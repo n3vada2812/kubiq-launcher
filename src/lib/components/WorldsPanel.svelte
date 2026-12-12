@@ -132,7 +132,7 @@
         <Icon name="archive" size={16} />
         <div class="info">
           <div class="bname">{worldName(b.folder)}</div>
-          <div class="meta faint">{when(b.created)} · {formatBytes(b.size)}</div>
+          <div class="meta faint">{when(b.created)} · {formatBytes(b.size)}{#if b.auto} · {t("automatisch")}{/if}</div>
         </div>
         <button
           class="btn small"
