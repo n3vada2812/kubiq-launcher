@@ -1,57 +1,40 @@
-<script lang="ts" module>
-  let next = 0;
-</script>
-
 <script lang="ts">
-  // The Kubiq logo "Monolith". Same drawing as src-tauri/icons/kubiq.svg (the app icon source).
-  // In the glass themes the purple tile becomes frosted glass: see-through purple with blur,
-  // a thin light edge, and the three cuts are real gaps you see the tile through. Still flat
-  // colors, no gradients. The solid themes keep the solid purple tile.
+  // The Kubiq logo inside the launcher: a round dark disc (same dark as the launcher) with the
+  // block as three separate flat glass faces (top, left, right), slightly rounded, with a small
+  // gap between them. Flat colors, no gradients, no glow. The app icon on the desktop
+  // (src-tauri/icons/kubiq.svg) stays the solid purple tile.
   let { size = 24 }: { size?: number } = $props();
-  const mask = `kubiq-logo-cuts-${next++}`;
+
+  // Each face is drawn a bit smaller around its own middle, which leaves the gaps; a stroke in
+  // the same color with round joins rounds the corners. `opacity` on the whole path keeps fill
+  // and stroke one even layer (no darker seams).
+  const FACES = [
+    { d: "M256 80 L408 168 L256 256 L104 168 Z", c: [256, 168], o: 0.95 }, // top
+    { d: "M104 168 L256 256 L256 432 L104 344 Z", c: [180, 300], o: 0.62 }, // left
+    { d: "M408 168 L408 344 L256 432 L256 256 Z", c: [332, 300], o: 0.36 }, // right
+  ];
+  const S = 0.76;
 </script>
 
-<span class="logo" style="width:{size}px;height:{size}px;--r:{(size * 116) / 512}px;--r-glass:{size * 0.34}px;--glow:{Math.max(6, size * 0.35)}px">
-  <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
-    <defs>
-      <mask id={mask}>
-        <rect width="512" height="512" fill="#fff" />
-        <path d="M104 168 L256 256 L408 168 M256 256 L256 432" fill="none" stroke="#000" stroke-width="24" />
-      </mask>
-    </defs>
-    <rect class="tile" width="512" height="512" rx="116" fill="#7a4cf0" />
-    <!-- The block as three faces (top, left, right). Solid themes: all white, looks exactly like
-         the one-piece silhouette. Glass themes: each face is frosted white at its own strength,
-         so it reads as a glass cube; still flat colors, no gradients. -->
-    <g mask="url(#{mask})">
-      <path class="face top" d="M256 80 L408 168 L256 256 L104 168 Z" fill="#ffffff" />
-      <path class="face left" d="M104 168 L256 256 L256 432 L104 344 Z" fill="#ffffff" />
-      <path class="face right" d="M408 168 L408 344 L256 432 L256 256 Z" fill="#ffffff" />
-      <path class="edge" d="M256 80 L408 168 L408 344 L256 432 L104 344 L104 168 Z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" />
-    </g>
-  </svg>
-</span>
+<svg class="logo" width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+  <circle cx="256" cy="256" r="252" class="disc" />
+  <g transform="translate(256 262) scale(0.9) translate(-256 -256)">
+    {#each FACES as f (f.d)}
+      <path
+        d={f.d}
+        transform="translate({f.c[0]} {f.c[1]}) scale({S}) translate({-f.c[0]} {-f.c[1]})"
+        fill="#ffffff"
+        stroke="#ffffff"
+        stroke-width="26"
+        stroke-linejoin="round"
+        opacity={f.o}
+      />
+    {/each}
+  </g>
+</svg>
 
 <style>
-  .logo { display: block; flex-shrink: 0; position: relative; border-radius: var(--r); }
-  svg { display: block; position: relative; }
-  /* Glass: rounder, mostly see-through, and it glows: a purple halo around the tile and a soft
-     white shine on the cube (shadows and blur, no gradients). */
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .logo {
-    border-radius: var(--r-glass);
-    background: oklch(0.62 0.21 293 / 0.26);
-    backdrop-filter: blur(12px) saturate(1.6);
-    box-shadow:
-      inset 0 0 0 1px oklch(1 0 0 / 0.28),
-      inset 0 1px 0 oklch(1 0 0 / 0.45),
-      0 0 var(--glow) oklch(0.62 0.24 293 / 0.75),
-      0 0 calc(var(--glow) * 2.2) oklch(0.55 0.24 293 / 0.35);
-  }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .tile { fill: transparent; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) svg { filter: drop-shadow(0 0 calc(var(--glow) * 0.35) oklch(1 0 0 / 0.55)); }
-  .edge { opacity: 0; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .top { fill-opacity: 0.6; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .left { fill-opacity: 0.34; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .right { fill-opacity: 0.18; }
-  :global(html:is([data-theme="glass"], [data-theme="glass-light"])) .edge { opacity: 0.9; }
+  .logo { display: block; flex-shrink: 0; }
+  .disc { fill: oklch(0.17 0.02 295); stroke: oklch(1 0 0 / 0.12); stroke-width: 8; }
+  :global(html:is([data-theme="light"], [data-theme="glass-light"])) .disc { fill: oklch(0.22 0.03 295); stroke: none; }
 </style>
