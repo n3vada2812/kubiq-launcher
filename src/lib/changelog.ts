@@ -2,6 +2,11 @@
 // Texts are German keys (translated with t() like everything else, English in i18n/en.ts).
 // Write it like you'd tell a friend: what you can now do, not buzzwords. 3–5 points.
 export const CHANGELOG: Record<string, string[]> = {
+  "0.8.1": [
+    "Eigene Auswahllisten statt der Windows-Listen, mit Suche bei langen Listen wie den Minecraft-Versionen.",
+    "Eingabefelder, Häkchen und Schieberegler passen jetzt zum Glas-Design.",
+    "Alle Fenster haben dasselbe Glas, und Titelbilder kommen nur noch in Farben, die zu Lila passen.",
+  ],
   "0.8.0": [
     "Entdecken hat jetzt Filter: Minecraft-Version, Loader und Kategorien wie Abenteuer oder Magie.",
     "Arbeitsspeicher aufs MB genau einstellen, und für jede Instanz einen eigenen Wert (Werkzeuge).",
