@@ -85,6 +85,8 @@
     .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; justify-content: center; }
     .meta { margin: var(--s4) 0 0; color: var(--text-faint); font-size: 14px; }
     .meta a { color: var(--text-dim); }
+    .players { margin-top: var(--s2); }
+    .players b { color: var(--text); font-weight: 700; }
     .pop span { display: inline-block; animation: pop var(--in) var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
     @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.85); filter: blur(3px); } }
 
@@ -294,6 +296,8 @@
           <a class="btn" id="dl-linux" href="https://github.com/n3vada2812/kubiq-launcher/releases/latest"><svg class="i"><use href="#i-download"/></svg> Linux <small>AppImage</small></a>
         </div>
         <p class="meta"><span id="dl-version">Free</span> · Windows 10, 11 and Linux · Needs Minecraft: Java Edition · <a href="https://github.com/n3vada2812/kubiq-launcher">Open source</a></p>
+        <!-- Filled from the friends server's /stats (totals only). Stays hidden if it can't be reached. -->
+        <p class="meta players" id="players" hidden></p>
 
         <div class="stage">
           <div class="shot"><img src="shots/library.webp" width="1200" height="760" alt="The Kubiq library with modpacks as tiles" /></div>
@@ -553,6 +557,25 @@
           for (const a of document.querySelectorAll('#dl-linux, .dl-linux-link' + (linux ? ', .dl-main' : ''))) a.href = url;
         }
       } catch { /* offline or file missing: keep the fallback links */ }
+    })();
+
+    // Player counter: everyone who signed in to Kubiq once (launcher, game or website) and who is
+    // online right now. Comes from our own friends server, the only other host this page talks to.
+    (async () => {
+      try {
+        const r = await fetch('https://kubiq-social.fluke7uk3.workers.dev/stats');
+        if (!r.ok) return;
+        const s = await r.json();
+        const out = document.getElementById('players');
+        const num = n => {
+          const b = document.createElement('b'); b.className = 'pop';
+          [...String(n)].forEach((c, i) => { const d = document.createElement('span'); d.textContent = c; d.style.setProperty('--i', i); b.append(d); });
+          return b;
+        };
+        out.append(num(s.players), s.players === 1 ? ' player on Kubiq' : ' players on Kubiq');
+        if (s.online > 0) out.append(', ', num(s.online), ' online right now');
+        out.hidden = false;
+      } catch { /* server unreachable: no counter, page works the same */ }
     })();
   </script>
 </body>
