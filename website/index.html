@@ -96,12 +96,26 @@
       background-size: 48px 48px; background-position: center top; }
     .shot { border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-card); box-shadow: var(--depth), 0 30px 80px oklch(0 0 0 / 0.5); overflow: hidden; }
     .stage .shot { --r-in: max(8px, calc(var(--rad) - var(--pad))); border-radius: var(--r-in) var(--r-in) 0 0; border-bottom: 0; }
-    .shot img { width: 100%; height: auto; }
+    .shot img, .shot video { display: block; width: 100%; height: auto; }
     /* Skeleton, then reveal: until a screenshot has loaded its frame pulses quietly; the picture
        then comes in sharp from a light blur. Only with JS (otherwise images just show). */
     .js .shot:not(.loaded) { animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
     .js .shot img { opacity: 0; filter: blur(6px); transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out); }
     .js .shot.loaded img { opacity: 1; filter: none; }
+
+    /* ── latest news (filled from the friends server; stays hidden if it can't be reached) ── */
+    .news-row { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 380px)); justify-content: center; gap: var(--s5); margin: 0 0 var(--s7); text-align: left; }
+    .news-row a { display: block; color: inherit; text-decoration: none; }
+    .news-row .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); transition: border-color 150ms var(--ease-out); }
+    .news-row .pic.art { position: relative; overflow: hidden; background-color: var(--accent);
+      background-image: linear-gradient(oklch(1 0 0 / 0.08) 2px, transparent 2px), linear-gradient(90deg, oklch(1 0 0 / 0.08) 2px, transparent 2px); background-size: 28px 28px; }
+    .news-row .pic.art span { position: absolute; left: 7%; bottom: 9%; color: #fff; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; }
+    .news-row a:hover .pic { border-color: var(--border-strong); }
+    .news-row a:hover h3 { color: var(--accent-soft); }
+    .news-row h3 { margin: var(--s3) 0 var(--s1); font-size: 18px; line-height: 1.3; transition: color 150ms var(--ease-out); }
+    .news-row p { margin: 0 0 var(--s1); color: var(--text-dim); font-size: 15px; }
+    .news-row time { color: var(--text-faint); font-size: 14px; }
+    @media (max-width: 860px) { .news-row { grid-template-columns: 1fr; } }
     @keyframes pulse { to { background: var(--bg-hover); } }
 
     /* ── sections ── */
@@ -299,7 +313,7 @@
         <p class="meta"><span id="dl-version">Free</span> · Windows 10, 11 and Linux · Needs Minecraft: Java Edition · <a href="https://github.com/n3vada2812/kubiq-launcher">Open source</a></p>
 
         <div class="stage">
-          <div class="shot"><img src="shots/library.webp" width="1200" height="760" alt="The Kubiq library with modpacks as tiles" /></div>
+          <div class="shot"><video id="demo" autoplay muted loop playsinline preload="auto" width="1600" height="1014" poster="shots/demo-poster.webp" aria-label="Kubiq in action: the mod check finds a missing dependency, one click fixes it, then a search for Sodium in Discover"><source src="shots/demo.mp4" type="video/mp4" /></video></div>
         </div>
       </div>
     </div>
@@ -447,6 +461,14 @@
       </div>
     </section>
 
+    <section id="latest-news" hidden>
+      <div class="wrap center">
+        <h2>Latest news</h2>
+        <div class="news-row" id="news-row"></div>
+        <a class="btn" href="/news"><svg class="i"><use href="#i-globe"/></svg> All news</a>
+      </div>
+    </section>
+
     <section id="faq">
       <div class="wrap">
         <div class="faq">
@@ -523,6 +545,40 @@
       const done = () => img.parentElement.classList.add('loaded');
       if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done); img.addEventListener('error', done); }
     }
+
+    // Demo video: counts as "loaded" once it can play. With reduced motion it stays paused and gets controls.
+    const demo = document.getElementById('demo');
+    if (demo) {
+      const ok = () => demo.parentElement.classList.add('loaded');
+      if (demo.readyState >= 2) ok(); else { demo.addEventListener('loadeddata', ok); demo.addEventListener('error', ok); setTimeout(ok, 4000); }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { demo.removeAttribute('autoplay'); demo.pause(); demo.controls = true; }
+    }
+
+    // Latest news: the 3 newest posts from our friends server. Built from text nodes only, never HTML.
+    (async () => {
+      const API = 'https://kubiq-social.fluke7uk3.workers.dev';
+      try {
+        const r = await fetch(API + '/news');
+        if (!r.ok) return;
+        const posts = ((await r.json()).posts || []).slice(0, 3);
+        if (!posts.length) return;
+        const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        const row = document.getElementById('news-row');
+        row.style.setProperty('--n', posts.length); // fewer than 3 posts: keep the row centered
+        for (const p of posts) {
+          const a = mk('a'); a.href = '/news#post-' + p.id;
+          let pic;
+          if (p.cover && p.cover.startsWith('/news/')) { pic = mk('img', 'pic'); pic.src = API + p.cover; pic.alt = ''; pic.loading = 'lazy'; pic.decoding = 'async'; }
+          else { pic = mk('div', 'pic art'); pic.append(mk('span', '', 'News')); }
+          const first = (p.body || '').split(/\n{2,}/)[0].replace(/\*\*/g, '').replace(/^## /, '');
+          const time = mk('time', '', new Date(p.created).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }));
+          time.dateTime = new Date(p.created).toISOString();
+          a.append(pic, mk('h3', '', p.title), mk('p', '', p.summary || first), time);
+          row.append(a);
+        }
+        document.getElementById('latest-news').hidden = false;
+      } catch { /* server unreachable: the section just stays hidden */ }
+    })();
 
     // Masked edges on the comparison table: fade the side that still has more to scroll.
     const tw = document.querySelector('.tablewrap');
