@@ -1,5 +1,6 @@
 {
 	"key.category.kubiqclient.main": "Kubiq Client",
 	"key.kubiqclient.menu": "Open Kubiq menu",
-	"key.kubiqclient.zoom": "Zoom (hold)"
+	"key.kubiqclient.zoom": "Zoom (hold)",
+	"key.kubiqclient.friends": "Kubiq friends"
 }

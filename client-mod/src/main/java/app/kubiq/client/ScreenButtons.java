@@ -1,6 +1,8 @@
 package app.kubiq.client;
 
+import app.kubiq.client.screen.FriendsScreen;
 import app.kubiq.client.screen.KubiqScreen;
+import app.kubiq.client.social.Social;
 import app.kubiq.client.ui.Ui;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -21,6 +23,21 @@ final class ScreenButtons {
 
 	private static int width(net.minecraft.client.gui.Font font) {
 		return 6 + 12 + 6 + Ui.width(font, "Kubiq Client") + 8;
+	}
+
+	/** "Freunde" chip, with the number of unread messages + requests. */
+	private static String friendsLabel() {
+		int n = Social.unreadTotal();
+		return n > 0 ? app.kubiq.client.ui.Lang.tr("Freunde") + " (" + n + ")" : app.kubiq.client.ui.Lang.tr("Freunde");
+	}
+
+	private static int friendsX(net.minecraft.client.Minecraft mc) {
+		int x = X + width(mc.font) + 6;
+		return ShareWorld.available(mc) ? x + shareWidth(mc) + 6 : x;
+	}
+
+	private static int friendsWidth(net.minecraft.client.Minecraft mc) {
+		return 8 + Ui.width(mc.font, friendsLabel()) + 8;
 	}
 
 	private static int shareWidth(net.minecraft.client.Minecraft mc) {
@@ -48,6 +65,10 @@ final class ScreenButtons {
 					Ui.round(g, sx, Y, sw2, H, shareHover ? 0xFF8B62F3 : Ui.ACCENT);
 					Ui.drawBold(g, mc.font, ShareWorld.label(mc), sx + 8, Y + 6, 0xFFFFFFFF);
 				}
+				int fx = friendsX(mc), fw = friendsWidth(mc);
+				boolean friendsHover = Ui.inside(mx, my, fx, Y, fw, H);
+				Ui.round(g, fx, Y, fw, H, friendsHover ? 0xF0262033 : 0xD01C1825);
+				Ui.drawBold(g, mc.font, friendsLabel(), fx + 8, Y + 6, Social.unreadTotal() > 0 ? Ui.ACCENT_SOFT : Ui.TEXT);
 				g.pose().popMatrix();
 			});
 			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
@@ -58,6 +79,10 @@ final class ScreenButtons {
 				int sx = X + width(mc.font) + 6;
 				if (e.button() == 0 && ShareWorld.available(mc) && Ui.inside(e.x() / f, e.y() / f, sx, Y, shareWidth(mc), H)) {
 					ShareWorld.click(mc);
+					return false;
+				}
+				if (e.button() == 0 && Ui.inside(e.x() / f, e.y() / f, friendsX(mc), Y, friendsWidth(mc), H)) {
+					mc.setScreen(new FriendsScreen(screen));
 					return false;
 				}
 				return true;

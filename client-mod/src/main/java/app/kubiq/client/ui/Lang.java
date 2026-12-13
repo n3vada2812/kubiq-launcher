@@ -35,6 +35,15 @@ public final class Lang {
 
 	private static final Map<String, String> EN = Map.ofEntries(
 		Map.entry("Mit Freunden spielen", "Play with friends"),
+		// Friends (screen/FriendsScreen.java, social/Social.java)
+		Map.entry("Freunde", "Friends"),
+		Map.entry("Minecraft-Name", "Minecraft name"),
+		Map.entry("Nachricht", "Message"),
+		Map.entry("Nachricht …", "Message …"),
+		Map.entry("Anfragen", "Requests"),
+		Map.entry("Gesendet", "Sent"),
+		Map.entry("Ja", "Yes"),
+		Map.entry("Nein", "No"),
 		Map.entry("Adresse kopieren", "Copy address"),
 		Map.entry("Adresse kommt …", "Getting address …"),
 		Map.entry("Die Welt konnte nicht geöffnet werden.", "Could not open the world."),

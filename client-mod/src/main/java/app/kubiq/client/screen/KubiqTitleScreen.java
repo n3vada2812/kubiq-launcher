@@ -138,6 +138,15 @@ public class KubiqTitleScreen extends TitleScreen {
 		Ui.round(g, x, y, w, 22, 0xC01C1825);
 		if (skin != null) PlayerFaceRenderer.draw(g, skin.get(), x + 6, y + 5, 12);
 		Ui.draw(g, font, name, x + 24, y + 7, Ui.TEXT);
+
+		// Friends button left of it, with the number of unread messages + requests.
+		int n = app.kubiq.client.social.Social.unreadTotal();
+		String label = Lang.tr("Freunde") + (n > 0 ? " (" + n + ")" : "");
+		int fw = 12 + Ui.width(font, label) + 12, fx = x - 6 - fw;
+		boolean hover = Ui.inside(mx, my, fx, y, fw, 22);
+		Ui.round(g, fx, y, fw, 22, n > 0 ? (hover ? Ui.ACCENT_HOVER : Ui.ACCENT) : (hover ? 0xE0262033 : 0xC01C1825));
+		Ui.drawBold(g, font, label, fx + 12, y + 7, Ui.TEXT);
+		hits.add(new Hit(fx, y, fw, 22, () -> minecraft.setScreen(new FriendsScreen(this))));
 	}
 
 	@Override

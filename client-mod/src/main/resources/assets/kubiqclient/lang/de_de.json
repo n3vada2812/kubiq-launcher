@@ -2,5 +2,6 @@
 	"key.category.kubiqclient.main": "Kubiq Client",
 	"key.kubiqclient.menu": "Kubiq-Menü öffnen",
 	"key.kubiqclient.zoom": "Zoom (halten)",
-	"modmenu.descriptionTranslation.kubiqclient": "Menü (Rechts-Shift), verschiebbares HUD (FPS, CPS, Tasten, Koordinaten, Rüstung, Uhr) und Zoom. Nur faire Funktionen."
+	"modmenu.descriptionTranslation.kubiqclient": "Menü (Rechts-Shift), verschiebbares HUD (FPS, CPS, Tasten, Koordinaten, Rüstung, Uhr) und Zoom. Nur faire Funktionen.",
+	"key.kubiqclient.friends": "Kubiq-Freunde"
 }

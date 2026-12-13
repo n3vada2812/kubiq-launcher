@@ -179,7 +179,9 @@ public class KubiqScreen extends Screen {
 		for (Category c : Category.values()) y = tab(g, c, Lang.tr(c.label), ModuleRegistry.inCategory(c).size(), y, mx, my);
 
 		// Actions at the bottom.
-		int by = py + ph - 46;
+		int by = py + ph - 66;
+		action(g, Lang.tr("Freunde"), px + 8, by - 0, mx, my, () -> minecraft.setScreen(new FriendsScreen(this)));
+		by += 20;
 		action(g, Lang.tr("HUD bearbeiten"), px + 8, by, mx, my, () -> minecraft.setScreen(new HudEditorScreen(this)));
 		action(g, Lang.tr("FPS-Benchmark"), px + 8, by + 20, mx, my, () -> {
 			onCloseAll();

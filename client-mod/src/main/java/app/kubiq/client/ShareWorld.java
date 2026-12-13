@@ -27,6 +27,11 @@ public final class ShareWorld {
 		return mc.hasSingleplayerServer() && FabricLoader.getInstance().isModLoaded("e4mc");
 	}
 
+	/** The public address of the shared world, null while not shared or e4mc is still working. */
+	public static String address(Minecraft mc) {
+		return shared(mc) ? address : null;
+	}
+
 	public static boolean shared(Minecraft mc) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		return s != null && s.isPublished();
@@ -57,6 +62,8 @@ public final class ShareWorld {
 		if (!m.find()) return;
 		address = m.group();
 		copy(Minecraft.getInstance());
+		// A friend was invited before the address existed: send the invite now.
+		app.kubiq.client.social.Social.onAddress(address);
 	}
 
 	private static void copy(Minecraft mc) {

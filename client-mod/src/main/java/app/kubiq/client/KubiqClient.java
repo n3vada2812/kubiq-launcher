@@ -14,7 +14,9 @@ import app.kubiq.client.modules.SoundDedup;
 import app.kubiq.client.modules.ToggleSprint;
 import app.kubiq.client.modules.Zoom;
 import app.kubiq.client.screen.HudEditorScreen;
+import app.kubiq.client.screen.FriendsScreen;
 import app.kubiq.client.screen.KubiqScreen;
+import app.kubiq.client.social.Social;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -45,6 +47,7 @@ public final class KubiqClient implements ClientModInitializer {
 		KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 	public static KeyMapping menuKey;
 	public static KeyMapping zoomKey;
+	public static KeyMapping friendsKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -64,15 +67,20 @@ public final class KubiqClient implements ClientModInitializer {
 			new KeyMapping("key.kubiqclient.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
 		zoomKey = KeyBindingHelper.registerKeyBinding(
 			new KeyMapping("key.kubiqclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY));
+		friendsKey = KeyBindingHelper.registerKeyBinding(
+			new KeyMapping("key.kubiqclient.friends", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY));
 
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			ClickCounter.install(mc);
 			ModuleRegistry.startAll(mc);
 			GuiSize.undoOnce(mc);
+			// Kubiq friends: signs in with the account's Mojang key (see Social), quietly off without one.
+			Social.start(mc);
 		});
 		// Never lose the last changes when the game closes.
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			ConfigEngine.flush();
+			Social.stop();
 			LOG.info("Kubiq particle saver: {} particles skipped, sound dedup: {} sounds merged this session", ParticleSaver.INSTANCE.saved(), SoundDedup.INSTANCE.saved());
 		});
 		ScreenButtons.install();
@@ -86,6 +94,9 @@ public final class KubiqClient implements ClientModInitializer {
 			ConfigEngine.tick();
 			while (menuKey.consumeClick()) {
 				if (mc.screen == null) mc.setScreen(new KubiqScreen(null));
+			}
+			while (friendsKey.consumeClick()) {
+				if (mc.screen == null) mc.setScreen(new FriendsScreen(null));
 			}
 		});
 
