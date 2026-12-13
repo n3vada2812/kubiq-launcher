@@ -77,3 +77,24 @@ CREATE TABLE IF NOT EXISTS challenges (
   nonce TEXT PRIMARY KEY,
   expires INTEGER NOT NULL
 );
+
+-- News (phase 4): posts only admins write, comments from any signed-in player.
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  tag TEXT NOT NULL DEFAULT 'news',         -- news | update | event
+  pinned INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL,
+  edited INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  author TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id, id);
+-- reports.comment_id is added by migrate-news.sql (ALTER TABLE can't say IF NOT EXISTS).

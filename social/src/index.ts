@@ -1,4 +1,4 @@
-// Kubiq social server: accounts, friends, direct messages, presence, reports.
+// Kubiq social server: accounts, friends, direct messages, presence, reports, news + comments.
 // Runs as a Cloudflare Worker (free plan) with a D1 database (schema.sql) and one Durable
 // Object "Hub" per player that holds their live WebSockets.
 //
@@ -400,11 +400,11 @@ async function presence(req: Request, env: Env, me: User): Promise<Response> {
 // ---------- reports, account, admin ----------
 
 async function report(req: Request, env: Env, me: User): Promise<Response> {
-  const { uuid, messageId, reason } = await body<{ uuid: string; messageId?: number; reason: string }>(req);
+  const { uuid, messageId, commentId, reason } = await body<{ uuid: string; messageId?: number; commentId?: number; reason: string }>(req);
   const r = String(reason ?? "").trim().slice(0, 500);
   if (!uuid || !r) fail(400, "bad_input", "Say what happened.");
-  await env.DB.prepare("INSERT INTO reports (reporter, target, message_id, reason, created) VALUES (?, ?, ?, ?, ?)")
-    .bind(me.uuid, uuid, messageId ?? null, r, Date.now())
+  await env.DB.prepare("INSERT INTO reports (reporter, target, message_id, comment_id, reason, created) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(me.uuid, uuid, messageId ?? null, commentId ?? null, r, Date.now())
     .run();
   return json({ ok: true });
 }
@@ -419,6 +419,7 @@ async function deleteMe(env: Env, me: User): Promise<Response> {
     env.DB.prepare("DELETE FROM link_codes WHERE uuid = ?").bind(me.uuid),
     env.DB.prepare("DELETE FROM sessions WHERE uuid = ?").bind(me.uuid),
     env.DB.prepare("DELETE FROM reports WHERE reporter = ?").bind(me.uuid),
+    env.DB.prepare("DELETE FROM comments WHERE author = ?").bind(me.uuid),
     env.DB.prepare("DELETE FROM users WHERE uuid = ?").bind(me.uuid),
   ]);
   await push(env, friends, { type: "friends" });
@@ -427,9 +428,10 @@ async function deleteMe(env: Env, me: User): Promise<Response> {
 
 async function adminReports(env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT r.*, ru.name AS reporter_name, tu.name AS target_name, m.body AS message
+    `SELECT r.*, ru.name AS reporter_name, tu.name AS target_name, m.body AS message, c.body AS comment, c.post_id AS post_id
      FROM reports r LEFT JOIN users ru ON ru.uuid = r.reporter LEFT JOIN users tu ON tu.uuid = r.target
-     LEFT JOIN messages m ON m.id = r.message_id WHERE r.handled = 0 ORDER BY r.id DESC LIMIT 100`,
+     LEFT JOIN messages m ON m.id = r.message_id LEFT JOIN comments c ON c.id = r.comment_id
+     WHERE r.handled = 0 ORDER BY r.id DESC LIMIT 100`,
   ).all();
   return json({ reports: results });
 }
@@ -440,6 +442,133 @@ async function adminBan(req: Request, env: Env, on: boolean): Promise<Response> 
   if (on) await env.DB.prepare("DELETE FROM sessions WHERE uuid = ?").bind(uuid).run();
   if (reportId) await env.DB.prepare("UPDATE reports SET handled = 1 WHERE id = ?").bind(reportId).run();
   return json({ ok: true });
+}
+
+// ---------- news (phase 4) ----------
+// Posts are written by admins only (the owner posts updates), anyone signed in can comment.
+// Bodies are plain text: the website and the launcher render paragraphs, "- " lists and links
+// themselves and never insert HTML, so a post or comment can't inject markup.
+
+const COMMENT_MAX = 1000;
+const COMMENTS_PER_MINUTE = 5;
+const TAGS = ["news", "update", "event"];
+
+type PostRow = { id: number; author: string; author_name: string | null; title: string; body: string; tag: string; pinned: number; created: number; edited: number; comments?: number };
+const postOut = (p: PostRow) => ({
+  id: p.id,
+  title: p.title,
+  body: p.body,
+  tag: p.tag,
+  pinned: !!p.pinned,
+  created: p.created,
+  edited: p.edited || null,
+  author: { uuid: p.author, name: p.author_name ?? "Kubiq" },
+  comments: p.comments ?? 0,
+});
+
+async function newsList(url: URL, env: Env): Promise<Response> {
+  const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
+  const { results } = await env.DB.prepare(
+    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments
+     FROM posts p LEFT JOIN users u ON u.uuid = p.author WHERE p.id < ? ORDER BY p.pinned DESC, p.id DESC LIMIT 30`,
+  )
+    .bind(before)
+    .all<PostRow>();
+  return json({ posts: results.map(postOut) });
+}
+
+async function newsGet(env: Env, id: number): Promise<Response> {
+  const post = await env.DB.prepare(
+    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments
+     FROM posts p LEFT JOIN users u ON u.uuid = p.author WHERE p.id = ?`,
+  )
+    .bind(id)
+    .first<PostRow>();
+  if (!post) fail(404, "no_post", "That post doesn't exist (anymore).");
+  const { results } = await env.DB.prepare(
+    `SELECT c.id, c.author, u.name AS name, u.role AS role, c.body, c.created FROM comments c
+     LEFT JOIN users u ON u.uuid = c.author WHERE c.post_id = ? ORDER BY c.id LIMIT 500`,
+  )
+    .bind(id)
+    .all<{ id: number; author: string; name: string | null; role: string | null; body: string; created: number }>();
+  return json({
+    post: postOut(post!),
+    comments: results.map((c) => ({ id: c.id, author: { uuid: c.author, name: c.name ?? "?", admin: c.role === "admin" }, text: c.body, created: c.created })),
+  });
+}
+
+function postInput(b: { title?: string; body?: string; tag?: string; pinned?: boolean }) {
+  const title = String(b.title ?? "").trim();
+  const text = String(b.body ?? "").trim();
+  if (!title || title.length > 120) fail(400, "bad_title", "Titles need 1 to 120 characters.");
+  if (!text || text.length > 20000) fail(400, "bad_body", "Posts need 1 to 20000 characters.");
+  const tag = TAGS.includes(String(b.tag)) ? String(b.tag) : "news";
+  return { title, text, tag, pinned: b.pinned ? 1 : 0 };
+}
+
+async function newsCreate(req: Request, env: Env, me: User): Promise<Response> {
+  const p = postInput(await body(req));
+  const row = await env.DB.prepare("INSERT INTO posts (author, title, body, tag, pinned, created) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(me.uuid, p.title, p.text, p.tag, p.pinned, Date.now())
+    .first<{ id: number }>();
+  return newsGet(env, row!.id);
+}
+
+async function newsEdit(req: Request, env: Env, id: number): Promise<Response> {
+  const p = postInput(await body(req));
+  await env.DB.prepare("UPDATE posts SET title = ?, body = ?, tag = ?, pinned = ?, edited = ? WHERE id = ?")
+    .bind(p.title, p.text, p.tag, p.pinned, Date.now(), id)
+    .run();
+  return newsGet(env, id);
+}
+
+async function newsDelete(env: Env, id: number): Promise<Response> {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM comments WHERE post_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
+  ]);
+  return json({ ok: true });
+}
+
+async function commentAdd(req: Request, env: Env, me: User, postId: number): Promise<Response> {
+  const { text } = await body<{ text: string }>(req);
+  const t = String(text ?? "").trim();
+  if (!t || t.length > COMMENT_MAX) fail(400, "bad_text", `Comments need 1 to ${COMMENT_MAX} characters.`);
+  if (!(await env.DB.prepare("SELECT 1 FROM posts WHERE id = ?").bind(postId).first())) fail(404, "no_post", "That post doesn't exist (anymore).");
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE author = ? AND created > ?")
+    .bind(me.uuid, Date.now() - 60_000)
+    .first<{ n: number }>();
+  if ((recent?.n ?? 0) >= COMMENTS_PER_MINUTE) fail(429, "slow_down", "Slow down a bit, too many comments.");
+  const row = await env.DB.prepare("INSERT INTO comments (post_id, author, body, created) VALUES (?, ?, ?, ?) RETURNING id, created")
+    .bind(postId, me.uuid, clean(t), Date.now())
+    .first<{ id: number; created: number }>();
+  return json({ comment: { id: row!.id, author: { uuid: me.uuid, name: me.name, admin: me.role === "admin" }, text: clean(t), created: row!.created } });
+}
+
+/** Authors can delete their own comments, admins any. */
+async function commentDelete(env: Env, me: User, id: number): Promise<Response> {
+  const c = await env.DB.prepare("SELECT author FROM comments WHERE id = ?").bind(id).first<{ author: string }>();
+  if (!c) return json({ ok: true });
+  if (c.author !== me.uuid && me.role !== "admin") fail(403, "not_yours", "You can only delete your own comments.");
+  await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(id).run();
+  return json({ ok: true });
+}
+
+async function adminHandled(req: Request, env: Env): Promise<Response> {
+  const { reportId } = await body<{ reportId: number }>(req);
+  await env.DB.prepare("UPDATE reports SET handled = 1 WHERE id = ?").bind(reportId).run();
+  return json({ ok: true });
+}
+
+/** Finds players by name for the admin page (ban without a report, or unban). */
+async function adminUsers(url: URL, env: Env): Promise<Response> {
+  const q = (url.searchParams.get("q") ?? "").toLowerCase().replace(/[%_]/g, "");
+  const { results } = await env.DB.prepare(
+    "SELECT uuid, name, role, banned, created, last_seen FROM users WHERE name_lower LIKE ? ORDER BY banned DESC, name_lower LIMIT 50",
+  )
+    .bind(q + "%")
+    .all();
+  return json({ users: results });
 }
 
 // ---------- router ----------
@@ -455,6 +584,10 @@ export default {
       if (p === "/auth/challenge" && m === "POST") return await challenge(env);
       if (p === "/auth/cert" && m === "POST") return await authCert(req, env);
       if (p === "/auth/link/redeem" && m === "POST") return await linkRedeem(req, env);
+      // News can be read without signing in (website visitors, launcher without social).
+      const post = p.match(/^\/news\/(\d+)$/);
+      if (p === "/news" && m === "GET") return await newsList(url, env);
+      if (post && m === "GET") return await newsGet(env, Number(post[1]));
 
       // WebSocket: token in the query because browsers can't set headers on WebSockets.
       if (p === "/ws") {
@@ -485,11 +618,23 @@ export default {
       if (chat && m === "GET") return await history(url, env, me, chat[1]);
       if (chat && m === "POST") return await send(req, env, me, chat[1]);
 
+      const comments = p.match(/^\/news\/(\d+)\/comments$/);
+      if (comments && m === "POST") return await commentAdd(req, env, me, Number(comments[1]));
+      const comment = p.match(/^\/comments\/(\d+)$/);
+      if (comment && m === "DELETE") return await commentDelete(env, me, Number(comment[1]));
+      if ((p === "/news" && m === "POST") || (post && (m === "POST" || m === "DELETE"))) {
+        if (me.role !== "admin") fail(403, "admin_only", "Only admins write news.");
+        if (p === "/news") return await newsCreate(req, env, me);
+        return m === "DELETE" ? await newsDelete(env, Number(post![1])) : await newsEdit(req, env, Number(post![1]));
+      }
+
       if (p.startsWith("/admin/")) {
         if (me.role !== "admin") fail(403, "admin_only", "Admins only.");
         if (p === "/admin/reports" && m === "GET") return await adminReports(env);
         if (p === "/admin/ban" && m === "POST") return await adminBan(req, env, true);
         if (p === "/admin/unban" && m === "POST") return await adminBan(req, env, false);
+        if (p === "/admin/handled" && m === "POST") return await adminHandled(req, env);
+        if (p === "/admin/users" && m === "GET") return await adminUsers(url, env);
       }
       return fail(404, "not_found", "No such endpoint.");
     } catch (e) {

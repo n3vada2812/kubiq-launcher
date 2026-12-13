@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin · Kubiq</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="kubiq.svg" />
+  <link rel="stylesheet" href="social.css" />
+  <style>
+    /* Admin page: only does anything for accounts with role "admin" on the social server.
+       The server checks the role on every call, this page only hides what you can't use. */
+    main { padding: var(--s5) 0 var(--s7); }
+    .tabs { display: flex; gap: var(--s1); border-bottom: 1px solid var(--border); margin: var(--s4) 0 var(--s5); }
+    .tabs button { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 14px; font-weight: 700; color: var(--text-dim); cursor: pointer; }
+    .tabs button:hover { color: var(--text); }
+    .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
+    .field { display: flex; flex-direction: column; gap: var(--s1); font-size: 14px; color: var(--text-dim); }
+    .field input, .field select, .field textarea { color: var(--text); font-size: 15px; }
+    select { background: var(--bg-inset); border: 1px solid var(--border-strong); border-radius: 11px; padding: 10px 12px; font: inherit; color: inherit; }
+    textarea.post { min-height: 360px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+    .editor { display: flex; flex-direction: column; gap: var(--s3); }
+    .preview { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s5); min-height: 200px; }
+    .preview h1 { font-size: 28px; }
+    .help { font-size: 13px; color: var(--text-faint); margin: 0; }
+    .list { display: flex; flex-direction: column; gap: var(--s2); }
+    .item { display: flex; gap: var(--s4); align-items: center; padding: var(--s3) var(--s4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .item > div { flex: 1; min-width: 0; }
+    .item .quote { margin: var(--s1) 0 0; padding: var(--s2) var(--s3); background: var(--bg-inset); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .item small { color: var(--text-faint); }
+    .check { display: flex; gap: var(--s2); align-items: center; font-size: 14px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/"><img src="kubiq.svg" alt="" /> Kubiq</a>
+      <div class="navlinks"><a href="/news">News</a><a href="/friends">Friends</a><a href="/admin" aria-current="page">Admin</a></div>
+    </nav>
+    <main id="main"><p class="dim">Loading …</p></main>
+  </div>
+
+  <script src="social-common.js"></script>
+  <script>
+    const main = document.getElementById("main");
+    let me = null;
+    const TABS = [["write", "Write"], ["posts", "Posts"], ["reports", "Reports"], ["players", "Players"]];
+    let tab = "write";
+    let editing = null; // post being edited, null = new post
+
+    function shell(content) {
+      const tabs = el("div", { class: "tabs", role: "tablist" }, TABS.map(([id, label]) =>
+        el("button", { role: "tab", "aria-selected": String(tab === id), onclick: () => { tab = id; if (id !== "write") editing = null; render(); } }, label)));
+      main.replaceChildren(el("h1", {}, "Admin"), tabs, content);
+    }
+
+    async function render() {
+      const box = el("div", {}, el("p", { class: "dim" }, "Loading …"));
+      shell(box);
+      try {
+        box.replaceChildren(await ({ write, posts, reports, players })[tab]());
+      } catch (e) {
+        box.replaceChildren(el("p", { class: "err" }, e.message));
+      }
+    }
+
+    // ---- Write / edit a post ----
+    async function write() {
+      const p = editing || { title: "", body: "", tag: "news", pinned: false };
+      const title = el("input", { value: p.title, maxlength: 120, placeholder: "What's new?" });
+      const tag = el("select", {}, Object.entries(TAG_LABEL).map(([v, l]) => el("option", { value: v, selected: p.tag === v }, l)));
+      const pinned = el("input", { type: "checkbox", checked: p.pinned });
+      const text = el("textarea", { class: "post", maxlength: 20000, placeholder: "Write the post here …" });
+      text.value = p.body;
+      const preview = el("div", { class: "preview" });
+      const err = el("p", { class: "err", role: "alert" });
+      const update = () => {
+        const body = el("div", { class: "body" });
+        body.append(renderBody(text.value || " "));
+        preview.replaceChildren(el("span", { class: "tag" }, TAG_LABEL[tag.value]), el("h1", {}, title.value || "Title"), body);
+      };
+      title.oninput = text.oninput = tag.onchange = update;
+      update();
+      const save = el("button", { class: "btn primary", type: "submit" }, editing ? "Save changes" : "Publish");
+      const form = el("form", { class: "editor", onsubmit: async (e) => {
+        e.preventDefault();
+        save.disabled = true;
+        try {
+          const data = JSON.stringify({ title: title.value, body: text.value, tag: tag.value, pinned: pinned.checked });
+          const { post } = await api(editing ? "/news/" + editing.id : "/news", { method: "POST", body: data });
+          location.href = "/news#post-" + post.id;
+        } catch (x) { err.textContent = x.message; shake(err); save.disabled = false; }
+      } },
+        el("label", { class: "field" }, "Title", title),
+        el("div", { class: "row", style: "justify-content:flex-start;gap:16px" },
+          el("label", { class: "field" }, "Kind", tag),
+          el("label", { class: "check", style: "margin-top:20px" }, pinned, "Pin to the top")),
+        el("label", { class: "field" }, "Text", text),
+        el("p", { class: "help" }, "Empty line = new paragraph. Lines starting with \"- \" become a list, \"## \" a heading, **this** is bold, https links work."),
+        el("div", { class: "row" }, err, editing ? el("button", { class: "btn", type: "button", onclick: () => { editing = null; tab = "posts"; render(); } }, "Cancel") : null, save));
+      return el("div", { class: "grid" }, form, el("div", {}, el("p", { class: "help", style: "margin-bottom:8px" }, "Preview"), preview));
+    }
+
+    // ---- Posts ----
+    async function posts() {
+      const { posts } = await api("/news");
+      if (!posts.length) return el("p", { class: "dim" }, "No posts yet.");
+      return el("div", { class: "list" }, posts.map((p) => {
+        const del = el("button", { class: "btn small", onclick: async () => {
+          if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "Delete for good?"; return; }
+          await api("/news/" + p.id, { method: "DELETE" });
+          render();
+        } }, "Delete");
+        return el("div", { class: "item" },
+          el("div", {}, el("a", { href: "/news#post-" + p.id }, el("b", {}, p.title)), el("br"),
+            el("small", {}, (p.pinned ? "Pinned · " : "") + TAG_LABEL[p.tag] + " · " + ago(p.created) + " · " + (p.comments === 1 ? "1 comment" : p.comments + " comments"))),
+          el("button", { class: "btn small", onclick: () => { editing = p; tab = "write"; render(); } }, "Edit"), del);
+      }));
+    }
+
+    // ---- Reports ----
+    async function reports() {
+      const { reports } = await api("/admin/reports");
+      if (!reports.length) return el("p", { class: "dim" }, "No open reports. Nice.");
+      return el("div", { class: "list" }, reports.map((r) => {
+        const what = r.comment != null ? "Comment" : r.message != null ? "Message" : "Player";
+        return el("div", { class: "item" },
+          el("div", {},
+            el("b", {}, r.target_name || r.target), el("small", {}, " reported by " + (r.reporter_name || "?") + " · " + ago(r.created)),
+            el("p", { class: "dim", style: "margin:4px 0 0" }, "Reason: " + r.reason),
+            (r.comment ?? r.message) != null ? el("p", { class: "quote" }, what + ": " + (r.comment ?? r.message)) : null,
+            r.post_id ? el("a", { class: "link", href: "/news#post-" + r.post_id }, "Open post") : null),
+          el("button", { class: "btn small", onclick: async () => { await api("/admin/handled", { method: "POST", body: JSON.stringify({ reportId: r.id }) }); render(); } }, "Dismiss"),
+          el("button", { class: "btn small primary", onclick: async (e) => {
+            if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Ban " + (r.target_name || "") + "?"; return; }
+            await api("/admin/ban", { method: "POST", body: JSON.stringify({ uuid: r.target, reportId: r.id }) });
+            render();
+          } }, "Ban"));
+      }));
+    }
+
+    // ---- Players ----
+    async function players() {
+      const q = el("input", { placeholder: "Minecraft name", "aria-label": "Search players" });
+      const out = el("div", { class: "list", style: "margin-top:16px" });
+      const search = async () => {
+        const { users } = await api("/admin/users?q=" + encodeURIComponent(q.value.trim()));
+        out.replaceChildren(...(users.length ? users.map((u) => el("div", { class: "item" },
+          el("div", {}, el("b", {}, u.name), u.role === "admin" ? el("span", { class: "tag" }, "  admin") : null, el("br"),
+            el("small", {}, (u.banned ? "Banned · " : "") + "joined " + ago(u.created) + (u.last_seen ? " · seen " + ago(u.last_seen) : ""))),
+          u.uuid === me.uuid ? null : el("button", { class: "btn small" + (u.banned ? "" : " primary"), onclick: async () => {
+            await api(u.banned ? "/admin/unban" : "/admin/ban", { method: "POST", body: JSON.stringify({ uuid: u.uuid }) });
+            search();
+          } }, u.banned ? "Unban" : "Ban"))) : [el("p", { class: "dim" }, "Nobody found.")]));
+      };
+      q.oninput = () => { clearTimeout(q.t); q.t = setTimeout(search, 250); };
+      search();
+      return el("div", {}, q, out);
+    }
+
+    (async () => {
+      me = await whoAmI();
+      if (!me) {
+        main.replaceChildren(el("h1", {}, "Admin"), el("p", { class: "dim" }, "Sign in on the ", el("a", { href: "/friends" }, "Friends page"), " first, then come back."));
+      } else if (me.role !== "admin") {
+        main.replaceChildren(el("h1", {}, "Admin"), el("p", { class: "dim" }, "This page is only for the Kubiq team."));
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>

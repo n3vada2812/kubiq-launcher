@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>News · Kubiq</title>
+  <meta name="description" content="What's new with Kubiq, straight from the team. Comment with your Kubiq account." />
+  <link rel="icon" href="kubiq.svg" />
+  <link rel="stylesheet" href="social.css" />
+  <style>
+    /* News list (#) and one post (#post-<id>). Reading needs no account; commenting uses the
+       same sign-in as the Friends page. */
+    main { max-width: 720px; margin: 0 auto; padding: var(--s6) 0 var(--s7); }
+    .lead { margin: 0 0 var(--s6); }
+    .posts { display: flex; flex-direction: column; gap: var(--s3); }
+    .card { display: block; padding: var(--s5); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; transition: background 0.15s, border-color 0.15s; }
+    .card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .card h2 { font-size: 21px; line-height: 1.25; margin: var(--s1) 0 var(--s2); letter-spacing: -0.01em; }
+    .card .excerpt { color: var(--text-dim); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .info { display: flex; flex-wrap: wrap; gap: var(--s3); font-size: 13px; color: var(--text-faint); align-items: baseline; }
+    .pin { color: var(--text-dim); font-weight: 700; }
+    article h1 { margin: var(--s2) 0 var(--s3); }
+    article .body { margin-top: var(--s5); font-size: 17px; }
+    .back { margin-bottom: var(--s5); display: inline-block; }
+    .comments { margin-top: var(--s6); border-top: 1px solid var(--border); padding-top: var(--s5); }
+    .comments h2 { font-size: 19px; margin: 0 0 var(--s4); }
+    .c { display: flex; gap: var(--s3); padding: var(--s3) 0; }
+    .ava { width: 34px; height: 34px; border-radius: 8px; flex: none; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .c .top { display: flex; gap: var(--s2); align-items: baseline; font-size: 14px; }
+    .c .top .team { color: var(--accent-soft); font-size: 12px; font-weight: 700; }
+    .c .top .tools { margin-left: auto; display: flex; gap: var(--s3); }
+    .c .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 0; }
+    .c > div { flex: 1; min-width: 0; }
+    .write { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s4); }
+    .write textarea { min-height: 80px; resize: vertical; }
+    .signin { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-dim); }
+    .empty { text-align: center; color: var(--text-dim); padding: var(--s7) 0; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/"><img src="kubiq.svg" alt="" /> Kubiq</a>
+      <div class="navlinks"><a href="/news" aria-current="page">News</a><a href="/friends">Friends</a><span id="adminLink"></span></div>
+    </nav>
+    <main id="main"><p class="dim">Loading …</p></main>
+  </div>
+
+  <dialog id="report">
+    <form method="dialog">
+      <h2>Report comment</h2>
+      <p class="dim" style="margin:0">What's wrong with it? The report goes to the Kubiq team.</p>
+      <textarea id="reportText" rows="4" maxlength="500" placeholder="e.g. insults, spam, scams …"></textarea>
+      <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="send">Report</button></div>
+    </form>
+  </dialog>
+
+  <script src="social-common.js"></script>
+  <script>
+    const main = document.getElementById("main");
+    let me = null;
+
+    // Letter tile instead of a skin head: the website loads nothing from other servers.
+    const head = (name) => el("span", { class: "ava", "aria-hidden": "true" }, (name || "?")[0].toUpperCase());
+
+    async function list() {
+      document.title = "News · Kubiq";
+      main.replaceChildren(el("p", { class: "dim" }, "Loading …"));
+      let posts;
+      try { posts = (await api("/news")).posts; }
+      catch (e) { main.replaceChildren(el("p", { class: "err" }, e.message)); return; }
+      const box = el("div", { class: "posts" });
+      for (const p of posts) {
+        const first = p.body.split(/\n{2,}/)[0].replace(/\*\*/g, "").replace(/^## /, "");
+        box.append(el("a", { class: "card", href: "#post-" + p.id },
+          el("div", { class: "info" },
+            p.pinned ? el("span", { class: "pin" }, "Pinned") : null,
+            el("span", { class: "tag" }, TAG_LABEL[p.tag] || "News"),
+            el("span", {}, ago(p.created))),
+          el("h2", {}, p.title),
+          el("p", { class: "excerpt" }, first),
+          el("div", { class: "info", style: "margin-top:12px" }, p.comments === 1 ? "1 comment" : p.comments + " comments"),
+        ));
+      }
+      main.replaceChildren(
+        el("h1", {}, "News"),
+        el("p", { class: "dim lead" }, "Updates and plans for Kubiq, straight from us. Jump in the comments."),
+        posts.length ? box : el("p", { class: "empty" }, "Nothing posted yet. Check back soon."),
+      );
+    }
+
+    async function show(id) {
+      main.replaceChildren(el("p", { class: "dim" }, "Loading …"));
+      let data;
+      try { data = await api("/news/" + id); }
+      catch (e) { main.replaceChildren(el("a", { class: "link back", href: "#" }, "← All news"), el("p", { class: "err" }, e.message)); return; }
+      const p = data.post;
+      document.title = p.title + " · Kubiq";
+      const body = el("div", { class: "body" });
+      body.append(renderBody(p.body));
+      const list = el("div", {});
+      const count = el("h2", {});
+      const setCount = () => { count.textContent = list.children.length === 1 ? "1 comment" : list.children.length + " comments"; };
+      for (const c of data.comments) list.append(comment(c, setCount));
+      setCount();
+      main.replaceChildren(
+        el("a", { class: "link back", href: "#" }, "← All news"),
+        el("article", {},
+          el("div", { class: "info" },
+            el("span", { class: "tag" }, TAG_LABEL[p.tag] || "News"),
+            el("span", {}, new Date(p.created).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })),
+            el("span", {}, "by " + p.author.name),
+            p.edited ? el("span", {}, "edited") : null),
+          el("h1", {}, p.title),
+          body),
+        el("section", { class: "comments", "aria-label": "Comments" }, count, list, writer(p.id, list, setCount)),
+      );
+      window.scrollTo(0, 0);
+    }
+
+    function comment(c, onRemoved) {
+      const tools = el("span", { class: "tools" });
+      const row = el("div", { class: "c" }, head(c.author.name), el("div", {},
+        el("div", { class: "top" }, el("b", {}, c.author.name), c.author.admin ? el("span", { class: "team" }, "Kubiq team") : null,
+          el("span", { class: "dim", style: "font-size:12px" }, ago(c.created)), tools),
+        el("p", { class: "text" }, c.text)));
+      if (me && (me.uuid === c.author.uuid || me.role === "admin")) {
+        tools.append(el("button", { class: "link", onclick: async (e) => {
+          if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Really delete?"; return; }
+          try { await api("/comments/" + c.id, { method: "DELETE" }); row.remove(); onRemoved(); } catch (x) { e.target.textContent = x.message; }
+        } }, "Delete"));
+      }
+      if (me && me.uuid !== c.author.uuid) {
+        tools.append(el("button", { class: "link", onclick: (e) => reportComment(c, e.target) }, "Report"));
+      }
+      return row;
+    }
+
+    function writer(postId, list, setCount) {
+      if (!me) {
+        return el("div", { class: "signin" }, "Want to comment? ", el("a", { href: "/friends" }, "Sign in with Kubiq"),
+          " first (takes a few seconds, you get a code in the launcher), then come back here.");
+      }
+      const text = el("textarea", { maxlength: 1000, placeholder: "Write a comment as " + me.name + " …", "aria-label": "Your comment" });
+      const err = el("p", { class: "err", role: "alert" });
+      const btn = el("button", { class: "btn primary", type: "submit" }, "Post comment");
+      return el("form", { class: "write", onsubmit: async (e) => {
+        e.preventDefault();
+        if (!text.value.trim()) return;
+        btn.disabled = true;
+        try {
+          const { comment: c } = await api("/news/" + postId + "/comments", { method: "POST", body: JSON.stringify({ text: text.value }) });
+          list.append(comment(c, setCount));
+          setCount();
+          text.value = "";
+          err.textContent = "";
+        } catch (x) { err.textContent = x.message; shake(err); }
+        btn.disabled = false;
+      } }, text, el("div", { class: "row" }, err, btn));
+    }
+
+    function reportComment(c, btn) {
+      const d = document.getElementById("report");
+      const t = document.getElementById("reportText");
+      t.value = "";
+      d.onclose = async () => {
+        if (d.returnValue !== "send" || !t.value.trim()) return;
+        try { await api("/report", { method: "POST", body: JSON.stringify({ uuid: c.author.uuid, commentId: c.id, reason: t.value }) }); btn.textContent = "Reported, thanks"; btn.disabled = true; }
+        catch (x) { btn.textContent = x.message; }
+      };
+      d.showModal();
+    }
+
+    function route() {
+      const m = location.hash.match(/^#post-(\d+)$/);
+      if (m) show(m[1]); else list();
+    }
+    window.addEventListener("hashchange", route);
+    (async () => {
+      me = await whoAmI();
+      if (me && me.role === "admin") document.getElementById("adminLink").append(el("a", { href: "/admin" }, "Admin"));
+      route();
+    })();
+  </script>
+</body>
+</html>

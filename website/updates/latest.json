@@ -1,15 +1,11 @@
 {
-    "version":  "0.12.0",
-    "notes":  "Friends and chat right inside the Kubiq Client: a real chat window (U, the Friends button in the main menu or the pause menu), message toasts and one-click world invites.",
-    "pub_date":  "2026-12-13T09:34:04Z",
+    "version":  "0.13.0",
+    "notes":  "News: updates from us right in the launcher and on the website, with comments.",
+    "pub_date":  "2026-12-13T10:14:10Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHhaVmN2NDZ3WEJBTkZ0b3ZYY2xPUzF3d1NMRmxLN2Z0ekJ4R3k0enN0Y0dNenNqNG01cWRmczZRdjlheUlqUHBVaUtscmM4YnA1RldBOHo0TS9jU3dBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTU0NDQ0CWZpbGU6S3ViaXFfMC4xMi4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEyLjAKOXZEWTJLNTNEWWhJU3lnelowb056V1VOaFkvcFlWZFk3RXJhMGF5YlZUbnprcDVsOE5tOFlvMWlJeWxwN1Erd2VCSkdLeEFyRGl0ZnZZTWphTVcxREE9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.12.0_x64-setup.exe"
-                                         },
-                      "linux-x86_64":  {
-                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHhiQnZXYy90RVU0OGFDc2pVOXZ4a09nLzhPZjRvb0N3MzFrM3g3Y0oxVWkrYVhFamdwUnRkT29ObkJDUkl0eHBJZER3bGo3ejhra243a09uZ29PV1FVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTU1MTcwCWZpbGU6S3ViaXFfMC4xMi4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xMi4wCjVOemF6NkdhZzV6bnhRQVBXckIzaWlIaDRYSmVmVXVoRVFsbVZpQWNSM2pQVy9KZlh3c0h4L2F3SFdWRUJ2NkR2STAvM1drMmptN3dpY0FwTzdpZERRPT0K",
-                                           "url":  "https://github.com/n3vada2812/kubiq-launcher/releases/download/v0.12.0/Kubiq_0.12.0_amd64.AppImage"
-                                       }
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDE0MUh2TmxvOXliazhoTEVBRzVxUDlXTG45NTU0ektJL0ZDTi9lK3N5dzNZZ0YzNERtb2IxZnR5dDhWYUlRc2V6NUM2aFhSQ1pRR001S2JuZHliZndjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTU2ODUwCWZpbGU6S3ViaXFfMC4xMy4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjAKc2FtMWpzbzV1MG9aa1MyTVJwSDBxakxQNXo5WFpuQ092YW1NUTN6cmthT0J4eUN1YkZ6Z09TMHdTdFR2b296aGRNL0xRbEduQ1gxRTBGaXZpTVhEQkE9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.0_x64-setup.exe"
+                                         }
                   }
 }
