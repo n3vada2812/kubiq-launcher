@@ -573,22 +573,6 @@ async function adminUsers(url: URL, env: Env): Promise<Response> {
 
 // ---------- router ----------
 
-// Public counter for the website: how many players have signed in to Kubiq (launcher, game or
-// website) and how many are online right now. Only totals, never names. Banned players don't count.
-async function stats(env: Env): Promise<Response> {
-  const since = Date.now() - ONLINE_MS;
-  const r = await env.DB.prepare(
-    `SELECT COUNT(*) AS players,
-            SUM(CASE WHEN last_seen > ?1 AND status != 'offline' THEN 1 ELSE 0 END) AS online,
-            SUM(CASE WHEN last_seen > ?1 AND status = 'playing' THEN 1 ELSE 0 END) AS playing
-       FROM users WHERE banned = 0`)
-    .bind(since).first<{ players: number; online: number | null; playing: number | null }>();
-  const res = json({ players: r?.players ?? 0, online: r?.online ?? 0, playing: r?.playing ?? 0 });
-  // Browsers may reuse it for a minute; it's a rough number anyway.
-  res.headers.set("Cache-Control", "public, max-age=60");
-  return res;
-}
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -602,7 +586,6 @@ export default {
       if (p === "/auth/link/redeem" && m === "POST") return await linkRedeem(req, env);
       // News can be read without signing in (website visitors, launcher without social).
       const post = p.match(/^\/news\/(\d+)$/);
-      if (p === "/stats" && m === "GET") return await stats(env);
       if (p === "/news" && m === "GET") return await newsList(url, env);
       if (post && m === "GET") return await newsGet(env, Number(post[1]));
 
