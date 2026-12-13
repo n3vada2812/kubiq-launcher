@@ -83,11 +83,19 @@ CREATE TABLE IF NOT EXISTS posts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   author TEXT NOT NULL,
   title TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL,
   tag TEXT NOT NULL DEFAULT 'news',         -- news | update | event
   pinned INTEGER NOT NULL DEFAULT 0,
   created INTEGER NOT NULL,
   edited INTEGER NOT NULL DEFAULT 0
+);
+-- Cover picture per news post (webp/jpeg/png, at most 600 KB, already cropped by the admin page).
+CREATE TABLE IF NOT EXISTS post_covers (
+  post_id INTEGER PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL,
+  updated INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

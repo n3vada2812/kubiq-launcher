@@ -453,10 +453,11 @@ const COMMENT_MAX = 1000;
 const COMMENTS_PER_MINUTE = 5;
 const TAGS = ["news", "update", "event"];
 
-type PostRow = { id: number; author: string; author_name: string | null; title: string; body: string; tag: string; pinned: number; created: number; edited: number; comments?: number };
+type PostRow = { id: number; author: string; author_name: string | null; title: string; summary: string | null; body: string; tag: string; pinned: number; created: number; edited: number; comments?: number; cover_v: number | null };
 const postOut = (p: PostRow) => ({
   id: p.id,
   title: p.title,
+  summary: p.summary ?? "",
   body: p.body,
   tag: p.tag,
   pinned: !!p.pinned,
@@ -464,13 +465,64 @@ const postOut = (p: PostRow) => ({
   edited: p.edited || null,
   author: { uuid: p.author, name: p.author_name ?? "Kubiq" },
   comments: p.comments ?? 0,
+  // Path of the cover picture on this server (the ?v changes when it's replaced, so caches stay right).
+  cover: p.cover_v ? `/news/${p.id}/cover?v=${p.cover_v}` : null,
 });
+
+// Cover pictures live in their own table so the post list stays light. The admin page already
+// crops + shrinks them to 1280x720 webp in the browser; the server only checks type and size.
+const COVER_MAX = 600 * 1024;
+const COVER_TYPES: Record<string, (b: Uint8Array) => boolean> = {
+  "image/webp": (b) => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45,
+  "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8,
+  "image/png": (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
+};
+
+// cover: undefined = leave as is, null = remove, "data:image/...;base64,..." = replace.
+// Checked before the post is written, so a bad picture never leaves a half-saved post behind.
+type Cover = undefined | null | { mime: string; bytes: Uint8Array };
+function parseCover(cover: unknown): Cover {
+  if (cover === undefined || cover === null) return cover;
+  const m = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(cover));
+  if (!m) fail(400, "bad_cover", "Cover pictures must be webp, jpeg or png.");
+  const bin = atob(m![2]);
+  if (bin.length > COVER_MAX) fail(400, "cover_too_big", "That picture is too big (600 KB max).");
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  if (!COVER_TYPES[m![1]](bytes)) fail(400, "bad_cover", "That file isn't really a picture.");
+  return { mime: m![1], bytes };
+}
+
+async function saveCover(env: Env, id: number, cover: Cover) {
+  if (cover === undefined) return;
+  if (cover === null) {
+    await env.DB.prepare("DELETE FROM post_covers WHERE post_id = ?").bind(id).run();
+    return;
+  }
+  await env.DB.prepare("INSERT OR REPLACE INTO post_covers (post_id, mime, data, updated) VALUES (?, ?, ?, ?)")
+    .bind(id, cover.mime, cover.bytes, Date.now())
+    .run();
+}
+
+async function newsCover(env: Env, id: number): Promise<Response> {
+  const row = await env.DB.prepare("SELECT mime, data FROM post_covers WHERE post_id = ?").bind(id).first<{ mime: string; data: ArrayBuffer | number[] }>();
+  if (!row) return new Response("not found", { status: 404, headers: CORS });
+  const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : Uint8Array.from(row.data);
+  return new Response(bytes, {
+    headers: {
+      "Content-Type": row.mime,
+      // The URL carries ?v=<updated>, so a new picture gets a new URL and this can be cached long.
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      ...CORS,
+    },
+  });
+}
 
 async function newsList(url: URL, env: Env): Promise<Response> {
   const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
   const { results } = await env.DB.prepare(
-    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments
-     FROM posts p LEFT JOIN users u ON u.uuid = p.author WHERE p.id < ? ORDER BY p.pinned DESC, p.id DESC LIMIT 30`,
+    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments, pc.updated AS cover_v
+     FROM posts p LEFT JOIN users u ON u.uuid = p.author LEFT JOIN post_covers pc ON pc.post_id = p.id WHERE p.id < ? ORDER BY p.pinned DESC, p.id DESC LIMIT 30`,
   )
     .bind(before)
     .all<PostRow>();
@@ -479,8 +531,8 @@ async function newsList(url: URL, env: Env): Promise<Response> {
 
 async function newsGet(env: Env, id: number): Promise<Response> {
   const post = await env.DB.prepare(
-    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments
-     FROM posts p LEFT JOIN users u ON u.uuid = p.author WHERE p.id = ?`,
+    `SELECT p.*, u.name AS author_name, (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments, pc.updated AS cover_v
+     FROM posts p LEFT JOIN users u ON u.uuid = p.author LEFT JOIN post_covers pc ON pc.post_id = p.id WHERE p.id = ?`,
   )
     .bind(id)
     .first<PostRow>();
@@ -497,34 +549,40 @@ async function newsGet(env: Env, id: number): Promise<Response> {
   });
 }
 
-function postInput(b: { title?: string; body?: string; tag?: string; pinned?: boolean }) {
+function postInput(b: { title?: string; summary?: string; body?: string; tag?: string; pinned?: boolean; cover?: string | null }) {
   const title = String(b.title ?? "").trim();
   const text = String(b.body ?? "").trim();
   if (!title || title.length > 120) fail(400, "bad_title", "Titles need 1 to 120 characters.");
   if (!text || text.length > 20000) fail(400, "bad_body", "Posts need 1 to 20000 characters.");
+  // One or two sentences for the news cards; empty = the cards use the first paragraph.
+  const summary = String(b.summary ?? "").trim();
+  if (summary.length > 220) fail(400, "bad_summary", "Keep the summary under 220 characters.");
   const tag = TAGS.includes(String(b.tag)) ? String(b.tag) : "news";
-  return { title, text, tag, pinned: b.pinned ? 1 : 0 };
+  return { title, summary, text, tag, pinned: b.pinned ? 1 : 0, cover: parseCover(b.cover) };
 }
 
 async function newsCreate(req: Request, env: Env, me: User): Promise<Response> {
   const p = postInput(await body(req));
-  const row = await env.DB.prepare("INSERT INTO posts (author, title, body, tag, pinned, created) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
-    .bind(me.uuid, p.title, p.text, p.tag, p.pinned, Date.now())
+  const row = await env.DB.prepare("INSERT INTO posts (author, title, summary, body, tag, pinned, created) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(me.uuid, p.title, p.summary, p.text, p.tag, p.pinned, Date.now())
     .first<{ id: number }>();
+  await saveCover(env, row!.id, p.cover);
   return newsGet(env, row!.id);
 }
 
 async function newsEdit(req: Request, env: Env, id: number): Promise<Response> {
   const p = postInput(await body(req));
-  await env.DB.prepare("UPDATE posts SET title = ?, body = ?, tag = ?, pinned = ?, edited = ? WHERE id = ?")
-    .bind(p.title, p.text, p.tag, p.pinned, Date.now(), id)
+  await env.DB.prepare("UPDATE posts SET title = ?, summary = ?, body = ?, tag = ?, pinned = ?, edited = ? WHERE id = ?")
+    .bind(p.title, p.summary, p.text, p.tag, p.pinned, Date.now(), id)
     .run();
+  await saveCover(env, id, p.cover);
   return newsGet(env, id);
 }
 
 async function newsDelete(env: Env, id: number): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM comments WHERE post_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM post_covers WHERE post_id = ?").bind(id),
     env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
   ]);
   return json({ ok: true });
@@ -588,6 +646,8 @@ export default {
       const post = p.match(/^\/news\/(\d+)$/);
       if (p === "/news" && m === "GET") return await newsList(url, env);
       if (post && m === "GET") return await newsGet(env, Number(post[1]));
+      const cover = p.match(/^\/news\/(\d+)\/cover$/);
+      if (cover && (m === "GET" || m === "HEAD")) return await newsCover(env, Number(cover[1]));
 
       // WebSocket: token in the query because browsers can't set headers on WebSockets.
       if (p === "/ws") {

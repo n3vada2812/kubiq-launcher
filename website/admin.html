@@ -30,6 +30,11 @@
     .item .quote { margin: var(--s1) 0 0; padding: var(--s2) var(--s3); background: var(--bg-inset); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .item small { color: var(--text-faint); }
     .check { display: flex; gap: var(--s2); align-items: center; font-size: 14px; }
+    .coverpick { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+    .coverpick input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .drop { border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: var(--s3) var(--s4); color: var(--text-dim); font-size: 14px; }
+    .drop.over { border-color: var(--accent-soft); background: var(--bg-hover); }
+    .preview .cover { margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s4); border-radius: var(--radius) var(--radius) 0 0; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -69,8 +74,33 @@
 
     // ---- Write / edit a post ----
     async function write() {
-      const p = editing || { title: "", body: "", tag: "news", pinned: false };
+      const p = editing || { title: "", summary: "", body: "", tag: "news", pinned: false, cover: null };
       const title = el("input", { value: p.title, maxlength: 120, placeholder: "What's new?" });
+      const summary = el("input", { value: p.summary || "", maxlength: 220, placeholder: "One or two sentences for the news cards" });
+      // Cover: undefined = keep the current one, null = remove it, data URL = new picture.
+      let cover;
+      const coverUrl = () => cover === undefined ? (p.cover ? API + p.cover : null) : cover;
+      const file = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp" });
+      const coverInfo = el("span", { class: "help" });
+      const removeCover = el("button", { class: "btn small", type: "button", onclick: () => { cover = null; file.value = ""; coverState(); update(); } }, "Remove picture");
+      const coverState = () => {
+        const has = !!coverUrl();
+        removeCover.hidden = !has;
+        if (!has) coverInfo.textContent = "No picture: the card shows a purple block pattern instead.";
+      };
+      const takeFile = async (f) => {
+        if (!f) return;
+        try {
+          cover = await toCover(f);
+          coverInfo.textContent = "Cropped to 16:9, " + Math.round(cover.length * 0.75 / 1024) + " KB";
+          coverState(); update();
+        } catch (x) { err.textContent = x.message; shake(err); }
+      };
+      file.onchange = () => takeFile(file.files[0]);
+      const drop = el("label", { class: "drop" }, file, "Drop a picture here or click to choose (16:9 works best, gets cropped)");
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+      drop.ondragleave = () => drop.classList.remove("over");
+      drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); takeFile(e.dataTransfer.files[0]); };
       const tag = el("select", {}, Object.entries(TAG_LABEL).map(([v, l]) => el("option", { value: v, selected: p.tag === v }, l)));
       const pinned = el("input", { type: "checkbox", checked: p.pinned });
       const text = el("textarea", { class: "post", maxlength: 20000, placeholder: "Write the post here …" });
@@ -80,28 +110,53 @@
       const update = () => {
         const body = el("div", { class: "body" });
         body.append(renderBody(text.value || " "));
-        preview.replaceChildren(el("span", { class: "tag" }, TAG_LABEL[tag.value]), el("h1", {}, title.value || "Title"), body);
+        const url = coverUrl();
+        preview.replaceChildren(
+          url ? el("img", { class: "cover", src: url, alt: "" }) : coverArt(tag.value, "cover"),
+          el("span", { class: "tag" }, TAG_LABEL[tag.value]), el("h1", {}, title.value || "Title"),
+          summary.value ? el("p", { class: "dim", style: "margin:0" }, summary.value) : null, body);
       };
-      title.oninput = text.oninput = tag.onchange = update;
-      update();
+      title.oninput = text.oninput = summary.oninput = tag.onchange = update;
       const save = el("button", { class: "btn primary", type: "submit" }, editing ? "Save changes" : "Publish");
       const form = el("form", { class: "editor", onsubmit: async (e) => {
         e.preventDefault();
         save.disabled = true;
         try {
-          const data = JSON.stringify({ title: title.value, body: text.value, tag: tag.value, pinned: pinned.checked });
+          const data = JSON.stringify({ title: title.value, summary: summary.value, body: text.value, tag: tag.value, pinned: pinned.checked, cover });
           const { post } = await api(editing ? "/news/" + editing.id : "/news", { method: "POST", body: data });
           location.href = "/news#post-" + post.id;
         } catch (x) { err.textContent = x.message; shake(err); save.disabled = false; }
       } },
         el("label", { class: "field" }, "Title", title),
+        el("label", { class: "field" }, "Summary", summary),
+        el("div", { class: "field" }, "Cover picture", el("div", { class: "coverpick" }, drop, removeCover), coverInfo),
         el("div", { class: "row", style: "justify-content:flex-start;gap:16px" },
           el("label", { class: "field" }, "Kind", tag),
           el("label", { class: "check", style: "margin-top:20px" }, pinned, "Pin to the top")),
         el("label", { class: "field" }, "Text", text),
         el("p", { class: "help" }, "Empty line = new paragraph. Lines starting with \"- \" become a list, \"## \" a heading, **this** is bold, https links work."),
         el("div", { class: "row" }, err, editing ? el("button", { class: "btn", type: "button", onclick: () => { editing = null; tab = "posts"; render(); } }, "Cancel") : null, save));
+      coverState(); update();
       return el("div", { class: "grid" }, form, el("div", {}, el("p", { class: "help", style: "margin-bottom:8px" }, "Preview"), preview));
+    }
+
+    // Crops a picture to 16:9 (centered) and shrinks it to at most 1280x720 webp, so the server
+    // only stores small files. Lowers the quality until it fits under 550 KB.
+    async function toCover(f) {
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) throw new Error("Please pick a png, jpg or webp picture.");
+      const img = await createImageBitmap(f);
+      const ratio = 16 / 9;
+      let sw = img.width, sh = img.width / ratio;
+      if (sh > img.height) { sh = img.height; sw = sh * ratio; }
+      const w = Math.min(1280, Math.round(sw)), h = Math.round(w / ratio);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      for (const q of [0.86, 0.75, 0.6, 0.45]) {
+        const url = c.toDataURL("image/webp", q);
+        if (url.startsWith("data:image/webp") && url.length * 0.75 < 550 * 1024) return url;
+      }
+      throw new Error("That picture is too detailed to shrink enough. Try a smaller one.");
     }
 
     // ---- Posts ----

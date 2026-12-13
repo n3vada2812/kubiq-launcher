@@ -28,8 +28,6 @@
   import SettingsPage from "$lib/components/SettingsPage.svelte";
   import ManagerPage from "$lib/components/ManagerPage.svelte";
   import FriendsPage from "$lib/components/FriendsPage.svelte";
-  import NewsPage from "$lib/components/NewsPage.svelte";
-  import { startNews, newsUnread } from "$lib/news.svelte";
   import { social, startSocial, setPresence, unreadTotal, incomingCount } from "$lib/social.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -120,7 +118,7 @@
   });
 
   // Kubiq opens on the client page, like a real client launcher.
-  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager" | "friends" | "news">("client");
+  let page = $state<"client" | "library" | "browse" | "instance" | "settings" | "manager" | "friends">("client");
   // Instance shown on the detail page / preselected in the mod browser.
   let currentId = $state<string | null>(null);
   let instances = $state<Instance[]>([]);
@@ -147,8 +145,6 @@
   $effect(() => {
     if (signedIn && social.phase === "idle") void startSocial();
   });
-  // News from the Kubiq team: loaded now and every 30 min, new posts show as a count in the sidebar.
-  startNews();
   // What friends see next to your name: the visible game, or "Im Launcher".
   $effect(() => {
     const playing = Object.entries(runs).find(([, r]) => r.state === "running");
@@ -443,7 +439,7 @@
 
   // Small text next to "Kubiq" in the title bar: where you are right now.
   const pageTitle = $derived(
-    page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : page === "friends" ? t("Freunde") : page === "news" ? t("News") : t("Bibliothek"),
+    page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : page === "friends" ? t("Freunde") : t("Bibliothek"),
   );
 
   /** Kind Entdecken opens on: modpacks from the sidebar (owner: always first), the instance's kind from its tabs. */
@@ -501,7 +497,6 @@
       <button class="nav" class:active={page === "library" || (page === "instance" && !current?.managed)} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
       <button class="nav" class:active={page === "browse"} onclick={() => goTo("browse")}><Icon name="search" size={20} /> {t("Entdecken")}</button>
       <button class="nav" class:active={page === "friends"} onclick={() => goTo("friends")}><Icon name="user" size={20} /> {t("Freunde")}{#if unreadTotal() + incomingCount() > 0}<span class="navcount">{unreadTotal() + incomingCount()}</span>{/if}</button>
-      <button class="nav" class:active={page === "news"} onclick={() => goTo("news")}><Icon name="news" size={20} /> {t("News")}{#if newsUnread() > 0 && page !== "news"}<span class="navcount">{newsUnread()}</span>{/if}</button>
       <button class="nav" class:active={page === "manager"} onclick={() => goTo("manager")}><Icon name="star" size={20} /> {t("Manager")}</button>
       <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
     </nav>
@@ -547,8 +542,6 @@
       <SettingsPage onSaved={() => { refreshAccount(); readSettings(false); }} />
     {:else if page === "friends"}
       <FriendsPage />
-    {:else if page === "news"}
-      <NewsPage />
     {:else if page === "manager"}
       <ManagerPage {instances} onInstancesChanged={refresh} onOpenInstance={openInstance} />
     {:else if page === "browse"}

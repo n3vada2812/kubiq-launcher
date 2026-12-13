@@ -26,7 +26,6 @@
     "star-filled": '<path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" fill="currentColor" stroke-linejoin="round"/>',
     crosshair: '<path d="M12 4v5M12 15v5M4 12h5M15 12h5"/>',
     shirt: '<path d="M9 4l-5 3 2 4 2-1v10h8V10l2 1 2-4-5-3c-.5 1.5-1.5 2.2-3 2.2S9.5 5.5 9 4z" stroke-linejoin="round"/>',
-    news: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.5h8M8 13h8M8 16.5h5"/>',
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/>',
     "chevron-down": '<path d="M6 9.5l6 6 6-6"/>',
     close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',

@@ -10,13 +10,27 @@
   <style>
     /* News list (#) and one post (#post-<id>). Reading needs no account; commenting uses the
        same sign-in as the Friends page. */
-    main { max-width: 720px; margin: 0 auto; padding: var(--s6) 0 var(--s7); }
+    main { padding: var(--s6) 0 var(--s7); }
+    main.read { max-width: 760px; margin: 0 auto; }
     .lead { margin: 0 0 var(--s6); }
-    .posts { display: flex; flex-direction: column; gap: var(--s3); }
-    .card { display: block; padding: var(--s5); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; transition: background 0.15s, border-color 0.15s; }
-    .card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-    .card h2 { font-size: 21px; line-height: 1.25; margin: var(--s1) 0 var(--s2); letter-spacing: -0.01em; }
-    .card .excerpt { color: var(--text-dim); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    /* List like a magazine: the newest (or pinned) post big on top, the rest as picture cards. */
+    .card { display: block; text-decoration: none; border-radius: var(--radius); }
+    .card .cover, .card .art { transition: filter 0.15s; }
+    .card:hover .cover, .card:hover .art { filter: brightness(1.12); }
+    .card:hover h2 { color: var(--accent-soft); }
+    .card h2 { font-size: 20px; line-height: 1.25; margin: var(--s3) 0 var(--s2); letter-spacing: -0.01em; transition: color 0.15s; }
+    .card .excerpt { color: var(--text-dim); margin: 0 0 var(--s2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .featured { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--s6); align-items: center; margin-bottom: var(--s7); }
+    .featured h2 { font-size: clamp(26px, 3.2vw, 38px); letter-spacing: -0.03em; margin-top: var(--s2); }
+    .featured .excerpt { font-size: 17px; -webkit-line-clamp: 4; }
+    .featured .cover, .featured .art { border-radius: var(--radius); }
+    .more { font-size: 20px; margin: 0 0 var(--s4); }
+    .posts .card > div { padding-top: var(--s3); }
+    .posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s6) var(--s5); }
+    @media (max-width: 860px) { .featured { grid-template-columns: 1fr; gap: var(--s3); } .posts { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .posts { grid-template-columns: 1fr; } }
+    article > .cover, article > .art { border-radius: var(--radius); margin-bottom: var(--s5); }
+    article .summary { font-size: 19px; color: var(--text-dim); margin: 0; }
     .info { display: flex; flex-wrap: wrap; gap: var(--s3); font-size: 13px; color: var(--text-faint); align-items: baseline; }
     .pin { color: var(--text-dim); font-weight: 700; }
     article h1 { margin: var(--s2) 0 var(--s3); }
@@ -70,27 +84,35 @@
       let posts;
       try { posts = (await api("/news")).posts; }
       catch (e) { main.replaceChildren(el("p", { class: "err" }, e.message)); return; }
-      const box = el("div", { class: "posts" });
-      for (const p of posts) {
-        const first = p.body.split(/\n{2,}/)[0].replace(/\*\*/g, "").replace(/^## /, "");
-        box.append(el("a", { class: "card", href: "#post-" + p.id },
+      main.className = "";
+      const card = (p, featured) => el("a", { class: "card" + (featured ? " featured" : ""), href: "#post-" + p.id },
+        picture(p),
+        el("div", {},
           el("div", { class: "info" },
             p.pinned ? el("span", { class: "pin" }, "Pinned") : null,
-            el("span", { class: "tag" }, TAG_LABEL[p.tag] || "News"),
-            el("span", {}, ago(p.created))),
+            el("span", { class: "tag" }, TAG_LABEL[p.tag] || "News")),
           el("h2", {}, p.title),
-          el("p", { class: "excerpt" }, first),
-          el("div", { class: "info", style: "margin-top:12px" }, p.comments === 1 ? "1 comment" : p.comments + " comments"),
-        ));
-      }
+          el("p", { class: "excerpt" }, p.summary || plain(p.body)),
+          el("div", { class: "info" }, el("span", {}, longDate(p.created)), el("span", {}, p.comments === 1 ? "1 comment" : p.comments + " comments"))));
+      const [top, ...rest] = posts;
       main.replaceChildren(
         el("h1", {}, "News"),
         el("p", { class: "dim lead" }, "Updates and plans for Kubiq, straight from us. Jump in the comments."),
-        posts.length ? box : el("p", { class: "empty" }, "Nothing posted yet. Check back soon."),
+        ...(posts.length
+          ? [card(top, true), rest.length ? el("h2", { class: "more" }, "More posts") : null, rest.length ? el("div", { class: "posts" }, rest.map((p) => card(p))) : null]
+          : [el("p", { class: "empty" }, "Nothing posted yet. Check back soon.")]),
       );
     }
 
+    // Cover picture from the friends server (our own API), or the purple stand-in.
+    const picture = (p) => p.cover
+      ? el("img", { class: "cover", src: API + p.cover, alt: "", loading: "lazy", decoding: "async" })
+      : coverArt(p.tag);
+    const plain = (body) => body.split(/\n{2,}/)[0].replace(/\*\*/g, "").replace(/^## /, "");
+    const longDate = (t) => new Date(t).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+
     async function show(id) {
+      main.className = "read";
       main.replaceChildren(el("p", { class: "dim" }, "Loading …"));
       let data;
       try { data = await api("/news/" + id); }
@@ -107,12 +129,14 @@
       main.replaceChildren(
         el("a", { class: "link back", href: "#" }, "← All news"),
         el("article", {},
+          picture(p),
           el("div", { class: "info" },
             el("span", { class: "tag" }, TAG_LABEL[p.tag] || "News"),
-            el("span", {}, new Date(p.created).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })),
+            el("span", {}, longDate(p.created)),
             el("span", {}, "by " + p.author.name),
             p.edited ? el("span", {}, "edited") : null),
           el("h1", {}, p.title),
+          p.summary ? el("p", { class: "summary" }, p.summary) : null,
           body),
         el("section", { class: "comments", "aria-label": "Comments" }, count, list, writer(p.id, list, setCount)),
       );

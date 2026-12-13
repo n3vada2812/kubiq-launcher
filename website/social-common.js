@@ -78,16 +78,22 @@ function inline(text) {
 /** Post body → paragraphs, "- " lists, "## " headings. */
 function renderBody(text) {
   const frag = document.createDocumentFragment();
-  for (const block of text.replace(/\r/g, "").split(/\n{2,}/)) {
-    const lines = block.split("\n");
-    if (lines.every((l) => /^\s*[-*] /.test(l))) {
-      frag.append(el("ul", {}, lines.map((l) => el("li", {}, inline(l.replace(/^\s*[-*] /, ""))))));
-    } else if (lines.length === 1 && lines[0].startsWith("## ")) {
-      frag.append(el("h3", {}, inline(lines[0].slice(3))));
+  // Line by line, so "## Heading" right above a list (no empty line between) still works.
+  // Runs of "- " lines become one list, other lines join into a paragraph until an empty line.
+  let ul = null, para = null;
+  for (const line of text.replace(/\r/g, "").split("\n")) {
+    if (!line.trim()) { ul = para = null; continue; }
+    if (/^\s*[-*] /.test(line)) {
+      para = null;
+      if (!ul) frag.append((ul = el("ul")));
+      ul.append(el("li", {}, inline(line.replace(/^\s*[-*] /, ""))));
+    } else if (line.startsWith("## ")) {
+      ul = para = null;
+      frag.append(el("h3", {}, inline(line.slice(3))));
     } else {
-      const p = el("p");
-      lines.forEach((l, i) => { if (i) p.append(el("br")); p.append(...inline(l)); });
-      frag.append(p);
+      ul = null;
+      if (para) para.append(el("br")); else frag.append((para = el("p")));
+      para.append(...inline(line));
     }
   }
   return frag;
@@ -97,4 +103,10 @@ function shake(e) {
   e.classList.remove("shake");
   void e.offsetWidth;
   e.classList.add("shake");
+}
+
+// Stand-in for posts without a cover picture: the flat purple plate with a block grid from the
+// home page, with the kind of post written on it. cls = extra class for the spot it sits in.
+function coverArt(tag, cls) {
+  return el("div", { class: "art " + (cls || ""), "aria-hidden": "true" }, el("span", {}, TAG_LABEL[tag] || "News"));
 }
