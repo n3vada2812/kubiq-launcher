@@ -138,7 +138,7 @@ fn detect() -> Hardware {
 }
 
 /// Parts don't change while Kubiq runs: detect once.
-fn hardware() -> &'static Hardware {
+pub fn hardware() -> &'static Hardware {
     static HW: OnceLock<Hardware> = OnceLock::new();
     HW.get_or_init(detect)
 }

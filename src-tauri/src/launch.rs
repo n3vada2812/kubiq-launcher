@@ -593,6 +593,12 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
         emit_state(&app, &id, "running", None, None);
     }
 
+    // Mod loaders that refuse the mod set don't exit: Fabric/Quilt open their own error window
+    // and Forge/NeoForge an error screen, and the game just waits (often hidden behind Kubiq).
+    // When the log says so, we close the game ourselves and treat it as a crash, so our crash
+    // dialog shows up with the explanation and the "fix everything" button.
+    let (load_failed_tx, mut load_failed_rx) = tokio::sync::mpsc::channel::<()>(1);
+
     // Forward stdout and stderr line by line to the UI.
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>),
                    child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)]
@@ -601,11 +607,15 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
     {
         let app = app.clone();
         let id = id.clone();
+        let load_failed_tx = load_failed_tx.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stream).lines();
             let mut parser = LogParser::default();
             while let Ok(Some(raw)) = lines.next_line().await {
                 for line in parser.push(&raw) {
+                    if is_load_failure(&line) {
+                        let _ = load_failed_tx.try_send(());
+                    }
                     crate::stats::note_log_line(&id, &line);
                     let _ = app.emit("game-log", GameLog { instance_id: &id, line: &line });
                 }
@@ -616,16 +626,23 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
     // Wait in the background until the game closes – or the player presses "Beenden erzwingen".
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
-        let (status, killed) = tokio::select! {
-            status = child.wait() => (status, false),
+        drop(load_failed_tx); // only the log readers keep a sender
+        let (status, killed, load_failed) = tokio::select! {
+            status = child.wait() => (status, false, false),
             _ = stop_rx => {
                 let _ = child.kill().await;
-                (child.wait().await, true)
+                (child.wait().await, true, false)
+            }
+            Some(()) = load_failed_rx.recv() => {
+                // Give the loader a moment to finish writing its log (the crash dialog reads it).
+                tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+                let _ = child.kill().await;
+                (child.wait().await, false, true)
             }
         };
         let code = status.as_ref().ok().and_then(|s| s.code());
-        // A forced stop is not a crash; anything else that doesn't exit cleanly is.
-        let crashed = !killed && !status.map(|s| s.success()).unwrap_or(false);
+        // A forced stop is not a crash; a refused mod set is; anything else that doesn't exit cleanly is.
+        let crashed = load_failed || (!killed && !status.map(|s| s.success()).unwrap_or(false));
         if let Some(running) = app2.try_state::<Running>() {
             running.finish(&id);
         }
@@ -639,9 +656,31 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
     Ok(())
 }
 
+/// A log line that means the mod loader refused to start and is now waiting in its own error
+/// window/screen. Same list as the crash search (CrashSearch.svelte LOAD_FAILED).
+fn is_load_failure(line: &str) -> bool {
+    const MARKERS: [&str; 6] = [
+        "Incompatible mods found",       // Fabric
+        "Incompatible mod set",          // Fabric (older) / Quilt
+        "Mod resolution failed",         // Fabric
+        "Mod loading has failed",        // Forge / NeoForge
+        "Missing or unsupported mandatory dependencies", // Forge / NeoForge
+        "Skipping lifecycle event",      // Forge / NeoForge ("…, 2 errors found")
+    ];
+    MARKERS.iter().any(|m| line.contains(m)) && !(line.contains("Skipping lifecycle event") && !line.contains("error"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn load_failures() {
+        assert!(is_load_failure("[18:13:56] [main/ERROR]: Incompatible mods found!"));
+        assert!(is_load_failure("[main/FATAL]: Skipping lifecycle event ENQUEUE_IMC, 2 errors found."));
+        assert!(!is_load_failure("[Render thread/INFO]: Sound engine started"));
+        assert!(!is_load_failure("[main/INFO]: Loading 12 mods"));
+    }
 
     #[test]
     fn offline_uuid_matches_minecraft() {

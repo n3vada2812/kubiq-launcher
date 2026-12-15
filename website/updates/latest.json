@@ -1,15 +1,11 @@
 {
-    "version":  "0.13.1",
-    "notes":  "News now live on the website with pictures (kubiq-launcher.pages.dev/news), so the launcher sidebar is a bit tidier.",
-    "pub_date":  "2026-12-13T19:50:39Z",
+    "version":  "0.13.2",
+    "notes":  "Crashes are easier to fix now: when your mods don\u0027t fit together, Kubiq shows why right away and repairs it with one click.",
+    "pub_date":  "2026-12-15T17:29:15Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHhCSkxra21jejlLd1V4YlhBRGlDREIyYlRBd3BVdWZqYk5zUTBlbmJZZHlVbzZVT0tJYXNpZ2hNWWM5eGdtd0l0Z3VQMUZKZm9jc1lDcGVjTXdGVlFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTkxNDM5CWZpbGU6S3ViaXFfMC4xMy4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjEKbUFtd0V3aUhIZzBmelRFdVVVZFhqZlJJNmJ3cmNrVytQZThHV3RKMjRpeWZMVXliVitNMWNrZThIeGw5cjB6RzJXSzg1RUhZNWdESEZmSEtpRW5JQVE9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.1_x64-setup.exe"
-                                         },
-                      "linux-x86_64":  {
-                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDZBOXZRSC9xNmsxalFmTkoyc2pFR3pBbkViRUxicGt3OHhCbEVGM3JYbVhDUnBHZUtFWkh3T0hPTEUwK3ErWnlKTWxjL2Zrd1Y0clNlTGNHckpvQXdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTkyMTAzCWZpbGU6S3ViaXFfMC4xMy4xX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xMy4xClJIcEFjYVIySFJPYzdZWXZ2SnBzTnVjUHM3cjdTeTMzK0hoNUFYN2E4ZURKRFJQWXQvMjlVQ1lsODlYTXN2L2o0Vk1yTVgzekd5TlNTUG9HUDZueEJnPT0K",
-                                           "url":  "https://github.com/n3vada2812/kubiq-launcher/releases/download/v0.13.1/Kubiq_0.13.1_amd64.AppImage"
-                                       }
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDlKVU5oL2pGbmtBVUs1WEZhczFJM0h6NFVnd3Z3QjZTSmtkN015NTkzTlJvWEF5eStZK2YrZk9SMmszMG1XdEsyVHBOMERzemFJYzBZRW1PakxLc0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU1NzU1CWZpbGU6S3ViaXFfMC4xMy4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjIKMm1NcUIxd0wzY2NXM29wcjNKTlVNSEdtV1lIS2JpaGwrWGhwQmdiZXVBaTJFVWZGdFlFUGpKNy9Yc1dlTk50QzNIcWgxcjAyRWx4b25uczhBMVp6QUE9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.2_x64-setup.exe"
+                                         }
                   }
 }

@@ -693,7 +693,7 @@
 
 {#if crashFor}
   {@const c = crashFor}
-  <CrashDialog instance={c} onClose={() => (crashFor = null)} onShowLog={() => { const i = c; crashFor = null; logFor = i; }} />
+  <CrashDialog instance={c} onClose={() => (crashFor = null)} onShowLog={() => { const i = c; crashFor = null; logFor = i; }} onChanged={refresh} />
 {/if}
 
 {#if dragging && !showImport}

@@ -418,6 +418,8 @@ export interface CrashExplanation {
   hints: string[];
   culprits: { fileName: string; name: string }[];
   reportFile: string | null;
+  /** Out of memory: RAM (MB) for the "give it more RAM" button. null = no button. */
+  memoryFixMb: number | null;
 }
 
 export const explainCrash = (instanceId: string) => invoke<CrashExplanation>("explain_crash", { instanceId });

@@ -1042,4 +1042,12 @@ export const en: Record<string, string> = {
   "Öffne die Freunde-Seite im Browser, du bist dann direkt angemeldet. Auf einem anderen Gerät gehst du auf kubiq-launcher.pages.dev/friends und tippst den Code ein.": "Open the friends page in your browser and you're signed in right away. On another device, go to kubiq-launcher.pages.dev/friends and type in the code.",
   "Freunde gibt's jetzt auch im Browser: unter Freunde auf „Im Browser nutzen“, schon bist du auf der Website angemeldet, auch am Handy.": "Friends now work in the browser too: hit \"Use in browser\" under Friends and you're signed in on the website, phone included.",
   "Wer nur auf der Website ist, steht bei Freunden als „Auf der Website“.": "Friends who are only on the website show as \"On the website\".",
+  "Kubiq kann das reparieren": "Kubiq can fix this",
+  "Schalt den Mod testweise aus oder such nach einer neueren Version.": "Turn the mod off to test it, or look for a newer version.",
+  "Alles reparieren": "Fix everything",
+  "Repariere …": "Fixing …",
+  "Repariert. Probier's nochmal.": "Fixed. Give it another go.",
+  "Reparieren hat nicht geklappt: {e}": "Fixing didn't work: {e}",
+  "Auf {gb} GB RAM erhöhen": "Raise to {gb} GB RAM",
+  "Jetzt {gb} GB RAM. Probier's nochmal.": "Now {gb} GB RAM. Give it another go.",
 };

@@ -33,6 +33,12 @@ pub struct CrashExplanation {
     pub culprits: Vec<Culprit>,
     /// Path of the crash report we read, for "open file".
     pub report_file: Option<String>,
+    /// Out of memory: the RAM (MB) a "give it more RAM" button would set. None = no button
+    /// (not a memory crash, or the PC has no RAM to spare).
+    pub memory_fix_mb: Option<u32>,
+    /// Set by `analyze` when Java ran out of memory; `explain_crash` turns it into memory_fix_mb.
+    #[serde(skip)]
+    pub out_of_memory: bool,
 }
 
 /// What we know about one installed mod jar, for mapping ids/packages/file names to a mod.
@@ -108,6 +114,7 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
     // ── Most specific causes first ──
     if has("java.lang.OutOfMemoryError") || has("Java heap space") || has("GC overhead limit exceeded") {
         out.summary = tr!("Minecraft hatte zu wenig Arbeitsspeicher.", "Minecraft ran out of memory.");
+        out.out_of_memory = true;
         out.hints.push(tr!("Gib Minecraft in den Einstellungen mehr RAM (große Modpacks: 6 bis 10 GB).", "Give Minecraft more RAM in the settings (big modpacks: 6 to 10 GB)."));
     } else if has("Could not reserve enough space for object heap") || has("Invalid maximum heap size") || has("Could not create the Java Virtual Machine") {
         out.summary = tr!("Java hat den eingestellten RAM nicht bekommen.", "Java couldn't grab the RAM you set.");
@@ -143,11 +150,15 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
                 }
             }
         }
-        out.hints.push(tr!("Tipp: Der Mod-Check auf der Instanz-Seite zeigt dieselben Probleme mit Reparieren-Knopf.", "Tip: the mod check on the instance page shows the same problems with a fix button."));
     } else if has("GLFW error 65542") || has("WGL: The driver does not appear to support OpenGL") || has("Pixel format not accelerated") {
         out.summary = tr!("Dein Grafiktreiber unterstützt OpenGL nicht richtig.", "Your graphics driver doesn't support OpenGL properly.");
         out.hints.push(tr!("Installier den neuesten Treiber für deine Grafikkarte (AMD, NVIDIA oder Intel).", "Install the newest driver for your graphics card (AMD, NVIDIA or Intel)."));
-    } else if lines.iter().any(|l| (l.contains("NoClassDefFoundError") || l.contains("ClassNotFoundException")) && l.contains("net/fabricmc/fabric/api") || l.contains("net.fabricmc.fabric.api")) {
+    } else if lines.iter().any(|l| {
+        // Only a *missing* Fabric API class counts. (Before, any stack trace line that merely
+        // passed through Fabric API matched, so lots of crashes were blamed on "Fabric API missing".)
+        (l.contains("NoClassDefFoundError") || l.contains("ClassNotFoundException"))
+            && (l.contains("net/fabricmc/fabric/api") || l.contains("net.fabricmc.fabric.api"))
+    }) {
         out.summary = tr!("Fabric API fehlt oder ist ausgeschaltet.", "Fabric API is missing or switched off.");
         out.hints.push(tr!("Installier Fabric API über „Mods hinzufügen“ oder schalt sie wieder ein.", "Install Fabric API with \"Add mods\" or switch it back on."));
     }
@@ -233,9 +244,8 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
             out.hints.push(tr!("Fehler: {e}", "Error: {e}"));
         }
     }
-    if !culprit_files.is_empty() {
-        out.hints.push(tr!("Schalt den Mod testweise aus oder such nach einer neueren Version.", "Turn the mod off to test it, or look for a newer version."));
-    }
+    // ("Turn the mod off to test it" lives in the dialog's culprit box now, so it disappears
+    // when Kubiq can repair the problem itself.)
     out.culprits = culprit_files
         .into_iter()
         .take(3)
@@ -295,6 +305,15 @@ pub fn analyze_native(hs_err: &str, mods: &[ModInfo]) -> Option<CrashExplanation
     Some(out)
 }
 
+/// RAM for the "give it more RAM" button: 2 GB more, but never past three quarters of the
+/// PC's memory (Windows and the browser need the rest) and never past 16 GB (more only makes
+/// the garbage collector slower). None if that isn't more than now.
+fn more_memory(current_mb: u32, pc_mb: u64) -> Option<u32> {
+    let cap = ((pc_mb * 3 / 4).min(16384) as u32) / 512 * 512;
+    let target = (current_mb + 2048).min(cap);
+    (target > current_mb).then_some(target)
+}
+
 /// Newest file in `dir` whose name matches, written after `since` (seconds).
 fn newest_file(dir: &Path, since: u64, matches: impl Fn(&str) -> bool) -> Option<std::path::PathBuf> {
     std::fs::read_dir(dir)
@@ -343,6 +362,7 @@ pub async fn explain_crash(app: AppHandle, instance_id: String) -> Result<CrashE
     let instance = instances::load(&app, &instance_id)?;
     let game_dir = crate::paths::instances_dir(&app)?.join(&instance.id).join("minecraft");
     let since = instance.last_played.unwrap_or(0);
+    let current_mb = instance.memory_mb.unwrap_or_else(|| crate::settings::load(&app).memory_mb);
     tokio::task::spawn_blocking(move || {
         let mods = if instance.loader == Loader::Vanilla { Vec::new() } else { installed_mods(&game_dir.join("mods")) };
         // A native crash (hs_err_pid*.log) means Minecraft never got to write its own report.
@@ -369,6 +389,9 @@ pub async fn explain_crash(app: AppHandle, instance_id: String) -> Result<CrashE
         }
         let mut out = analyze(&text, &mods);
         out.report_file = report.map(|p| p.to_string_lossy().into_owned());
+        if out.out_of_memory {
+            out.memory_fix_mb = more_memory(current_mb, crate::tuning::hardware().ram_mb);
+        }
         out
     })
     .await
@@ -392,6 +415,25 @@ mod tests {
         crate::i18n::set_language("de".into());
         let e = analyze("Exception in thread \"main\" java.lang.OutOfMemoryError: Java heap space", &mods());
         assert!(e.summary.contains("Arbeitsspeicher"));
+    }
+
+    #[test]
+    fn fabric_api_in_stack_trace_is_not_missing() {
+        crate::i18n::set_language("de".into());
+        // A normal crash whose stack passes through Fabric API must not say "Fabric API fehlt".
+        let e = analyze("java.lang.NullPointerException: x\n\tat net.fabricmc.fabric.api.event.Event.invoker(Event.java:1)", &mods());
+        assert!(!e.summary.contains("Fabric API"), "{}", e.summary);
+        let e = analyze("java.lang.NoClassDefFoundError: net/fabricmc/fabric/api/event/Event", &mods());
+        assert!(e.summary.contains("Fabric API"), "{}", e.summary);
+    }
+
+    #[test]
+    fn memory_button() {
+        assert!(analyze("java.lang.OutOfMemoryError: Java heap space", &mods()).out_of_memory);
+        assert_eq!(more_memory(4096, 16384), Some(6144));
+        assert_eq!(more_memory(4096, 8192), Some(6144)); // 3/4 of 8 GB = 6 GB
+        assert_eq!(more_memory(6144, 8192), None); // nothing left to give
+        assert_eq!(more_memory(15360, 65536), Some(16384));
     }
 
     #[test]
