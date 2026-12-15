@@ -1043,6 +1043,8 @@ export const en: Record<string, string> = {
   "Freunde gibt's jetzt auch im Browser: unter Freunde auf „Im Browser nutzen“, schon bist du auf der Website angemeldet, auch am Handy.": "Friends now work in the browser too: hit \"Use in browser\" under Friends and you're signed in on the website, phone included.",
   "Wer nur auf der Website ist, steht bei Freunden als „Auf der Website“.": "Friends who are only on the website show as \"On the website\".",
   "Kubiq kann das reparieren": "Kubiq can fix this",
+  "Such dir eine aus": "Pick one",
+  "Ein paar Sachen kann Kubiq nicht selbst lösen, die stehen im Mod-Check.": "A few things Kubiq can't sort out by itself, they're listed in the mod check.",
   "Schalt den Mod testweise aus oder such nach einer neueren Version.": "Turn the mod off to test it, or look for a newer version.",
   "Alles reparieren": "Fix everything",
   "Repariere …": "Fixing …",

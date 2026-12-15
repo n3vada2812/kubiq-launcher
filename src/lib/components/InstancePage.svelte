@@ -12,6 +12,7 @@
     updateMods,
     updateLoaderVersion,
     installMod,
+    applyModFix,
     listInstalledMods,
     loaderLabel,
     removeMod,
@@ -304,11 +305,8 @@
     fixing = fix.target;
     error = "";
     try {
-      if (fix.action === "install") await installMod(instance.id, fix.target);
-      else if (fix.action === "loader") {
-        await updateLoaderVersion(instance.id);
-        await onChanged(); // the check reads the loader version from instance.json
-      } else await setModEnabled(instance.id, fix.target, true);
+      await applyModFix(instance.id, fix);
+      if (fix.action === "loader") await onChanged(); // the check reads the loader version from instance.json
       await refresh();
     } catch (e) {
       error = t("{label} hat nicht geklappt: {e}", { label: fix.label, e: String(e) });
@@ -556,11 +554,12 @@
               {#each rep.problems as p (p.text)}
                 <div class="problem {p.level}">
                   <span>{p.text}</span>
-                  {#if p.fix}
-                    <button class="fix" disabled={busy || fixing !== null} onclick={() => p.fix && applyFix(p.fix)}>
-                      {fixing === p.fix.target ? t("…") : p.fix.label}
+                  <!-- One button, or two for "keep one of the two" (alt = turn off the other one) -->
+                  {#each [p.fix, p.alt].filter((f) => !!f) as f (f.action + f.target)}
+                    <button class="fix" disabled={busy || fixing !== null} onclick={() => applyFix(f)}>
+                      {fixing === f.target ? t("…") : f.label}
                     </button>
-                  {/if}
+                  {/each}
                 </div>
               {/each}
             {/if}

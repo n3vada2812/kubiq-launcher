@@ -112,10 +112,15 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
     let has = |s: &str| text.contains(s);
 
     // ── Most specific causes first ──
-    if has("java.lang.OutOfMemoryError") || has("Java heap space") || has("GC overhead limit exceeded") {
+    if has("OutOfMemoryError: Metaspace") || has("OutOfMemoryError: Compressed class space") {
+        // Not the RAM setting: the room for Java classes is full, which only happens when the
+        // Java arguments cap it. More RAM wouldn't help, so no RAM button here.
+        out.summary = tr!("Java hatte keinen Platz mehr für die Mods (Metaspace).", "Java ran out of room for the mods (Metaspace).");
+        out.hints.push(tr!("Nimm -XX:MaxMetaspaceSize aus den Java-Argumenten der Instanz raus.", "Take -XX:MaxMetaspaceSize out of the instance's Java arguments."));
+    } else if has("java.lang.OutOfMemoryError") || has("Java heap space") || has("GC overhead limit exceeded") {
         out.summary = tr!("Minecraft hatte zu wenig Arbeitsspeicher.", "Minecraft ran out of memory.");
+        // explain_crash offers a "more RAM" button, or this hint when the PC has none to spare.
         out.out_of_memory = true;
-        out.hints.push(tr!("Gib Minecraft in den Einstellungen mehr RAM (große Modpacks: 6 bis 10 GB).", "Give Minecraft more RAM in the settings (big modpacks: 6 to 10 GB)."));
     } else if has("Could not reserve enough space for object heap") || has("Invalid maximum heap size") || has("Could not create the Java Virtual Machine") {
         out.summary = tr!("Java hat den eingestellten RAM nicht bekommen.", "Java couldn't grab the RAM you set.");
         out.hints.push(tr!("Stell in den Einstellungen weniger RAM ein, oder schließ andere Programme.", "Set less RAM in the settings, or close other programs."));
@@ -149,6 +154,38 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
                     }
                 }
             }
+        }
+    } else if has("Missing or unsupported mandatory dependencies") {
+        // Forge/NeoForge: "Mod ID: 'jei', Requested by: 'recipeplus', Expected range: '[15,)', Actual version: '[MISSING]'"
+        out.summary = tr!("Deine Mods passen nicht zusammen, deshalb hat der Loader den Start abgebrochen.", "Your mods don't work together, so the loader stopped the start.");
+        for l in lines.iter().filter(|l| l.contains("Requested by:")) {
+            let (Some(need), Some(by)) = (after(l, "Mod ID: '", &['\'']), after(l, "Requested by: '", &['\''])) else { continue };
+            let range = after(l, "Expected range: '", &['\'']).unwrap_or("");
+            let have = after(l, "Actual version: '", &['\'']).unwrap_or("");
+            let by_name = by_id(by).map(|i| mods[i].name.as_str()).unwrap_or(by);
+            let hint = if have == "[MISSING]" {
+                tr!("{by_name} braucht {need} {range}, das fehlt.", "{by_name} needs {need} {range}, which is missing.")
+            } else {
+                tr!("{by_name} braucht {need} {range}, da ist aber {have}.", "{by_name} needs {need} {range}, but {have} is there.")
+            };
+            if out.hints.len() < 8 && !out.hints.contains(&hint) {
+                out.hints.push(hint);
+            }
+            if let Some(i) = by_id(by) {
+                push_unique(&mut culprit_files, i);
+            }
+        }
+    } else if let Some(line) = lines.iter().find(|l| l.contains(" constructed 0 mods")) {
+        // Forge/NeoForge: "File C:\…\mods\foo.jar constructed 0 mods: [], but had 1 mods specified: [foo]"
+        // = the jar describes a mod but its code isn't in there (half download, broken file, wrong loader build).
+        let culprit = after(line, "File ", &['\n']).and_then(|f| f.split(" constructed").next()).and_then(by_file);
+        out.summary = match culprit {
+            Some(i) => tr!("Die Datei von {} ist kaputt oder unvollständig.", "The file of {} is broken or incomplete.", mods[i].name),
+            None => tr!("Eine Mod-Datei ist kaputt oder unvollständig.", "A mod file is broken or incomplete."),
+        };
+        out.hints.push(tr!("Willst du den Mod behalten: lösch die Datei und installier ihn neu.", "Want to keep the mod: delete the file and install it again."));
+        if let Some(i) = culprit {
+            push_unique(&mut culprit_files, i);
         }
     } else if has("GLFW error 65542") || has("WGL: The driver does not appear to support OpenGL") || has("Pixel format not accelerated") {
         out.summary = tr!("Dein Grafiktreiber unterstützt OpenGL nicht richtig.", "Your graphics driver doesn't support OpenGL properly.");
@@ -346,8 +383,11 @@ fn installed_mods(mods_dir: &Path) -> Vec<ModInfo> {
         let Ok(file) = std::fs::File::open(entry.path()) else { continue };
         let meta = modmeta::read_jar(std::io::BufReader::new(file));
         let ids: Vec<String> = meta.own.iter().map(|m| m.id.clone()).collect();
+        // A Modrinth title wins; for hand-added jars mods.json only has the file name as title,
+        // so the mod's own name ("Old Mod" instead of "old-mod") is nicer.
         let display = titles
             .get(&name)
+            .filter(|t| t.as_str() != name.trim_end_matches(".jar"))
             .cloned()
             .or_else(|| meta.own.first().map(|m| m.name.clone()))
             .unwrap_or_else(|| name.trim_end_matches(".jar").to_string());
@@ -391,6 +431,12 @@ pub async fn explain_crash(app: AppHandle, instance_id: String) -> Result<CrashE
         out.report_file = report.map(|p| p.to_string_lossy().into_owned());
         if out.out_of_memory {
             out.memory_fix_mb = more_memory(current_mb, crate::tuning::hardware().ram_mb);
+            if out.memory_fix_mb.is_none() {
+                out.hints.push(tr!(
+                    "Mehr RAM geht auf diesem PC nicht. Schließ andere Programme oder nimm ein paar große Mods raus.",
+                    "This PC has no more RAM to give. Close other programs or take out a few big mods."
+                ));
+            }
         }
         out
     })
@@ -415,6 +461,9 @@ mod tests {
         crate::i18n::set_language("de".into());
         let e = analyze("Exception in thread \"main\" java.lang.OutOfMemoryError: Java heap space", &mods());
         assert!(e.summary.contains("Arbeitsspeicher"));
+        // Metaspace is capped by Java arguments, not the RAM setting: no RAM button.
+        let e = analyze("Caused by: java.lang.OutOfMemoryError: Metaspace", &mods());
+        assert!(e.summary.contains("Metaspace") && !e.out_of_memory, "{}", e.summary);
     }
 
     #[test]
@@ -445,6 +494,23 @@ mod tests {
         assert!(e.summary.contains("Java 21"), "{}", e.summary);
         assert!(e.summary.contains("Java 17"));
         assert_eq!(e.culprits[0].name, "Sodium");
+    }
+
+    #[test]
+    fn forge_missing_dependency() {
+        crate::i18n::set_language("de".into());
+        // Real Forge 47.3.0 log lines (tested with a mod that needs JEI).
+        let text = "[19:14:26] [main/ERROR]: Missing or unsupported mandatory dependencies:\n\tMod ID: 'jei', Requested by: 'ironchests', Expected range: '[15,)', Actual version: '[MISSING]'\n";
+        let e = analyze(text, &mods());
+        assert!(e.summary.contains("passen nicht zusammen"), "{}", e.summary);
+        assert!(e.hints.iter().any(|h| h.contains("Iron Chests braucht jei [15,)")), "{:?}", e.hints);
+        assert_eq!(e.culprits[0].file_name, "ironchests.jar");
+
+        // A jar without the mod's code (real Forge lines, tested with a broken jar).
+        let text = "[Render thread/FATAL]: File C:\\Users\\x\\mods\\ironchests.jar constructed 0 mods: [], but had 1 mods specified: [ironchests]\n[Render thread/FATAL]: Failed to initialize mod containers\n";
+        let e = analyze(text, &mods());
+        assert!(e.summary.contains("Iron Chests") && e.summary.contains("kaputt"), "{}", e.summary);
+        assert_eq!(e.culprits[0].file_name, "ironchests.jar");
     }
 
     #[test]

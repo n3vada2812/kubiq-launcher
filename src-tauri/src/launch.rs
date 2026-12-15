@@ -659,14 +659,16 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
 /// A log line that means the mod loader refused to start and is now waiting in its own error
 /// window/screen. Same list as the crash search (CrashSearch.svelte LOAD_FAILED).
 fn is_load_failure(line: &str) -> bool {
-    const MARKERS: [&str; 6] = [
+    const MARKERS: [&str; 7] = [
         "Incompatible mods found",       // Fabric
         "Incompatible mod set",          // Fabric (older) / Quilt
         "Mod resolution failed",         // Fabric
         "Mod loading has failed",        // Forge / NeoForge
         "Missing or unsupported mandatory dependencies", // Forge / NeoForge
+        "Failed to initialize mod containers", // Forge / NeoForge: a broken or half mod jar (tested)
         "Skipping lifecycle event",      // Forge / NeoForge ("…, 2 errors found")
     ];
+    // "Skipping lifecycle event" alone is harmless; only "…, N errors found" means it gave up.
     MARKERS.iter().any(|m| line.contains(m)) && !(line.contains("Skipping lifecycle event") && !line.contains("error"))
 }
 
@@ -678,6 +680,8 @@ mod tests {
     fn load_failures() {
         assert!(is_load_failure("[18:13:56] [main/ERROR]: Incompatible mods found!"));
         assert!(is_load_failure("[main/FATAL]: Skipping lifecycle event ENQUEUE_IMC, 2 errors found."));
+        assert!(is_load_failure("[Render thread/FATAL]: Failed to initialize mod containers"));
+        assert!(is_load_failure("[main/ERROR]: Missing or unsupported mandatory dependencies:"));
         assert!(!is_load_failure("[Render thread/INFO]: Sound engine started"));
         assert!(!is_load_failure("[main/INFO]: Loading 12 mods"));
     }

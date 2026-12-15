@@ -1,11 +1,11 @@
 {
-    "version":  "0.13.2",
-    "notes":  "Crashes are easier to fix now: when your mods don\u0027t fit together, Kubiq shows why right away and repairs it with one click.",
-    "pub_date":  "2026-12-15T17:29:15Z",
+    "version":  "0.13.3",
+    "notes":  "Crash fixes got smarter: pick which of two clashing mods to keep, grab the fitting version of a mod, and Forge errors get explained too.",
+    "pub_date":  "2026-12-15T18:31:56Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDlKVU5oL2pGbmtBVUs1WEZhczFJM0h6NFVnd3Z3QjZTSmtkN015NTkzTlJvWEF5eStZK2YrZk9SMmszMG1XdEsyVHBOMERzemFJYzBZRW1PakxLc0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU1NzU1CWZpbGU6S3ViaXFfMC4xMy4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjIKMm1NcUIxd0wzY2NXM29wcjNKTlVNSEdtV1lIS2JpaGwrWGhwQmdiZXVBaTJFVWZGdFlFUGpKNy9Yc1dlTk50QzNIcWgxcjAyRWx4b25uczhBMVp6QUE9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.2_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHp6NnAvQkNxR1pmSURkWW1MZU5uamh2K0V3OUwwWFJ5aDUwTE5tUTdoRGczK3JKdXBwaUMrWWVFSVpRSmpIb2pFTXV2cTNGenV0TnZqM3JSWERvNGdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU5NTE2CWZpbGU6S3ViaXFfMC4xMy4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjMKZTB3WTlaaUpMbE5EVHdMVW1aRDlibVNEalQ3Y0tUaWJ6a1MxOWUxbDZYREhkOFE3SVlTZXZBMDgzUTVEMHVieEtjbWVwQkVMck5kaDgyMSthQ0FaRGc9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.3_x64-setup.exe"
                                          }
                   }
 }

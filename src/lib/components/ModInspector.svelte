@@ -95,7 +95,9 @@
       {#each report.problems as p (p.text)}
         <div class="problem {p.level}">
           <span>{p.text}</span>
-          {#if p.fix}<button class="fix" disabled={busy} onclick={() => p.fix && onFix(p.fix)}>{p.fix.label}</button>{/if}
+          {#each [p.fix, p.alt].filter((f) => !!f) as f (f.action + f.target)}
+            <button class="fix" disabled={busy} onclick={() => onFix(f)}>{f.label}</button>
+          {/each}
         </div>
       {/each}
     </section>

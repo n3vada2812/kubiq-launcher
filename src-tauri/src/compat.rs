@@ -153,16 +153,18 @@ pub(crate) fn req_matches(req: &Req, version: Option<&str>) -> bool {
 
 /// One Fabric condition for humans: ">=0.90" → "≥ 0.90", "1.2.3" → "genau 1.2.3".
 fn fabric_piece_text(s: &str) -> String {
+    // Fabric writes "~1.21.11" as ">=1.21.11- <1.21.12-" (the "-" lets pre-releases match): hide it.
+    let s = s.strip_suffix('-').unwrap_or(s);
     if let Some(v) = s.strip_prefix(">=") {
         format!("≥ {v}")
     } else if let Some(v) = s.strip_prefix("<=") {
         format!("≤ {v}")
     } else if let Some(v) = s.strip_prefix('<') {
-        format!("unter {v}")
+        tr!("unter {v}", "below {v}")
     } else if let Some(v) = s.strip_prefix('>') {
         tr!("über {v}", "above {v}")
     } else if s.starts_with(|c: char| c.is_ascii_digit()) && !s.contains(['x', 'X', '*']) {
-        format!("genau {s}")
+        tr!("genau {s}", "exactly {s}")
     } else {
         s.to_string()
     }
@@ -178,7 +180,7 @@ fn describe_req(req: &Req) -> String {
                 .filter(|p| !p.trim().is_empty() && p.trim() != "*")
                 .map(|p| p.split_whitespace().map(fabric_piece_text).collect::<Vec<_>>().join(&tr!(" und ", " and ")))
                 .collect();
-            parts.join(" oder ")
+            parts.join(&tr!(" oder ", " or "))
         }
         Req::Maven(spec) => {
             let s = spec.trim();
@@ -188,12 +190,12 @@ fn describe_req(req: &Req) -> String {
             }
             let (lo_inc, hi_inc) = (s.starts_with('['), s.ends_with(']'));
             match inner.split_once(',') {
-                None => format!("genau {inner}"),
+                None => tr!("genau {inner}", "exactly {inner}"),
                 Some((lo, hi)) => match (lo.trim(), hi.trim()) {
                     ("", "") => String::new(),
                     (lo, "") => format!("{} {lo}", if lo_inc { "≥" } else { ">" }),
                     ("", hi) => format!("{} {hi}", if hi_inc { "≤" } else { "<" }),
-                    (lo, hi) if hi_inc => format!("{lo} bis {hi}"),
+                    (lo, hi) if hi_inc => tr!("{lo} bis {hi}", "{lo} to {hi}"),
                     (lo, hi) => tr!("{lo} bis unter {hi}", "{lo} to below {hi}"),
                 },
             }
@@ -225,11 +227,34 @@ pub enum Level {
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Fix {
-    /// "install" (target = Modrinth slug), "enable" (target = file name)
+    /// "install" (target = Modrinth slug or project id), "enable" / "disable" (target = file name)
     /// or "loader" (switch the instance to the newest loader version, target unused)
     pub action: &'static str,
     pub target: String,
     pub label: String,
+    /// For "install" that swaps a mod for a fitting version: the old file. The UI turns it off
+    /// after installing, in case the install didn't replace it (jars Kubiq didn't install
+    /// itself aren't in mods.json, so the installer can't know they belong to the same mod).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+}
+
+impl Fix {
+    /// Switch a mod off (renamed to .jar.disabled, nothing is deleted).
+    fn disable(file: &str, name: &str) -> Fix {
+        Fix { action: "disable", target: file.to_string(), label: tr!("{name} ausschalten", "Turn off {name}"), file: None }
+    }
+
+    /// Swap a mod for its version that fits this instance (Minecraft version, Java), from Modrinth.
+    /// `check_mods` puts the real Modrinth project id in when mods.json knows the file.
+    fn fitting_version(mod_id: &str, file: &str) -> Fix {
+        Fix {
+            action: "install",
+            target: modrinth_slug(mod_id),
+            label: tr!("Passende Version holen", "Get a fitting version"),
+            file: Some(file.to_string()),
+        }
+    }
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -237,6 +262,9 @@ pub struct Problem {
     pub level: Level,
     pub text: String,
     pub fix: Option<Fix>,
+    /// Second way out, for "these two don't go together": `fix` turns off one mod, `alt` the
+    /// other, and the player picks which one to keep.
+    pub alt: Option<Fix>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -356,6 +384,11 @@ fn missing_name(id: &str) -> String {
         "fabric-language-kotlin" => "Fabric Language Kotlin".into(),
         "kotlinforforge" => "Kotlin for Forge".into(),
         "geckolib" => "GeckoLib".into(),
+        "jei" => "JEI".into(),
+        "rei" | "roughlyenoughitems" => "REI".into(),
+        "emi" => "EMI".into(),
+        "curios" => "Curios API".into(),
+        "balm" => "Balm".into(),
         // "cloth_config" → "Cloth Config": a readable guess until the mod is installed.
         _ => id
             .split(['-', '_'])
@@ -540,8 +573,10 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
             problems: Vec::new(),
         };
         let mut problems: Vec<Problem> = Vec::new();
+        // "Keep A or keep B" problems: text → second option, attached after the checks below.
+        let mut alts: Vec<(String, Fix)> = Vec::new();
         let mut add = |level: Level, text: String, fix: Option<Fix>| {
-            let p = Problem { level, text, fix };
+            let p = Problem { level, text, fix, alt: None };
             if !problems.contains(&p) {
                 problems.push(p);
             }
@@ -577,14 +612,33 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
         if let (Some(need), Some(have)) = (jar.meta.java, java) {
             if need > have && !picked[i].is_empty() {
                 let name = report.name.clone().unwrap_or_else(|| jar.file_name.clone());
-                add(Level::Error, tr!("{name} braucht Java {need}, Minecraft {game} startet hier aber mit Java {have}. Nimm eine ältere Version des Mods.", "{name} needs Java {need}, but Minecraft {game} runs with Java {have} here. Use an older version of the mod."), None);
+                let text = tr!("{name} braucht Java {need}, Minecraft {game} startet hier aber mit Java {have}. Nimm eine ältere Version des Mods.", "{name} needs Java {need}, but Minecraft {game} runs with Java {have} here. Use an older version of the mod.");
+                // Modrinth's version for this Minecraft is built for the right Java; or switch it off.
+                if let Some(m) = picked[i].first() {
+                    alts.push((text.clone(), Fix::disable(&jar.file_name, &name)));
+                    add(Level::Error, text, Some(Fix::fitting_version(&m.id, &jar.file_name)));
+                } else {
+                    add(Level::Error, text, None);
+                }
             }
         }
 
         for m in &picked[i] {
             if let Some(others) = owners.get(m.id.as_str()).filter(|o| o.len() > 1) {
                 let files: Vec<&str> = others.iter().filter(|&&o| o != i).map(|&o| jars[o].file_name.as_str()).collect();
-                add(Level::Error, tr!("{} ist doppelt drin (auch: {}). Lösch eine der beiden.", "{} is in there twice (also: {}). Delete one of them.", m.name, files.join(", ")), None);
+                // Fabric and Quilt quietly load only the newest copy (tested), so that is just
+                // untidy. Forge and NeoForge refuse to start with the same mod twice.
+                let picks_newest = matches!(loader, Loader::Fabric | Loader::Quilt);
+                let (level, text) = if picks_newest {
+                    (Level::Warn, tr!("{} ist doppelt drin (auch: {}). Geladen wird nur die neueste, die andere kannst du ausschalten.", "{} is in there twice (also: {}). Only the newest one gets loaded, you can turn the other off.", m.name, files.join(", ")))
+                } else {
+                    (Level::Error, tr!("{} ist doppelt drin (auch: {}). Behalte nur eine.", "{} is in there twice (also: {}). Keep just one.", m.name, files.join(", ")))
+                };
+                // Same name twice, so the buttons name the files. Two options: switch off the
+                // other copy, or this one.
+                let other = files[0];
+                alts.push((text.clone(), Fix::disable(&jar.file_name, &jar.file_name)));
+                add(level, text, Some(Fix::disable(other, other)));
             }
             if m.server_only {
                 add(Level::Warn, tr!("{} ist nur für Server und macht im Spiel selbst gar nichts.", "{} is server-only and doesn't do anything in the game itself.", m.name), None);
@@ -609,7 +663,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                             };
                             // Mod loader too old → one click to the newest loader version.
                             let loader_fix = (p.file.is_none() && ["fabricloader", "quilt_loader", "forge", "neoforge"].contains(&d.id.as_str()))
-                                .then(|| Fix { action: "loader", target: String::new(), label: tr!("{} aktualisieren", "Update {}", p.name) });
+                                .then(|| Fix { action: "loader", target: String::new(), label: tr!("{} aktualisieren", "Update {}", p.name), file: None });
                             // A mod that is too old: one click fetches the newest fitting version
                             // from Modrinth (it replaces the old file, and a separate copy wins
                             // over an old one bundled inside another mod). Not for Minecraft/Java.
@@ -617,7 +671,16 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                                 action: "install",
                                 target: modrinth_slug(&d.id),
                                 label: tr!("{} aktualisieren", "Update {}", p.name),
+                                // Only a jar of its own goes away, never a mod that merely bundles it.
+                                file: p.file.clone().filter(|_| !from_nested.contains(&d.id)),
                             });
+                            if d.id == "minecraft" {
+                                // Made for another Minecraft version: get the version of this mod
+                                // that fits, or switch it off. The player picks.
+                                alts.push((text.clone(), Fix::disable(&jar.file_name, &m.name)));
+                                add(Level::Error, text, Some(Fix::fitting_version(&m.id, &jar.file_name)));
+                                continue;
+                            }
                             add(Level::Error, text, loader_fix.or(update_fix));
                         }
                         Some(_) => {}
@@ -626,7 +689,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                             Some((name, file)) => add(
                                 Level::Error,
                                 tr!("{} braucht {name}, aber {name} ist ausgeschaltet.", "{} needs {name}, but {name} is turned off.", m.name),
-                                Some(Fix { action: "enable", target: file.to_string(), label: tr!("{name} einschalten", "Switch on {name}") }),
+                                Some(Fix { action: "enable", target: file.to_string(), label: tr!("{name} einschalten", "Switch on {name}"), file: None }),
                             ),
                             None => {
                                 let name = missing_name(&d.id);
@@ -634,6 +697,7 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                                     action: "install",
                                     target: modrinth_slug(&d.id),
                                     label: tr!("{name} installieren", "Install {name}"),
+                                    file: None,
                                 });
                                 add(Level::Error, tr!("{} braucht {name}{spaced}, hast du aber nicht.", "{} needs {name}{spaced}, but you don't have it.", m.name), fix);
                             }
@@ -649,19 +713,34 @@ pub fn check(loader: Loader, game: &str, loader_version: Option<&str>, java: Opt
                         } else {
                             p.name.clone()
                         };
-                        if d.kind == DepKind::Breaks {
-                            add(Level::Error, tr!("{} verträgt sich nicht mit {which}.", "{} doesn't work together with {which}.", m.name), None);
+                        let text = if d.kind == DepKind::Breaks {
+                            tr!("{} verträgt sich nicht mit {which}.", "{} doesn't work together with {which}.", m.name)
                         } else {
-                            add(Level::Warn, tr!("{} kann mit {which} Ärger machen (sagen die Entwickler).", "{} can act up with {which} (according to its devs).", m.name), None);
+                            tr!("{} kann mit {which} Ärger machen (sagen die Entwickler).", "{} can act up with {which} (according to its devs).", m.name)
+                        };
+                        // Pick one: turn off this mod, or the other one (only if it is a jar of its own,
+                        // not Minecraft, the loader or something bundled inside another mod).
+                        let other_file = p.file.as_deref().filter(|_| !is_builtin(&d.id) && !from_nested.contains(&d.id));
+                        let fix = other_file.map(|_| Fix::disable(&jar.file_name, &m.name));
+                        if let Some(f) = other_file {
+                            alts.push((text.clone(), Fix::disable(f, &p.name)));
                         }
+                        add(if d.kind == DepKind::Breaks { Level::Error } else { Level::Warn }, text, fix);
                     }
                 }
             }
             for c in &conflicts {
                 let other = if c.mods[0] == m.id { &c.mods[1] } else if c.mods[1] == m.id { &c.mods[0] } else { continue };
-                if owners.get(other.as_str()).is_some_and(|o| o.iter().any(|&x| x != i)) {
-                    add(c.level, c.text(), None);
+                if let Some(&o) = owners.get(other.as_str()).and_then(|o| o.iter().find(|&&x| x != i)) {
+                    let other_name = picked[o].first().map(|x| x.name.as_str()).unwrap_or(&jars[o].file_name);
+                    alts.push((c.text(), Fix::disable(&jars[o].file_name, other_name)));
+                    add(c.level, c.text(), Some(Fix::disable(&jar.file_name, &m.name)));
                 }
+            }
+        }
+        for (text, alt) in alts {
+            if let Some(p) = problems.iter_mut().find(|p| p.text == text) {
+                p.alt = Some(alt);
             }
         }
 
@@ -781,7 +860,8 @@ fn add_mixin_conflicts(dir: &std::path::Path, jars: &[JarInfo], reports: &mut [M
     }
     for (file, text) in add {
         if let Some(r) = reports.iter_mut().find(|r| r.file_name == file) {
-            let p = Problem { level: Level::Warn, text, fix: None };
+            // No buttons here: usually both mods still work fine, so turning one off would do more harm.
+            let p = Problem { level: Level::Warn, text, fix: None, alt: None };
             if !r.problems.contains(&p) {
                 r.problems.push(p);
             }
@@ -819,6 +899,15 @@ pub async fn check_mods(app: AppHandle, instance_id: String) -> Result<serde_jso
         let jars = scan(&dir);
         let mut reports = check(loader, &game, loader_version.as_deref(), java, &jars);
         add_mixin_conflicts(&dir, &jars, &mut reports);
+        // "Get a fitting version" guesses the Modrinth slug from the mod id. When Kubiq
+        // installed the old file itself, mods.json knows the real project: use that.
+        let projects: HashMap<String, String> =
+            crate::mods::read_index(&dir).into_iter().filter_map(|e| Some((e.file_name, e.project_id?))).collect();
+        for fix in reports.iter_mut().flat_map(|r| r.problems.iter_mut()).flat_map(|p| p.fix.iter_mut().chain(p.alt.iter_mut())) {
+            if let Some(project) = fix.file.as_ref().filter(|_| fix.action == "install").and_then(|f| projects.get(f)) {
+                fix.target = project.clone();
+            }
+        }
         reports
     })
     .await
@@ -889,6 +978,8 @@ mod tests {
         assert!(maven_matches("*", "1.0"));
         assert_eq!(describe_req(&Req::Maven("[1.20,1.21)".into())), "1.20 bis unter 1.21");
         assert_eq!(describe_req(&Req::Maven("[47,)".into())), "≥ 47");
+        // Fabric API's "~1.21.11" arrives as ">=1.21.11- <1.21.12-": no stray dash in the text.
+        assert_eq!(fabric_piece_text(">=1.21.11-"), "≥ 1.21.11");
     }
 
     fn fabric_mod(id: &str, version: &str, deps: Vec<(&str, DepKind, &str)>) -> ModMeta {
@@ -965,6 +1056,7 @@ mod tests {
 
     #[test]
     fn breaks_conflicts_duplicates_disabled_and_loader() {
+        crate::i18n::set_language("de".into()); // the texts below are matched in German
         let r = run(&[
             jar("sodium.jar", true, vec![fabric_mod("sodium", "0.8", vec![("optifabric", DepKind::Breaks, "*")])]),
             jar("optifabric.jar", true, vec![fabric_mod("optifabric", "1.0", vec![])]),
@@ -978,12 +1070,59 @@ mod tests {
         ]);
         assert_eq!(r["sodium.jar"].status, Status::Error);
         assert_eq!(r["optifabric.jar"].status, Status::Error); // from the known-conflicts list
-        assert_eq!(r["x1.jar"].status, Status::Error); // duplicate (and a conflict warning)
-        assert_eq!(r["x2.jar"].status, Status::Error);
+        // Duplicate (+ a conflict warning): Fabric just loads the newest copy, so orange.
+        assert_eq!(r["x1.jar"].status, Status::Warn);
+        assert_eq!(r["x2.jar"].status, Status::Warn);
         assert_eq!(r["needs-off.jar"].problems[0].fix.as_ref().unwrap().action, "enable");
         assert_eq!(r["off.jar"].status, Status::Disabled);
         assert_eq!(r["forge-mod.jar"].status, Status::Error);
         assert_eq!(r["lib.jar"].status, Status::Unknown);
+
+        // Every "these two don't go together" problem offers both ways out.
+        let pair = |file: &str, text: &str| {
+            let p = r[file].problems.iter().find(|p| p.text.contains(text)).unwrap_or_else(|| panic!("{file}: {text}"));
+            let (f, a) = (p.fix.as_ref().unwrap(), p.alt.as_ref().unwrap());
+            assert_eq!((f.action, a.action), ("disable", "disable"));
+            (f.target.clone(), a.target.clone())
+        };
+        assert_eq!(pair("sodium.jar", "verträgt sich nicht"), ("sodium.jar".into(), "optifabric.jar".into()));
+        assert_eq!(pair("optifabric.jar", "Nimm nur einen"), ("optifabric.jar".into(), "sodium.jar".into()));
+        assert_eq!(pair("x1.jar", "doppelt"), ("x2.jar".into(), "x1.jar".into()));
+        assert_eq!(pair("x1.jar", "Ärger"), ("x1.jar".into(), "y.jar".into()));
+        // Needing a switched-off mod has one clear fix, no choice.
+        assert!(r["needs-off.jar"].problems[0].alt.is_none());
+    }
+
+    #[test]
+    fn wrong_minecraft_offers_fitting_version_or_off() {
+        let r = run(&[jar("old_mod-1.0.jar", true, vec![fabric_mod("old_mod", "1", vec![("minecraft", DepKind::Required, "1.20.x")])])]);
+        let p = &r["old_mod-1.0.jar"].problems[0];
+        let (fix, alt) = (p.fix.as_ref().unwrap(), p.alt.as_ref().unwrap());
+        assert_eq!((fix.action, fix.target.as_str(), fix.file.as_deref()), ("install", "old-mod", Some("old_mod-1.0.jar")));
+        assert_eq!((alt.action, alt.target.as_str()), ("disable", "old_mod-1.0.jar"));
+    }
+
+    #[test]
+    fn forge_duplicates_are_red() {
+        let forge = |id: &str, v: &str| ModMeta { kind: Kind::Forge, ..fabric_mod(id, v, vec![]) };
+        let r: HashMap<String, ModReport> = check(Loader::Forge, "1.20.1", Some("47.3.0"), Some(17), &[
+            jar("jei-1.jar", true, vec![forge("jei", "1")]),
+            jar("jei-2.jar", true, vec![forge("jei", "2")]),
+        ])
+        .into_iter()
+        .map(|r| (r.file_name.clone(), r))
+        .collect();
+        assert_eq!(r["jei-1.jar"].status, Status::Error);
+        assert!(r["jei-1.jar"].problems[0].alt.is_some());
+    }
+
+    #[test]
+    fn no_choice_against_minecraft_or_bundled_mods() {
+        let mut host = jar("host.jar", true, vec![fabric_mod("host", "1", vec![])]);
+        host.meta.nested.push(fabric_mod("lib", "1", vec![]));
+        let r = run(&[host, jar("a.jar", true, vec![fabric_mod("a", "1", vec![("lib", DepKind::Breaks, "*"), ("minecraft", DepKind::Breaks, "*")])])]);
+        assert_eq!(r["a.jar"].status, Status::Error);
+        assert!(r["a.jar"].problems.iter().all(|p| p.fix.is_none() && p.alt.is_none()));
     }
 
     #[test]

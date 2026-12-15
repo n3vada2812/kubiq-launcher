@@ -315,16 +315,31 @@ export const loaderLabel =(l: Loader) => LOADERS.find((x) => x.id === l)?.label 
 export type ModStatus = "ok" | "warn" | "error" | "unknown" | "disabled";
 
 export interface ModFix {
-  /** "install": target = Modrinth slug · "enable": target = file name · "loader": newest loader version */
-  action: "install" | "enable" | "loader";
+  /** "install": target = Modrinth slug · "enable"/"disable": target = file name · "loader": newest loader version */
+  action: "install" | "enable" | "disable" | "loader";
   target: string;
   label: string;
+  /** "install" that swaps a mod for a fitting version: the old file, switched off afterwards. */
+  file?: string;
 }
 
 export interface ModProblem {
   level: "error" | "warn" | "info";
   text: string;
   fix: ModFix | null;
+  /** "Keep one of the two": fix turns off one mod, alt the other. (Older cached checks: missing.) */
+  alt?: ModFix | null;
+}
+
+/** Carries out a mod-check fix. "loader" changes instance.json, so reload the instance after it. */
+export async function applyModFix(instanceId: string, fix: ModFix) {
+  if (fix.action === "install") {
+    const added = await installMod(instanceId, fix.target);
+    // The installer only replaces files it knows from mods.json. A hand-added old copy would
+    // stay and load next to the new one, so switch it off (unless the new file has its name).
+    if (fix.file && !added.some((e) => e.fileName === fix.file)) await setModEnabled(instanceId, fix.file, false);
+  } else if (fix.action === "loader") await updateLoaderVersion(instanceId);
+  else await setModEnabled(instanceId, fix.target, fix.action === "enable");
 }
 
 export interface ModReport {

@@ -5,7 +5,7 @@
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import { toast } from "$lib/toast.svelte";
   import {
-    checkMods, crashHelpReport, explainCrash, installMod, setInstanceMemory, setModEnabled, updateLoaderVersion,
+    applyModFix, checkMods, crashHelpReport, explainCrash, setInstanceMemory, setModEnabled,
     type CrashExplanation, type Instance, type ModFix,
   } from "$lib/api";
   import Icon from "./Icon.svelte";
@@ -25,7 +25,12 @@
   // The crash report says WHAT broke; the mod check (compat.rs) knows HOW to fix the usual
   // causes: a missing or too old dependency, a switched-off one, a loader that is too old.
   // We show its red problems that have a fix right here, so one click repairs the instance.
+  // Two kinds: clear repairs (install / switch on / update) that "Fix everything" does in one
+  // go, and choices ("these two don't go together") where the player picks which mod stays.
+  type Choice = { text: string; a: ModFix; b: ModFix };
   let fixes = $state<ModFix[]>([]);
+  let choices = $state<Choice[]>([]);
+  let unfixable = $state(0); // red problems Kubiq has no button for
   let fixing = $state(false);
   let fixed = $state(false);
   let memoryDone = $state(false);
@@ -34,37 +39,46 @@
     const reports = await checkMods(instance.id);
     const seen = new Set<string>();
     const list: ModFix[] = [];
+    const pick: Choice[] = [];
+    let rest = 0;
     for (const r of reports)
-      for (const p of r.problems)
-        if (p.level === "error" && p.fix) {
+      for (const p of r.problems) {
+        if (p.level !== "error") continue;
+        if (!p.fix) {
+          rest++;
+        } else if (p.alt) {
+          // Both mods report the same pair (with the buttons swapped): show it once.
+          const key = [p.fix.target, p.alt.target].sort().join("|");
+          if (!seen.has(key)) {
+            seen.add(key);
+            pick.push({ text: p.text, a: p.fix, b: p.alt });
+          }
+        } else {
           const key = `${p.fix.action}:${p.fix.target}`;
           if (!seen.has(key)) {
             seen.add(key);
             list.push(p.fix);
           }
         }
+      }
     fixes = list;
+    choices = pick;
+    unfixable = rest;
   }
   // Vanilla has no mods to check. A failed check just means no repair buttons.
   // svelte-ignore state_referenced_locally
   if (instance.loader !== "vanilla") loadFixes().catch(() => {});
 
-  async function apply(fix: ModFix) {
-    if (fix.action === "install") await installMod(instance.id, fix.target);
-    else if (fix.action === "loader") await updateLoaderVersion(instance.id);
-    else await setModEnabled(instance.id, fix.target, true);
-  }
-
-  // One after another (installs could pull in the same dependency), then check again:
-  // a fix can reveal the next problem, which then shows up as a new button.
-  async function fixAll() {
+  // Runs fixes one after another (installs could pull in the same dependency), then checks
+  // again: a fix can reveal the next problem, which then shows up as a new button.
+  async function run(list: ModFix[]) {
     fixing = true;
     error = "";
     try {
-      for (const f of fixes) await apply(f);
+      for (const f of list) await applyModFix(instance.id, f);
       await onChanged?.();
       await loadFixes();
-      fixed = fixes.length === 0;
+      fixed = fixes.length === 0 && choices.length === 0;
     } catch (e) {
       error = t("Reparieren hat nicht geklappt: {e}", { e: String(e) });
       await loadFixes().catch(() => {});
@@ -123,21 +137,38 @@
     {:else}
       <p class="summary">{info.summary}</p>
 
-      {#if fixes.length || fixed}
+      {#if fixed}
         <div class="repair">
-          {#if fixed}
-            <span class="done"><Icon name="check" size={16} /> {t("Repariert. Probier's nochmal.")}</span>
-          {:else}
-            <div class="label">{t("Kubiq kann das reparieren")}</div>
-            <ul>
-              {#each fixes as f (f.action + f.target)}<li>{f.label}</li>{/each}
-            </ul>
-            <button class="btn primary" disabled={fixing} onclick={fixAll}>
-              <Icon name="check" size={16} /> {fixing ? t("Repariere …") : t("Alles reparieren")}
-            </button>
+          <span class="done"><Icon name="check" size={16} /> {t("Repariert. Probier's nochmal.")}</span>
+          {#if unfixable}
+            <span class="dim small">{t("Ein paar Sachen kann Kubiq nicht selbst lösen, die stehen im Mod-Check.")}</span>
           {/if}
         </div>
       {/if}
+
+      {#if fixes.length && !fixed}
+        <div class="repair">
+          <div class="label">{t("Kubiq kann das reparieren")}</div>
+          <ul>
+            {#each fixes as f (f.action + f.target)}<li>{f.label}</li>{/each}
+          </ul>
+          <button class="btn primary" disabled={fixing} onclick={() => run(fixes)}>
+            <Icon name="check" size={16} /> {fixing ? t("Repariere …") : t("Alles reparieren")}
+          </button>
+        </div>
+      {/if}
+
+      <!-- "These two don't go together": the player decides which one stays. -->
+      {#each choices as c (c.a.target + c.b.target)}
+        <div class="repair">
+          <div class="label">{t("Such dir eine aus")}</div>
+          <span class="choice-text">{c.text}</span>
+          <div class="pair">
+            <button class="btn" disabled={fixing} onclick={() => run([c.a])}>{c.a.label}</button>
+            <button class="btn" disabled={fixing} onclick={() => run([c.b])}>{c.b.label}</button>
+          </div>
+        </div>
+      {/each}
 
       {#if info.memoryFixMb}
         {@const mb = info.memoryFixMb}
@@ -151,7 +182,7 @@
       {/if}
 
       <!-- When Kubiq can repair it, "switch the mod off" would only be the wrong advice. -->
-      {#if info.culprits.length && !fixes.length && !fixed}
+      {#if info.culprits.length && !fixes.length && !choices.length && !fixed}
         <div class="culprits">
           <div class="label">{t("Wahrscheinlich der hier")}</div>
           {#each info.culprits as c (c.fileName)}
@@ -169,9 +200,20 @@
       {/if}
 
       {#if info.hints.length}
-        <ul class="hints">
-          {#each info.hints as h (h)}<li>{h}</li>{/each}
-        </ul>
+        {@const hasButtons = fixes.length > 0 || choices.length > 0 || fixed}
+        <!-- With a repair button above, the loader's own lines only repeat it: fold them away. -->
+        {#if hasButtons}
+          <details class="more">
+            <summary>{t("Details")}</summary>
+            <ul class="hints">
+              {#each info.hints as h (h)}<li>{h}</li>{/each}
+            </ul>
+          </details>
+        {:else}
+          <ul class="hints">
+            {#each info.hints as h (h)}<li>{h}</li>{/each}
+          </ul>
+        {/if}
       {/if}
     {/if}
 
@@ -182,7 +224,7 @@
       {/if}
       <button class="btn" onclick={onShowLog}><Icon name="log" size={16} /> {t("Log")}</button>
       <button class="btn" disabled={copying || !info} title={t("Kopiert einen Bericht ohne deinen Namen, zum Einfügen in Discord")} onclick={copyHelp}><Icon name="share" size={16} /> {t("Hilfe holen")}</button>
-      <button class="btn" class:primary={!fixes.length} onclick={onClose}>{t("Schließen")}</button>
+      <button class="btn" class:primary={!fixes.length && !choices.length} onclick={onClose}>{t("Schließen")}</button>
     </div>
   </div>
 </div>
@@ -212,6 +254,11 @@
 
   .culprits { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
   .repair { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+  .choice-text { font-size: 13px; }
+  .more summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+  .more summary:hover { color: var(--text); }
+  .more .hints { margin-top: var(--s2); }
+  .pair { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .repair ul { margin: 0; padding-left: var(--s5); font-size: 13px; color: var(--text-dim); }
   .label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
