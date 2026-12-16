@@ -534,7 +534,8 @@ fn file_on_disk(mods: &Path, file_name: &str) -> PathBuf {
 /// Caller must hold `LOCK`.
 pub async fn identify(mods: &Path) -> Result<usize, String> {
     let mut index = read_index(mods);
-    let known: HashSet<String> = index.iter().filter(|e| e.project_id.is_some()).map(|e| e.file_name.clone()).collect();
+    // CurseForge mods are known too: they get their updates from CurseForge.
+    let known: HashSet<String> = index.iter().filter(|e| e.project_id.is_some() || e.cf_id.is_some()).map(|e| e.file_name.clone()).collect();
     let mut todo: Vec<(String, String)> = Vec::new(); // (file name, sha1)
     for m in list(mods) {
         if known.contains(&m.entry.file_name) {
@@ -588,9 +589,68 @@ pub struct ModUpdate {
     pub changelog: Option<String>,
 }
 
+/// A newer file for an installed mod, from Modrinth or CurseForge.
+struct Candidate {
+    entry: ModEntry,
+    version_id: String,
+    version_number: String,
+    file_name: String,
+    url: String,
+    sha1: Option<String>,
+    size: u64,
+    changelog: Option<String>,
+}
+
+/// Modrinth mods plus CurseForge mods (each asked on its own, 8 at a time).
+async fn newer_versions(mods: &Path, loader: Loader, game: &str) -> Result<Vec<Candidate>, String> {
+    use futures::StreamExt;
+    let mut out: Vec<Candidate> = newer_modrinth(mods, loader, game)
+        .await?
+        .into_iter()
+        .filter_map(|(entry, v)| {
+            let file = v.primary_file()?.clone();
+            Some(Candidate {
+                entry,
+                version_id: v.id.clone(),
+                version_number: v.version_number.clone(),
+                file_name: file.filename,
+                url: file.url,
+                sha1: Some(file.hashes.sha1),
+                size: file.size,
+                changelog: v.changelog.clone(),
+            })
+        })
+        .collect();
+    let cf: Vec<ModEntry> = list(mods).into_iter().map(|m| m.entry).filter(|e| e.project_id.is_none() && e.cf_id.is_some()).collect();
+    let game = game.to_string();
+    let found: Vec<Candidate> = futures::stream::iter(cf.into_iter().map(|entry| {
+        let game = game.clone();
+        async move {
+            let current = entry.version_id.as_deref().and_then(|v| v.strip_prefix("cf:")).and_then(|v| v.parse().ok());
+            let u = crate::curseforge::newer_file(entry.cf_id?, current, &game, loader).await?;
+            Some(Candidate {
+                entry,
+                version_id: format!("cf:{}", u.file_id),
+                version_number: u.display_name,
+                file_name: u.file_name,
+                url: u.url,
+                sha1: u.sha1,
+                size: u.size,
+                changelog: None,
+            })
+        }
+    }))
+    .buffer_unordered(8)
+    .filter_map(|c| async move { c })
+    .collect()
+    .await;
+    out.extend(found);
+    Ok(out)
+}
+
 /// For every Modrinth mod in the folder: the newest fitting version, if it's different from the
 /// installed one. Alpha versions are skipped (too likely to break a working pack).
-async fn newer_versions(mods: &Path, loader: Loader, game: &str) -> Result<Vec<(ModEntry, modrinth::Version)>, String> {
+async fn newer_modrinth(mods: &Path, loader: Loader, game: &str) -> Result<Vec<(ModEntry, modrinth::Version)>, String> {
     let mut entries = Vec::new();
     for m in list(mods) {
         if m.entry.project_id.is_none() {
@@ -632,12 +692,12 @@ pub async fn check_updates(app: AppHandle, instance_id: String) -> Result<Vec<Mo
     let found = newer_versions(&mods, instance.loader, &instance.game_version).await?;
     Ok(found
         .into_iter()
-        .map(|(e, v)| ModUpdate {
-            file_name: e.file_name,
-            title: e.title,
-            current: e.version_number,
-            new_version: v.version_number,
-            changelog: v.changelog.map(|c| c.trim().chars().take(4000).collect::<String>()).filter(|c| !c.is_empty()),
+        .map(|c| ModUpdate {
+            file_name: c.entry.file_name,
+            title: c.entry.title,
+            current: c.entry.version_number,
+            new_version: c.version_number,
+            changelog: c.changelog.map(|c| c.trim().chars().take(4000).collect::<String>()).filter(|c| !c.is_empty()),
         })
         .collect())
 }
@@ -702,22 +762,22 @@ pub async fn update_mods(app: AppHandle, instance_id: String, file_names: Vec<St
     let mut index = read_index(&mods);
     let mut outcome = UpdateOutcome { updated: 0, skipped: Vec::new() };
 
-    for (old, version) in found.into_iter().filter(|(e, _)| file_names.contains(&e.file_name)) {
-        let Some(file) = version.primary_file() else { continue };
-        check_file_name(&file.filename)?;
-        let staged = staging.join(&file.filename);
-        download::fetch(&Job { url: file.url.clone(), path: staged.clone(), sha1: Some(file.hashes.sha1.clone()), size: Some(file.size) }).await?;
+    for c in found.into_iter().filter(|c| file_names.contains(&c.entry.file_name)) {
+        let old = c.entry;
+        check_file_name(&c.file_name)?;
+        let staged = staging.join(&c.file_name);
+        download::fetch(&Job { url: c.url.clone(), path: staged.clone(), sha1: c.sha1.clone(), size: Some(c.size) }).await?;
 
         // Try it: the jar list as it would be with the new version instead of the old one.
         let was_enabled = mods.join(&old.file_name).exists();
         let meta = std::fs::File::open(&staged).map(|f| crate::modmeta::read_jar(std::io::BufReader::new(f))).unwrap_or_default();
         let mut trial: Vec<crate::compat::JarInfo> = jars.iter().filter(|j| j.file_name != old.file_name).cloned().collect();
-        trial.push(crate::compat::JarInfo { file_name: file.filename.clone(), enabled: was_enabled, meta });
+        trial.push(crate::compat::JarInfo { file_name: c.file_name.clone(), enabled: was_enabled, meta });
         let errors = error_texts(&check(&trial));
         if let Some(new_error) = errors.difference(&known_errors).next() {
             outcome.skipped.push(SkippedUpdate {
                 title: old.title.clone(),
-                new_version: version.version_number.clone(),
+                new_version: c.version_number.clone(),
                 reason: new_error.clone(),
             });
             let _ = std::fs::remove_file(&staged);
@@ -727,14 +787,14 @@ pub async fn update_mods(app: AppHandle, instance_id: String, file_names: Vec<St
         // Passed: swap the files.
         let _ = std::fs::remove_file(mods.join(&old.file_name));
         let _ = std::fs::remove_file(mods.join(format!("{}.disabled", old.file_name)));
-        let target = if was_enabled { mods.join(&file.filename) } else { mods.join(format!("{}.disabled", file.filename)) };
-        std::fs::rename(&staged, &target).map_err(|e| format!("{}: {e}", file.filename))?;
-        index.retain(|e| e.file_name != old.file_name && e.file_name != file.filename);
+        let target = if was_enabled { mods.join(&c.file_name) } else { mods.join(format!("{}.disabled", c.file_name)) };
+        std::fs::rename(&staged, &target).map_err(|e| format!("{}: {e}", c.file_name))?;
+        index.retain(|e| e.file_name != old.file_name && e.file_name != c.file_name);
         index.push(ModEntry {
-            file_name: file.filename.clone(),
-            version_id: Some(version.id.clone()),
-            version_number: Some(version.version_number.clone()),
-            sha1: Some(file.hashes.sha1.clone()),
+            file_name: c.file_name.clone(),
+            version_id: Some(c.version_id.clone()),
+            version_number: Some(c.version_number.clone()),
+            sha1: c.sha1.clone(),
             ..old
         });
         write_index(&mods, &index)?; // after every file, so a network error halfway keeps what worked

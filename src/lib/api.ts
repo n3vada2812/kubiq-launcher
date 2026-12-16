@@ -804,11 +804,16 @@ export const applySkin = (id: string) => invoke<void>("apply_skin", { id });
 /** One search for every kind with the filter bar's values (empty = no filter). */
 // ── CurseForge (see src-tauri/src/curseforge.rs). Ids are "cf:<number>". ──
 export const curseforgeAvailable = () => invoke<boolean>("curseforge_available");
-export const curseforgeSearch = (kind: "mod" | "resourcepack" | "shader", query: string, gameVersion: string | null, loader: string | null, sort: string, offset: number) =>
+export const curseforgeSearch = (kind: "mod" | "modpack" | "resourcepack" | "shader", query: string, gameVersion: string | null, loader: string | null, sort: string, offset: number) =>
   invoke<SearchResult>("curseforge_search", { kind, query, gameVersion, loader, sort, offset });
 /** Installs a CurseForge project (mods with their required dependencies). Returns the installed titles. */
 export const curseforgeInstall = (kind: "mod" | "resourcepack" | "shader", instanceId: string, projectId: string) =>
   invoke<string[]>("curseforge_install", { kind, instanceId, projectId });
+/** A modpack file the author only allows on CurseForge itself: download it there, drop it on the instance. */
+export type BlockedFile = { title: string; url: string };
+/** Installs a CurseForge modpack as a new instance (newest file fitting the filters). */
+export const curseforgeInstallModpack = (projectId: string, gameVersion: string | null, loader: string | null) =>
+  invoke<{ instance: Instance; blocked: BlockedFile[] }>("curseforge_install_modpack", { projectId, gameVersion, loader });
 
 export const searchProjects = (
   kind: "mod" | "modpack" | "resourcepack" | "shader",

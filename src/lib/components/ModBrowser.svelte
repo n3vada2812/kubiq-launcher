@@ -16,6 +16,8 @@
     searchProjects,
     curseforgeAvailable,
     curseforgeSearch,
+    curseforgeInstallModpack,
+    type BlockedFile,
     projectCategories,
     type Category,
     type Instance,
@@ -68,12 +70,11 @@
 
   // Filter bar (like Prism): source, Minecraft version, loader, categories. With a target
   // instance, version (and for mods the loader) come from it and can't be changed here.
-  // Where the search goes. CurseForge only when this build has its key, and not for modpacks
-  // (they would need their own import).
+  // Where the search goes. CurseForge only when this build has its key.
   let source = $state<"modrinth" | "curseforge">("modrinth");
   let cfReady = $state(false);
   curseforgeAvailable().then((v) => (cfReady = v)).catch(() => {});
-  const cf = $derived(source === "curseforge" && mode !== "modpack");
+  const cf = $derived(source === "curseforge");
   // CurseForge pages for a find (there is no detail view for them inside Kubiq yet).
   const CF_PATH = { mod: "mc-mods", resourcepack: "texture-packs", shader: "shaders", modpack: "modpacks" } as const;
   function openCurseForge(hit: SearchHit) {
@@ -151,10 +152,29 @@
     }
   }
 
+  // CurseForge pack files whose author only allows downloads on CurseForge itself.
+  let packBlocked = $state<{ instance: Instance; files: BlockedFile[] } | null>(null);
+
   /** Card/header button: newest release that fits the filters (or newest at all). */
   async function installNewestPack(projectId: string) {
     packInstalling = projectId;
     packStage = t("Suche passende Version …");
+    if (projectId.startsWith("cf:")) {
+      packDone = null;
+      try {
+        const r = await curseforgeInstallModpack(projectId, packGame || null, packLoader || null);
+        await onInstancesChanged();
+        packDone = r.instance;
+        packBlocked = r.blocked.length ? { instance: r.instance, files: r.blocked } : null;
+        toast(t("„{name}“ ist als neue Instanz da.", { name: r.instance.name }), "ok", { label: t("Öffnen"), run: () => onOpenInstance(r.instance) });
+        if (!r.blocked.length) confetti();
+      } catch (e) {
+        toast(String(e), "bad");
+      } finally {
+        packInstalling = null;
+      }
+      return;
+    }
     try {
       const list: VersionInfo[] = await projectVersions(projectId);
       const fits = list.filter((v) => (!packGame || v.game_versions.includes(packGame)) && (!packLoader || v.loaders.includes(packLoader)));
@@ -206,7 +226,7 @@
     error = "";
     try {
       const offset = append ? hits.length : 0;
-      const result = cf && mode !== "modpack"
+      const result = cf
         ? await curseforgeSearch(mode, query, gameFilter || null, loaderFilter || null, sort, offset)
         : await searchProjects(mode, query, { gameVersion: gameFilter || null, loader: loaderFilter || null, categories: picked }, sort, offset);
       if (mine !== request) return; // a newer search was started meanwhile
@@ -368,6 +388,26 @@
   {/if}
 </header>
 
+{#if packBlocked}
+  {@const pb = packBlocked}
+  <!-- Some CurseForge authors only allow downloads on their own page. Kubiq never fetches those
+       another way: the player downloads them there and drops them onto the instance. -->
+  <section class="blocked" aria-live="polite">
+    <div class="b-head">
+      <div>
+        <b>{t("{n} Dateien musst du selbst laden", { n: pb.files.length })}</b>
+        <p>{t("Die Autoren erlauben den Download nur auf CurseForge. Lade sie dort herunter und zieh sie auf „{name}“.", { name: pb.instance.name })}</p>
+      </div>
+      <button class="x" aria-label={t("Schließen")} title={t("Schließen")} onclick={() => (packBlocked = null)}><Icon name="close" size={14} /></button>
+    </div>
+    <ul>
+      {#each pb.files as f (f.url)}
+        <li><span>{f.title}</span><button class="btn small" onclick={() => openUrl(f.url).catch((e) => toast(String(e), "bad"))}>{t("Auf CurseForge öffnen")}</button></li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
 {#if cfAdding}
   {@const hit = cfAdding}
   <PickInstanceDialog
@@ -425,7 +465,7 @@
         <summary>{t("Quelle")}<Icon name="chevron-down" size={14} /></summary>
         <div class="opts">
           <button class="cat" class:on={!cf} aria-pressed={!cf} onclick={() => (source = "modrinth")}><span class="box round">{#if !cf}<i></i>{/if}</span>Modrinth</button>
-          <button class="cat" class:on={cf} aria-pressed={cf} disabled={!cfReady || mode === "modpack"} title={!cfReady ? t("In dieser Version nicht eingerichtet.") : mode === "modpack" ? t("Modpacks von CurseForge kommen später.") : ""} onclick={() => (source = "curseforge")}><span class="box round">{#if cf}<i></i>{/if}</span>CurseForge</button>
+          <button class="cat" class:on={cf} aria-pressed={cf} disabled={!cfReady} title={!cfReady ? t("In dieser Version nicht eingerichtet.") : ""} onclick={() => (source = "curseforge")}><span class="box round">{#if cf}<i></i>{/if}</span>CurseForge</button>
         </div>
       </details>
       <details open={!closed.includes("version")} ontoggle={(e) => fold("version", e)}>
@@ -545,6 +585,12 @@
 
   /* Quiet target hint: no box, just text, an optional chip and the 4-block button. */
   .target { position: relative; display: flex; align-items: center; gap: var(--s2); }
+  /* Files from a CurseForge pack the user has to fetch by hand. Tinted, no colored border. */
+  .blocked { margin-bottom: var(--s5); padding: var(--s4); border-radius: 14px; background: var(--bg-raised); border: 1px solid var(--border); }
+  .b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
+  .b-head p { margin: var(--s1) 0 0; color: var(--text-dim); font-size: 13px; }
+  .blocked ul { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); max-height: 240px; overflow-y: auto; }
+  .blocked li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); font-size: 13px; }
   .hint { font-size: 13px; color: var(--text-faint); }
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--bg-hover); border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
   .x { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--text-faint); }

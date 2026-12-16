@@ -1,11 +1,11 @@
 {
-    "version":  "0.13.4",
-    "notes":  "Crash fixes work on big modpacks now: the right mod gets installed, Kotlin and REI problems are explained and fixed, fewer false red errors",
-    "pub_date":  "2026-12-16T12:08:58Z",
+    "version":  "0.14.0",
+    "notes":  "CurseForge modpacks: search and install them in Discover. CurseForge mods now get updates too. Mod check no longer flags MezzConfig as an old Forge mod.",
+    "pub_date":  "2026-12-16T16:11:27Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDd5dTh1TzBHNm9oeGJHcEhDaUEwbmNjZjVjTjhmQnpFM3dzL3d0aUpmcmNaUEVGMENGOWhTWnQxSE50L0p3SkVGNzE2elBqWHNRTnM0MmdXUFRyUUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyOTM4CWZpbGU6S3ViaXFfMC4xMy40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEzLjQKV3JtVURmblRXcDV2Sjd1d0hNaVM2NmdEb0ZURHJWTVdaYmtOZHdKTnd1dDE1MzV4cGJmUUdXemthRCtPcWUzVStHSVM2UVZmZGI3L2QvZ2o1dkpQQnc9PQo=",
-                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.13.4_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMHhoMUNDc1Z2Q25mS0o3Z3pRQit4NDNjWVNibHF2OW1qdlJKRS9RMVc0Y29XR3NoRFh1dDFiOVVaZjJPamxvODV0VFBwWXcrK3B6enQ0WlpsdGtUeGdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDM3NDg3CWZpbGU6S3ViaXFfMC4xNC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjE0LjAKNzFHdE5oYU9zSk9zQlRJSVVOUnRFUmdvYURwMEdkYjhhcVo4ZHMzZFNxdDdtUDNNRGY5OFhqMUxnaVFaVHR0VDltTFNLN2h1YkVFYmZhR3Aya2FLQ3c9PQo=",
+                                             "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.14.0_x64-setup.exe"
                                          }
                   }
 }

@@ -61,7 +61,7 @@ pub fn emit_progress(app: &AppHandle, stage: &str, done: u64, total: u64) {
 
 /// A path from a modpack must stay inside the game folder: no "..", no "C:\", no "\\server".
 /// Otherwise a malicious pack could write anywhere on the PC.
-fn safe_relative(path: &str) -> Option<PathBuf> {
+pub(crate) fn safe_relative(path: &str) -> Option<PathBuf> {
     let p = Path::new(path);
     if path.is_empty() || p.is_absolute() || path.contains(':') {
         return None;

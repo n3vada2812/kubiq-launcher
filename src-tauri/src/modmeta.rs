@@ -147,17 +147,25 @@ fn read_jar_at<R: Read + Seek>(reader: R, depth: u8) -> JarMeta {
         own.push(m);
     }
     // Forge mods often write `version = "${file.jarVersion}"`; the real value is in the manifest.
-    let manifest_version = read_text(&mut zip, "META-INF/MANIFEST.MF").and_then(|t| {
+    let manifest = read_text(&mut zip, "META-INF/MANIFEST.MF");
+    let manifest_version = manifest.as_deref().and_then(|t| {
         t.lines().find_map(|l| l.strip_prefix("Implementation-Version:").map(|v| v.trim().to_string()))
     });
+    // Signs of a modern (1.13+) Forge/NeoForge jar. Some of them (e.g. MezzConfig's standalone
+    // jar, a GAMELIBRARY with its mod in jarjar) still carry an mcmod.info just for its name,
+    // which must not make them look like a 1.12 mod.
+    let modern = manifest.as_deref().is_some_and(|t| t.lines().any(|l| l.starts_with("FMLModType:")))
+        || zip.file_names().any(|n| n.starts_with("META-INF/jarjar/"));
     if let Some(t) = read_text(&mut zip, "META-INF/neoforge.mods.toml") {
         own.extend(parse_mods_toml(&t, Kind::NeoForge, manifest_version.as_deref()));
     }
     if let Some(t) = read_text(&mut zip, "META-INF/mods.toml") {
         own.extend(parse_mods_toml(&t, Kind::Forge, manifest_version.as_deref()));
     }
-    if let Some(v) = read_text(&mut zip, "mcmod.info").and_then(|t| lenient_json(&t)) {
-        own.extend(parse_mcmod(&v));
+    if own.is_empty() && !modern {
+        if let Some(v) = read_text(&mut zip, "mcmod.info").and_then(|t| lenient_json(&t)) {
+            own.extend(parse_mcmod(&v));
+        }
     }
 
     // Bundled jars: Fabric/Quilt use META-INF/jars/, Forge/NeoForge META-INF/jarjar/.
@@ -510,5 +518,16 @@ side="SERVER"
         let meta = read_jar(Cursor::new(outer));
         assert_eq!(meta.own[0].id, "fabric-api");
         assert_eq!(meta.nested[0].id, "fabric-api-base");
+
+        // MezzConfig standalone: GAMELIBRARY + mcmod.info for its name + the mod in jarjar.
+        let info = br#"[{"modid":"mezz_config","name":"MezzConfig","version":"0.7.4","mcversion":"1.21.1"}]"#;
+        let lib = jar(&[
+            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\nFMLModType: GAMELIBRARY\n".as_slice()),
+            ("mcmod.info", info.as_slice()),
+        ]);
+        assert!(read_jar(Cursor::new(lib)).own.is_empty());
+        // A real 1.12 mod still counts.
+        let old = jar(&[("mcmod.info", info.as_slice())]);
+        assert!(matches!(read_jar(Cursor::new(old)).own[0].kind, Kind::LegacyForge));
     }
 }

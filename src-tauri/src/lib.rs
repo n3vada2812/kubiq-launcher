@@ -81,6 +81,7 @@ pub fn run() {
             curseforge::curseforge_available,
             curseforge::curseforge_search,
             curseforge::curseforge_install,
+            curseforge::curseforge_install_modpack,
             storage::clear_instance_logs,
             instances::update_loader_version,
             auth::get_account,
