@@ -391,7 +391,15 @@ async fn stage_and_check(
         return Ok(());
     }
     let java = crate::compat::instance_java(&crate::paths::meta_dir(app)?, &instance.game_version);
-    let check = |jars: &[crate::compat::JarInfo]| crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, jars);
+    // The modpack's Fabric dependency overrides apply to the new files too (compat::apply_fabric_overrides).
+    let overrides = crate::compat::fabric_overrides(mods, instance.loader);
+    let check = |jars: &[crate::compat::JarInfo]| {
+        let mut jars = jars.to_vec();
+        if let Some(o) = &overrides {
+            crate::compat::apply_fabric_overrides(&mut jars, o);
+        }
+        crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, &jars)
+    };
     let before_jars = crate::compat::scan(mods);
     // Files that the install replaces: older versions of the same mods, and same-named files.
     let replaced: HashSet<String> = staged
@@ -413,6 +421,103 @@ async fn stage_and_check(
     new.sort();
     new.truncate(5);
     Err(format!("{CONFLICT_MARK}{}", new.join("\n")))
+}
+
+// ───────────────────────── Find a missing mod by its id ─────────────────────────
+
+/// "terrablender", "The Twilight Forest", "FTB Quests (Forge)", "balm-fabric" → comparable
+/// keys: lowercase letters and digits only, without a leading "the" and a trailing loader name.
+fn mod_key(s: &str) -> String {
+    // "Roughly Enough Items (REI)", "FTB Quests (NeoForge)": the part in brackets is extra.
+    let mut plain = String::new();
+    let mut depth = 0;
+    for c in s.chars() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            _ if depth == 0 => plain.push(c),
+            _ => {}
+        }
+    }
+    let mut k: String = plain.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    if let Some(rest) = k.strip_prefix("the").filter(|r| r.len() > 3) {
+        k = rest.to_string();
+    }
+    for suffix in ["neoforge", "forge", "fabric", "quilt"] {
+        if let Some(rest) = k.strip_suffix(suffix).filter(|r| r.len() > 2) {
+            k = rest.to_string();
+            break;
+        }
+    }
+    k
+}
+
+/// The mod check only knows a missing mod by the id other mods ask for ("temporalapi"), and its
+/// guess for the Modrinth slug is often wrong ("temporal-api", "balm" instead of "balm-fabric"),
+/// or the mod is only on CurseForge (FTB Quests, Twilight Forest in Better MC). This finds the
+/// real project: the id as slug first, then a search on Modrinth, then on CurseForge, and only
+/// accepts a hit whose slug or name is the same word. Returns a Modrinth project id or "cf:<id>".
+#[tauri::command]
+pub async fn resolve_mod(app: AppHandle, instance_id: String, mod_id: String) -> Result<String, String> {
+    let instance = instances::load(&app, &instance_id)?;
+    let (loader, game) = (instance.loader, instance.game_version.as_str());
+    // 1. Straight away: a slug or project id that has a version for this instance.
+    let dashed = mod_id.replace('_', "-");
+    let mut direct = vec![crate::compat::modrinth_slug(&mod_id), mod_id.clone(), dashed.clone()];
+    for suffix in ["-fabric", "-forge", "-neoforge", "-quilt"] {
+        if let Some(base) = dashed.strip_suffix(suffix) {
+            direct.push(base.to_string());
+        }
+    }
+    // Libraries glue "lib"/"api" to their id, while the slug has a dash ("puzzleslib" →
+    // "puzzles-lib", "yungsapi" → "yungs-api"), or only the slug has it ("owo" → "owo-lib").
+    // Modrinth's search can't split glued words, so these are tried directly.
+    for end in ["lib", "api"] {
+        match dashed.strip_suffix(end).filter(|b| b.len() >= 3 && !b.ends_with('-')) {
+            Some(base) => direct.push(format!("{base}-{end}")),
+            None => direct.push(format!("{dashed}-{end}")),
+        }
+    }
+    let mut seen = HashSet::new();
+    direct.retain(|s| seen.insert(s.clone()));
+    for slug in &direct {
+        if let Ok(Some(v)) = modrinth::best_version(slug, loader, game).await {
+            return Ok(v.project_id);
+        }
+    }
+    // 2. Search, but only take a hit that is clearly the same mod.
+    // A trailing "api"/"lib" is often only in one of the two ("architectury" vs "Architectury API",
+    // "owo" vs "owo-lib"), so that counts as the same too.
+    let bare = |k: String| -> String {
+        ["api", "lib"].iter().find_map(|s| k.strip_suffix(s).filter(|r| r.len() >= 3).map(String::from)).unwrap_or(k)
+    };
+    let want = bare(mod_key(&mod_id));
+    let same = |slug: &str, title: &str| bare(mod_key(slug)) == want || bare(mod_key(title)) == want;
+    // Search words: the readable name ("ftbquests" → "FTB Quests", the search finds nothing for
+    // the glued id) and the id with spaces.
+    let mut queries = vec![crate::compat::missing_name(&mod_id), mod_id.replace(['-', '_'], " ")];
+    queries.dedup_by_key(|q| q.to_lowercase());
+    for q in &queries {
+        if let Ok(found) = modrinth::search(q, Some(loader), Some(game), "relevance", 0).await {
+            if let Some(hit) = found.hits.iter().find(|h| same(&h.slug, &h.title)) {
+                return Ok(hit.project_id.clone());
+            }
+        }
+    }
+    if crate::curseforge::curseforge_available() {
+        let loader_name = format!("{loader:?}").to_lowercase();
+        for q in &queries {
+            let found = crate::curseforge::curseforge_search("mod".into(), q.clone(), Some(game.to_string()), Some(loader_name.clone()), "popularity".into(), 0).await;
+            if let Some(hit) = found.ok().and_then(|f| f.hits.into_iter().find(|h| same(&h.slug, &h.title))) {
+                return Ok(hit.project_id);
+            }
+        }
+    }
+    Err(tr!(
+        "Kubiq hat „{mod_id}“ für {} {game} weder auf Modrinth noch auf CurseForge gefunden.",
+        "Kubiq couldn't find \"{mod_id}\" for {} {game} on Modrinth or CurseForge.",
+        loader.label()
+    ))
 }
 
 // ───────────────────────── Identify unknown jars ─────────────────────────
@@ -578,8 +683,13 @@ pub async fn update_mods(app: AppHandle, instance_id: String, file_names: Vec<St
     let mods = mods_dir(&app, &instance_id)?;
     let found = newer_versions(&mods, instance.loader, &instance.game_version).await?;
     let java = crate::compat::instance_java(&crate::paths::meta_dir(&app)?, &instance.game_version);
+    let overrides = crate::compat::fabric_overrides(&mods, instance.loader);
     let check = |jars: &[crate::compat::JarInfo]| {
-        crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, jars)
+        let mut jars = jars.to_vec();
+        if let Some(o) = &overrides {
+            crate::compat::apply_fabric_overrides(&mut jars, o);
+        }
+        crate::compat::check(instance.loader, &instance.game_version, instance.loader_version.as_deref(), java, &jars)
     };
 
     // New files are downloaded here first and only moved into mods once they passed the check.
@@ -638,7 +748,19 @@ pub async fn update_mods(app: AppHandle, instance_id: String, file_names: Vec<St
 
 #[cfg(test)]
 mod tests {
-    use super::check_file_name;
+    use super::{check_file_name, mod_key};
+
+    #[test]
+    fn mod_keys_match_real_projects() {
+        assert_eq!(mod_key("temporalapi"), mod_key("temporal-api"));
+        assert_eq!(mod_key("balm-fabric"), mod_key("balm"));
+        assert_eq!(mod_key("twilightforest"), mod_key("The Twilight Forest"));
+        assert_eq!(mod_key("ftbquests"), mod_key("FTB Quests (Forge)"));
+        assert_ne!(mod_key("ftbquests"), mod_key("ftb-library-forge"));
+        // Short names are left alone ("the" and "fabric" alone are not stripped to nothing).
+        assert_eq!(mod_key("fabric"), "fabric");
+        assert_eq!(mod_key("Roughly Enough Items (REI)"), "roughlyenoughitems");
+    }
 
     #[test]
     fn rejects_unsafe_file_names() {

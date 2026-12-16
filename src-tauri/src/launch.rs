@@ -508,6 +508,28 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
     }
     *LAUNCH_T0.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), String::new()));
 
+    // Files the modpack could only link to (config/missing_mods_checker.json, e.g. Better MC):
+    // fetch them from CurseForge before the scan below, so they get scanned too. Nothing
+    // missing = no network at all. A failure isn't fatal, the pack then shows its own window.
+    if instance.loader != Loader::Vanilla {
+        if let Ok(dir) = instances::game_dir(&app, &id) {
+            if dir.join("config").join("missing_mods_checker.json").exists() {
+                emit_progress(&app, &id, &tr!("Lade fehlende Modpack-Dateien …", "Loading missing modpack files …"), 0, 0);
+                match crate::curseforge::fetch_pack_missing(&dir).await {
+                    Ok(r) if !r.fetched.is_empty() || !r.blocked.is_empty() => {
+                        let line = format!("[Kubiq] Modpack files from CurseForge: {} loaded, not allowed by the author: {}", r.fetched.len(), r.blocked.join(", "));
+                        let _ = app.emit("game-log", GameLog { instance_id: &id, line: &line });
+                    }
+                    Err(e) => {
+                        let line = format!("[Kubiq] Could not load missing modpack files: {e}");
+                        let _ = app.emit("game-log", GameLog { instance_id: &id, line: &line });
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
     // Security check first: a mod with known malware must never run. (Cached per file,
     // so this is quick after the first time.)
     if instance.loader != Loader::Vanilla {
@@ -659,13 +681,16 @@ async fn start_game(app: AppHandle, id: String, hidden: bool) -> Result<(), Stri
 /// A log line that means the mod loader refused to start and is now waiting in its own error
 /// window/screen. Same list as the crash search (CrashSearch.svelte LOAD_FAILED).
 fn is_load_failure(line: &str) -> bool {
-    const MARKERS: [&str; 7] = [
+    const MARKERS: [&str; 10] = [
         "Incompatible mods found",       // Fabric
         "Incompatible mod set",          // Fabric (older) / Quilt
         "Mod resolution failed",         // Fabric
         "Mod loading has failed",        // Forge / NeoForge
         "Missing or unsupported mandatory dependencies", // Forge / NeoForge
+        "Unsupported installed optional dependencies", // Forge: an optional mod is there, but too old (tested, Better MC 4)
+        "Skipping early mod setup due to previous error", // Forge: follows any of the above
         "Failed to initialize mod containers", // Forge / NeoForge: a broken or half mod jar (tested)
+        "error(s) during startup",       // REI and other mods with their own startup check ("Found 1 error(s) during startup:")
         "Skipping lifecycle event",      // Forge / NeoForge ("…, 2 errors found")
     ];
     // "Skipping lifecycle event" alone is harmless; only "…, N errors found" means it gave up.
@@ -682,6 +707,8 @@ mod tests {
         assert!(is_load_failure("[main/FATAL]: Skipping lifecycle event ENQUEUE_IMC, 2 errors found."));
         assert!(is_load_failure("[Render thread/FATAL]: Failed to initialize mod containers"));
         assert!(is_load_failure("[main/ERROR]: Missing or unsupported mandatory dependencies:"));
+        assert!(is_load_failure("[main/ERROR]: Unsupported installed optional dependencies:"));
+        assert!(is_load_failure("[STDERR]: Found 1 error(s) during startup:"));
         assert!(!is_load_failure("[Render thread/INFO]: Sound engine started"));
         assert!(!is_load_failure("[main/INFO]: Loading 12 mods"));
     }

@@ -334,7 +334,13 @@ export interface ModProblem {
 /** Carries out a mod-check fix. "loader" changes instance.json, so reload the instance after it. */
 export async function applyModFix(instanceId: string, fix: ModFix) {
   if (fix.action === "install") {
-    const added = await installMod(instanceId, fix.target);
+    // The check only knows the mod id; find the real project (Modrinth, else CurseForge).
+    const project = await invoke<string>("resolve_mod", { instanceId, modId: fix.target });
+    if (project.startsWith("cf:")) {
+      await curseforgeInstall("mod", instanceId, project);
+      return;
+    }
+    const added = await installMod(instanceId, project);
     // The installer only replaces files it knows from mods.json. A hand-added old copy would
     // stay and load next to the new one, so switch it off (unless the new file has its name).
     if (fix.file && !added.some((e) => e.fileName === fix.file)) await setModEnabled(instanceId, fix.file, false);

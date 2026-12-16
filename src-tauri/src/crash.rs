@@ -155,8 +155,9 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
                 }
             }
         }
-    } else if has("Missing or unsupported mandatory dependencies") {
+    } else if has("Missing or unsupported mandatory dependencies") || has("Unsupported installed optional dependencies") {
         // Forge/NeoForge: "Mod ID: 'jei', Requested by: 'recipeplus', Expected range: '[15,)', Actual version: '[MISSING]'"
+        // The "optional" variant: the mod would work without it, but the installed copy is too old.
         out.summary = tr!("Deine Mods passen nicht zusammen, deshalb hat der Loader den Start abgebrochen.", "Your mods don't work together, so the loader stopped the start.");
         for l in lines.iter().filter(|l| l.contains("Requested by:")) {
             let (Some(need), Some(by)) = (after(l, "Mod ID: '", &['\'']), after(l, "Requested by: '", &['\''])) else { continue };
@@ -175,6 +176,20 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
                 push_unique(&mut culprit_files, i);
             }
         }
+    } else if let Some(line) = lines.iter().find(|l| l.contains("Missing language ")) {
+        // NeoForge/Forge: "Missing language kotlinforforge version [5.10,) wanted by Cobblemon-….jar"
+        // = a mod written in another language (Kotlin) and its language loader isn't installed.
+        let lang = after(line, "Missing language ", &[' ']).unwrap_or("?");
+        let missing = crate::compat::missing_name(lang);
+        let culprit = after(line, "wanted by ", &['\n']).and_then(by_file);
+        out.summary = match culprit {
+            Some(i) => tr!("{} braucht {missing}, das fehlt.", "{} needs {missing}, which is missing.", mods[i].name),
+            None => tr!("Ein Mod braucht {missing}, das fehlt.", "A mod needs {missing}, which is missing."),
+        };
+        out.hints.push(tr!("Installier {missing} über „Mods hinzufügen“.", "Install {missing} with \"Add mods\"."));
+        if let Some(i) = culprit {
+            push_unique(&mut culprit_files, i);
+        }
     } else if let Some(line) = lines.iter().find(|l| l.contains(" constructed 0 mods")) {
         // Forge/NeoForge: "File C:\…\mods\foo.jar constructed 0 mods: [], but had 1 mods specified: [foo]"
         // = the jar describes a mod but its code isn't in there (half download, broken file, wrong loader build).
@@ -186,6 +201,24 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
         out.hints.push(tr!("Willst du den Mod behalten: lösch die Datei und installier ihn neu.", "Want to keep the mod: delete the file and install it again."));
         if let Some(i) = culprit {
             push_unique(&mut culprit_files, i);
+        }
+    } else if let Some(n) = lines.iter().position(|l| l.contains("error(s) during startup")) {
+        // A mod's own startup check, e.g. REI: "Found 1 error(s) during startup:" then
+        // "- Cloth Config 13.0.121 is an unsupported version of Roughly Enough Items …! Please use …".
+        out.summary = tr!("Ein Mod hat beim Start ein Problem gefunden und das Spiel angehalten.", "A mod found a problem while starting and stopped the game.");
+        for l in lines.iter().skip(n + 1).take(8) {
+            let t = l.split("]: ").last().unwrap_or(l).trim();
+            let Some(problem) = t.strip_prefix("- ") else { continue };
+            if out.hints.len() < 6 {
+                out.hints.push(problem.to_string());
+            }
+            // "X is an unsupported version of Y": Y is the mod that complains.
+            if let Some(name) = after(problem, " version of ", &['!']) {
+                let name = name.rsplit_once(' ').map(|(n, v)| if v.chars().next().is_some_and(|c| c.is_ascii_digit()) { n } else { name }).unwrap_or(name);
+                if let Some(i) = mods.iter().position(|m| m.name.eq_ignore_ascii_case(name)) {
+                    push_unique(&mut culprit_files, i);
+                }
+            }
         }
     } else if has("GLFW error 65542") || has("WGL: The driver does not appear to support OpenGL") || has("Pixel format not accelerated") {
         out.summary = tr!("Dein Grafiktreiber unterstützt OpenGL nicht richtig.", "Your graphics driver doesn't support OpenGL properly.");
@@ -268,7 +301,9 @@ pub fn analyze(text: &str, mods: &[ModInfo]) -> CrashExplanation {
         let exception = lines
             .iter()
             .map(|l| l.trim())
-            .find(|l| (l.contains("Exception") || l.contains("Error")) && !l.starts_with("at ") && !l.starts_with("//") && l.contains(':'))
+            .find(|l| (l.contains("Exception") || l.contains("Error")) && !l.starts_with("at ") && !l.starts_with("//") && l.contains(':')
+                // Not warnings: mods that look for optional classes log "Error loading class" all the time.
+                && !l.contains("/WARN]") && !l.contains("/INFO]"))
             .map(|l| l.chars().take(200).collect::<String>());
         out.summary = match culprit_files.first() {
             Some(&i) => tr!("Das Spiel ist abgestürzt, wahrscheinlich wegen {}.", "The game crashed, probably because of {}.", mods[i].name),
@@ -420,6 +455,17 @@ pub async fn explain_crash(app: AppHandle, instance_id: String) -> Result<CrashE
             text.push('\n');
             text.push_str(&tail.into_iter().rev().collect::<Vec<_>>().join("\n"));
         }
+        // Some packs (Crash Assistant in Better MC) send the game's error output to its own file,
+        // so messages like REI's startup errors never reach latest.log. Only if written this start.
+        let stderr_file = game_dir.join("logs").join("stderr_stream.log");
+        let fresh = std::fs::metadata(&stderr_file).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).is_some_and(|t| t.as_secs() + 5 >= since);
+        if fresh {
+            if let Ok(err) = std::fs::read_to_string(&stderr_file) {
+                let tail: Vec<&str> = err.lines().rev().take(300).collect();
+                text.push('\n');
+                text.push_str(&tail.into_iter().rev().collect::<Vec<_>>().join("\n"));
+            }
+        }
         if text.trim().is_empty() {
             return CrashExplanation {
                 summary: tr!("Das Spiel ist abgestürzt, hat aber keinen Crash-Report hinterlassen.", "The game crashed without leaving a crash report."),
@@ -511,6 +557,18 @@ mod tests {
         let e = analyze(text, &mods());
         assert!(e.summary.contains("Iron Chests") && e.summary.contains("kaputt"), "{}", e.summary);
         assert_eq!(e.culprits[0].file_name, "ironchests.jar");
+        // An optional mod that is there but too old (real Forge 47.4 lines, Better MC 4 without Curios).
+        let text = "[main/ERROR]: Unsupported installed optional dependencies:\n\tMod ID: 'curios', Requested by: 'ironchests', Expected range: '[5.14.1,)', Actual version: '5.6.1+1.20.1'\n[main/ERROR]: Skipping early mod setup due to previous error\n";
+        let e = analyze(text, &mods());
+        assert!(e.summary.contains("passen nicht zusammen"), "{}", e.summary);
+        assert!(e.hints[0].contains("5.6.1"), "{:?}", e.hints);
+        // A Kotlin mod without its language loader (real NeoForge 21.1 lines, Cobblemon pack).
+        let text = "[main/WARN]: Error loading class: a/b/C (java.lang.ClassNotFoundException: a.b.C)\n[main/ERROR]: Missing language kotlinforforge version [5.10,) wanted by ironchests.jar\n[main/ERROR]: Skipping early mod setup due to previous error\n";
+        let e = analyze(text, &mods());
+        assert!(e.summary.contains("Iron Chests") && e.summary.contains("Kotlin for Forge"), "{}", e.summary);
+        // The harmless WARN line must not be shown as "the error".
+        let e = analyze("[main/WARN]: Error loading class: a/b/C (java.lang.ClassNotFoundException: a.b.C)\n", &mods());
+        assert!(!e.hints.iter().any(|h| h.contains("Error loading class")), "{:?}", e.hints);
     }
 
     #[test]

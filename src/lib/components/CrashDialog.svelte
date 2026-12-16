@@ -43,7 +43,9 @@
     let rest = 0;
     for (const r of reports)
       for (const p of r.problems) {
-        if (p.level !== "error") continue;
+        // Orange problems only when the fix switches a mod back on (always safe): a switched-off
+        // library whose bundled copy in another version now breaks things (REI + Cloth Config).
+        if (p.level !== "error" && !(p.level === "warn" && p.fix?.action === "enable")) continue;
         if (!p.fix) {
           rest++;
         } else if (p.alt) {
@@ -130,10 +132,12 @@
   <div class="dialog">
     <h2><span class="alert"><Icon name="alert" size={20} /></span> {t("„{name}“ ist abgestürzt", { name: instance.name })}</h2>
 
+    <!-- A failed repair shows its error above the explanation, the other buttons stay usable. -->
     {#if error}
       <div class="err-banner">{error}</div>
-    {:else if !info}
-      <p class="dim">{t("Lese den Crash-Report …")}</p>
+    {/if}
+    {#if !info}
+      {#if !error}<p class="dim">{t("Lese den Crash-Report …")}</p>{/if}
     {:else}
       <p class="summary">{info.summary}</p>
 
@@ -259,13 +263,13 @@
   .more summary:hover { color: var(--text); }
   .more .hints { margin-top: var(--s2); }
   .pair { display: flex; gap: var(--s2); flex-wrap: wrap; }
-  .repair ul { margin: 0; padding-left: var(--s5); font-size: 13px; color: var(--text-dim); }
+  .repair ul { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-dim); }
   .label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
   .name { font-weight: 600; }
   .done { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text-dim); font-size: 13px; }
 
-  .hints { margin: 0; padding-left: var(--s5); color: var(--text-dim); display: flex; flex-direction: column; gap: var(--s1); font-size: 13px; word-break: break-word; }
+  .hints { margin: 0; padding: 0; list-style: none; color: var(--text-dim); display: flex; flex-direction: column; gap: var(--s1); font-size: 13px; word-break: break-word; }
   .buttons { display: flex; justify-content: flex-end; gap: var(--s2); flex-wrap: wrap; }
   .err-banner { background: rgb(239 83 80 / 0.1); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 </style>

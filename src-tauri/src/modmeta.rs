@@ -373,6 +373,16 @@ pub fn parse_mods_toml(text: &str, kind: Kind, manifest_version: Option<&str>) -
             let req = d.get("versionRange").and_then(|v| v.as_str()).map(|s| Req::Maven(s.to_string())).unwrap_or(Req::Any);
             deps.push(Dep { id: dep_id.to_lowercase(), kind: dep_kind, req });
         }
+        // A mod written in another language names its language loader at the top:
+        // modLoader = "kotlinforforge" (Cobblemon). Without that mod the loader stops with
+        // "Missing language kotlinforforge … wanted by …" (tested), so it is a required mod too.
+        // "javafml"/"lowcodefml" come with Forge/NeoForge itself.
+        if let Some(lang) = doc.get("modLoader").and_then(|v| v.as_str()).map(str::to_lowercase) {
+            if !["javafml", "lowcodefml", "minecraft"].contains(&lang.as_str()) && !deps.iter().any(|d: &Dep| d.id == lang) {
+                let req = doc.get("loaderVersion").and_then(|v| v.as_str()).map(|s| Req::Maven(s.to_string())).unwrap_or(Req::Any);
+                deps.push(Dep { id: lang, kind: DepKind::Required, req });
+            }
+        }
         out.push(ModMeta {
             kind,
             id: raw_id.to_lowercase(),
@@ -472,6 +482,11 @@ side="SERVER"
         assert_eq!(mods[0].version.as_deref(), Some("6.0.1"));
         assert_eq!(mods[0].deps.len(), 2); // server-only dependency skipped
         assert!(mods[0].deps.iter().all(|d| d.kind == DepKind::Required)); // NeoForge default
+        // A Kotlin mod needs its language loader (Cobblemon).
+        let kotlin = "modLoader=\"kotlinforforge\"\nloaderVersion=\"[5.10,)\"\n[[mods]]\nmodId=\"cobblemon\"\nversion=\"1.8.4\"\n";
+        let mods = parse_mods_toml(kotlin, Kind::NeoForge, None);
+        assert_eq!(mods[0].deps[0].id, "kotlinforforge");
+        assert_eq!(mods[0].deps[0].req, Req::Maven("[5.10,)".into()));
     }
 
     #[test]

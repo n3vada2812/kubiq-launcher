@@ -405,3 +405,131 @@ mod online {
         println!("shaders: {}", s.hits.iter().take(3).map(|h| h.title.as_str()).collect::<Vec<_>>().join(", "));
     }
 }
+
+// ───────────────────────── Files a modpack couldn't ship ─────────────────────────
+
+/// One entry of `config/missing_mods_checker.json` ("Missing Mods Checker", used by Better MC
+/// and other packs on Modrinth): a file the pack needs but may only link to on CurseForge.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PackMissing {
+    display_name: String,
+    /// The exact file name the pack's checker looks for.
+    pattern: String,
+    url: String,
+    destination: String,
+}
+
+/// "https://www.curseforge.com/minecraft/mc-mods/falling-tree/download/5010620" → 5010620
+fn file_id_of(url: &str) -> Option<u64> {
+    let rest = url.strip_prefix("https://www.curseforge.com/minecraft/")?;
+    rest.split("/download/").nth(1)?.split(['/', '?']).next()?.parse().ok()
+}
+
+async fn post<T: serde::de::DeserializeOwned>(url: &str, body: serde_json::Value) -> Result<T, String> {
+    let key = KEY.ok_or_else(|| tr!("CurseForge ist in dieser Version nicht eingerichtet.", "CurseForge is not set up in this version."))?;
+    download::client()
+        .post(url)
+        .header("x-api-key", key)
+        .header("Accept", "application/json")
+        .json(&body)
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| tr!("CurseForge antwortet nicht: {e}", "CurseForge does not answer: {e}"))?
+        .json::<T>()
+        .await
+        .map_err(|e| tr!("Antwort von CurseForge nicht lesbar: {e}", "Could not read CurseForge's answer: {e}"))
+}
+
+/// What `fetch_pack_missing` did.
+pub struct PackFetch {
+    pub fetched: Vec<String>,
+    /// Display names the author doesn't let other apps download: the pack's own window will ask for them.
+    pub blocked: Vec<String>,
+}
+
+/// Downloads the files a modpack lists in `config/missing_mods_checker.json` from CurseForge,
+/// exactly as listed (same file id, same file name), so the pack's checker is happy and the game
+/// starts without its "Missing Mods" window. Without this, Better MC (Fabric and Forge) never got
+/// past that window in Kubiq. Only CurseForge's own CDN, checked against CurseForge's SHA-1, and
+/// only files the author allows other apps to download. Does nothing when nothing is missing.
+pub async fn fetch_pack_missing(game_dir: &std::path::Path) -> Result<PackFetch, String> {
+    let mut result = PackFetch { fetched: Vec::new(), blocked: Vec::new() };
+    let Ok(text) = std::fs::read_to_string(game_dir.join("config").join("missing_mods_checker.json")) else { return Ok(result) };
+    let entries: Vec<PackMissing> = serde_json::from_str(&text).unwrap_or_default();
+    let mut wanted: Vec<(u64, PackMissing)> = Vec::new();
+    for e in entries {
+        // Only plain file names into the content folders, nothing that could escape them.
+        // ("datapacks" = global data packs, loaded by mods like Paxi or Open Loader.)
+        let safe_name = !e.pattern.is_empty() && !e.pattern.starts_with('.') && !e.pattern.contains(['/', '\\', ':', '*', '?']);
+        if !safe_name || !["mods", "resourcepacks", "shaderpacks", "datapacks"].contains(&e.destination.as_str()) {
+            continue;
+        }
+        let dest = game_dir.join(&e.destination);
+        if dest.join(&e.pattern).exists() || dest.join(format!("{}.disabled", e.pattern)).exists() {
+            continue;
+        }
+        if let Some(id) = file_id_of(&e.url) {
+            wanted.push((id, e));
+        }
+    }
+    if wanted.is_empty() || KEY.is_none() {
+        return Ok(result);
+    }
+    let ids: Vec<u64> = wanted.iter().map(|(id, _)| *id).collect();
+    let files: Vec<CfFile> = post::<Data<Vec<CfFile>>>(&format!("{API}/mods/files"), serde_json::json!({ "fileIds": ids })).await?.data;
+    for (id, e) in wanted {
+        let file = files.iter().find(|f| f.id == id);
+        // The file name must be the one the pack expects, or its checker would still complain.
+        let Some((file, url)) = file
+            .filter(|f| f.file_name == e.pattern)
+            .and_then(|f| f.download_url.clone().filter(|u| allowed_download(u)).map(|u| (f, u)))
+        else {
+            result.blocked.push(e.display_name);
+            continue;
+        };
+        let path = game_dir.join(&e.destination).join(&e.pattern);
+        let _ = std::fs::create_dir_all(game_dir.join(&e.destination));
+        download::fetch(&download::Job { url, path: path.clone(), sha1: sha1_of(file), size: Some(file.file_length) }).await?;
+        if e.destination == "mods" {
+            disable_other_copies(&game_dir.join("mods"), &e.pattern);
+        }
+        result.fetched.push(e.display_name);
+    }
+    Ok(result)
+}
+
+/// The same mod may already be there under another file name (e.g. installed by a mod-check fix
+/// from Modrinth). Forge refuses to start with a mod twice, so the other copy is switched off;
+/// the pack's own file wins because its checker looks for exactly that one.
+fn disable_other_copies(mods: &std::path::Path, keep: &str) {
+    let ids = |p: &std::path::Path| -> Vec<String> {
+        std::fs::File::open(p).map(|f| crate::modmeta::read_jar(std::io::BufReader::new(f)).own.into_iter().map(|m| m.id).collect()).unwrap_or_default()
+    };
+    let new_ids = ids(&mods.join(keep));
+    if new_ids.is_empty() {
+        return;
+    }
+    for entry in std::fs::read_dir(mods).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name == keep || !name.ends_with(".jar") {
+            continue;
+        }
+        if ids(&entry.path()).iter().any(|i| new_ids.contains(i)) {
+            let _ = std::fs::rename(entry.path(), mods.join(format!("{name}.disabled")));
+        }
+    }
+}
+
+#[cfg(test)]
+mod pack_missing_tests {
+    use super::file_id_of;
+
+    #[test]
+    fn reads_file_ids() {
+        assert_eq!(file_id_of("https://www.curseforge.com/minecraft/mc-mods/falling-tree/download/5010620"), Some(5010620));
+        assert_eq!(file_id_of("https://evil.example/minecraft/mc-mods/x/download/1"), None);
+        assert_eq!(file_id_of("https://www.curseforge.com/minecraft/mc-mods/x/files"), None);
+    }
+}

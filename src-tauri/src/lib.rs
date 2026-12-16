@@ -105,6 +105,7 @@ pub fn run() {
             mrpack::install_modpack_version,
             mods::list_installed_mods,
             mods::install_mod,
+            mods::resolve_mod,
             mods::download_mod_file,
             mods::remove_mod,
             mods::remove_mods,

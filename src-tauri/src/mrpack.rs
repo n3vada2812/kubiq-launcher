@@ -176,6 +176,13 @@ async fn import_named(app: &AppHandle, path: &Path, name: Option<String>) -> Res
             std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
         }
 
+        // Files the pack could only link to on CurseForge (Better MC & co.). Right away, so the
+        // mod check doesn't flag them as missing. Not fatal: the next start tries again.
+        if game_dir.join("config").join("missing_mods_checker.json").exists() {
+            emit_progress(app, &tr!("Lade fehlende Modpack-Dateien …", "Loading missing modpack files …"), 0, 0);
+            let _ = crate::curseforge::fetch_pack_missing(&game_dir).await;
+        }
+
         emit_progress(app, &tr!("Erkenne Mods …", "Identifying mods …"), 0, 0);
         let mods_dir = game_dir.join("mods");
         std::fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;

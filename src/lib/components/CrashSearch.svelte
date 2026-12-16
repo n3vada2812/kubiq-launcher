@@ -77,7 +77,7 @@
   // Forge/NeoForge show an error screen, and the process waits for the player. For the search
   // that is a crash, so we recognise those log lines and close the game ourselves.
   const LOAD_FAILED =
-    /Incompatible mods found|Incompatible mod set|Mod resolution failed|net\.fabricmc\.loader\.impl\.FormattedException|Skipping lifecycle event \S+, \d+ errors? found|Mod loading has failed|Missing or unsupported mandatory dependencies|Failed to initialize mod containers/i;
+    /Incompatible mods found|Incompatible mod set|Mod resolution failed|net\.fabricmc\.loader\.impl\.FormattedException|Skipping lifecycle event \S+, \d+ errors? found|Mod loading has failed|Missing or unsupported mandatory dependencies|Unsupported installed optional dependencies|Skipping early mod setup due to previous error|Failed to initialize mod containers|Found \d+ error\(s\) during startup/i;
   const MAX_WAIT_MS = 150_000; // running this long without a crash also counts as "starts"
 
   function sleep(ms: number) {
