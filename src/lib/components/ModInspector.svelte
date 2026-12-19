@@ -197,7 +197,7 @@
   .desc { margin: 0; color: var(--text-dim); line-height: 1.5; white-space: pre-line; }
   .actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .actions .btn { height: 34px; }
-  .danger-ghost:hover:not(:disabled), .danger-ghost.confirm { color: #ff8a80; border-color: rgb(239 83 80 / 0.5); }
+  .danger-ghost:hover:not(:disabled), .danger-ghost.confirm { color: var(--danger-text); border-color: var(--danger); }
   section { display: flex; flex-direction: column; gap: var(--s2); border-top: 1px solid var(--border); padding-top: var(--s4); }
   .notes { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); max-height: 260px; overflow: auto; padding: var(--s2) var(--s3); background: var(--bg-field); border-radius: var(--radius-sm); }
   .notes b { color: var(--text); margin-top: 4px; }
@@ -215,9 +215,9 @@
   dd { margin: 0; overflow-wrap: anywhere; }
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
   .problem { display: flex; gap: var(--s2); align-items: center; justify-content: space-between; font-size: 13px; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); }
-  .problem.error { background: rgb(239 83 80 / 0.12); color: #ff8a80; }
-  .problem.warn { background: rgb(245 165 36 / 0.12); color: #ffc266; }
+  .problem.error { background: var(--danger-tint); color: var(--danger-text); }
+  .problem.warn { background: var(--warn-tint); color: var(--warn-text); }
   .problem.info { background: var(--bg-hover); color: var(--text-dim); }
   .fix { flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 2px var(--s2); border-radius: 6px; background: rgb(255 255 255 / 0.08); color: var(--text); }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s2) var(--s3); border-radius: var(--radius); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s2) var(--s3); border-radius: var(--radius); }
 </style>

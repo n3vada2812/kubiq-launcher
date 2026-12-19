@@ -74,7 +74,7 @@
   h2 { margin: 0; font-size: 18px; }
   .tools { display: flex; gap: var(--s2); align-items: center; }
   .tools label { font-size: 13px; color: var(--text-dim); display: flex; gap: 6px; align-items: center; margin-right: 6px; }
-  .banner { background: rgb(239 83 80 / 0.12); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); font-size: 14px; }
+  .banner { background: var(--danger-tint); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); font-size: 14px; }
   .log {
     flex: 1;
     overflow: auto;
@@ -89,7 +89,7 @@
     word-break: break-all;
     user-select: text;
   }
-  .err { color: #ff7b72; }
+  .err { color: var(--danger-text); }
   .warn { color: var(--warn); }
   .dim { color: var(--text-dim); }
 </style>

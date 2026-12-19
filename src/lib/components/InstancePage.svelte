@@ -331,16 +331,18 @@
 
 <!-- Banner in the instance's own color (same as its library card), title and Play on top of it. -->
 <div class="banner" class:photo={!!coverUrl}>
-<InstanceCover name={instance.name} height={220} variant="banner" gameVersion={instance.gameVersion}>
+<InstanceCover name={instance.name} height={232} variant="banner" gameVersion={instance.gameVersion}>
 {#if coverUrl}<img class="photo-img" src={coverUrl} alt="" />{/if}
 <button class="back" onclick={onBack}><Icon name="back" size={16} /> {t("Bibliothek")}</button>
 
 <header>
+  <div class="id">
+  {#if coverUrl}<img class="cover-art" src={coverUrl} alt="" />{/if}
   <div>
     <h1>{instance.name}</h1>
     <div class="meta">
       <span class="badge">{loaderLabel(instance.loader)}{instance.loaderVersion ? ` ${shortLoaderVersion(instance)}` : ""}</span>
-      <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}{#if dropFor(instance.gameVersion)} · {dropFor(instance.gameVersion)?.name}{/if}</span>
+      <span>{t("Minecraft {gameVersion}", { gameVersion: instance.gameVersion })}{#if dropFor(instance.gameVersion)}{" · "}{dropFor(instance.gameVersion)?.name}{/if}</span>
       {#if run?.state === "crashed"}<button class="crashed" onclick={onShowCrash}><Icon name="alert" size={14} /> {t("Abgestürzt? Daran lag's")}</button>{/if}
     </div>
     {#if mosaic.length > 0}
@@ -352,21 +354,20 @@
       </div>
     {/if}
   </div>
+  </div>
   <div class="actions">
     {#if instance.loader !== "vanilla"}
-      <button class="btn" disabled={exporting} onclick={share} title={t("Als .mrpack speichern, zum Teilen mit Freunden")}>
-        <Icon name="share" size={16} /> {exporting ? t("Exportiere …") : t("Teilen")}
-      </button>
-      <button class="btn" onclick={shareLink} title={t("Mod-Liste als Link kopieren")}><Icon name="link" size={16} /> {t("Link")}</button>
+      <button class="btn ic" disabled={exporting} onclick={share} aria-label={t("Teilen")} title={exporting ? t("Exportiere …") : t("Als .mrpack speichern, zum Teilen mit Freunden")}><Icon name="share" size={18} /></button>
+      <button class="btn ic" onclick={shareLink} aria-label={t("Mod-Liste als Link kopieren")} title={t("Mod-Liste als Link kopieren")}><Icon name="link" size={18} /></button>
     {/if}
-    <button class="btn" onclick={onOpenFolder}><Icon name="folder" size={16} /> {t("Ordner")}</button>
-    <button class="btn" onclick={onShowLog}><Icon name="log" size={16} /> {t("Log")}</button>
+    <button class="btn ic" onclick={onOpenFolder} aria-label={t("Ordner öffnen")} title={t("Ordner öffnen")}><Icon name="folder" size={18} /></button>
+    <button class="btn ic" onclick={onShowLog} aria-label={t("Log anzeigen")} title={t("Log anzeigen")}><Icon name="log" size={18} /></button>
     <!-- Running: only "Beenden", never a second start. -->
     {#if run?.state === "running"}
-      <button class="btn danger" onclick={() => stopInstance(instance.id).catch((e) => toast(String(e), "bad"))}><Icon name="stop" size={16} /> {t("Beenden")}</button>
+      <button class="btn big danger" onclick={() => stopInstance(instance.id).catch((e) => toast(String(e), "bad"))}><Icon name="stop" size={16} /> {t("Beenden")}</button>
     {:else}
-      <button class="btn primary" disabled={busy} onclick={onPlay}>
-        {#if run?.state === "preparing"}{run.stage}{:else}<Icon name="play" size={16} /> {t("Spielen")}{/if}
+      <button class="btn big primary" disabled={busy} onclick={onPlay}>
+        {#if run?.state === "preparing"}{run.stage}{:else}<Icon name="play" size={18} /> {t("Spielen")}{/if}
       </button>
     {/if}
   </div>
@@ -383,7 +384,7 @@
       {:else}
         <!-- Re-created when the verdict changes, so (with animations on) the new color fades in. -->
         {#key `${counts.error}-${counts.warn}`}
-          {#if counts.error > 0}<b class="bad pop">{t("{error} Fehler", { error: counts.error })}</b>
+          {#if counts.error > 0}<b class="bad pop">{counts.error === 1 ? t("1 Fehler") : t("{error} Fehler", { error: counts.error })}</b>
           {:else if counts.warn > 0}<b class="warn pop">{counts.warn} {counts.warn === 1 ? t("Warnung") : t("Warnungen")}</b>
           {:else}<b class="ok pop">{t("Alles gut")}</b>{/if}
         {/key}
@@ -408,7 +409,7 @@
 
 <nav class="tabs">
   {#each TABS as tb (tb.id)}
-    <button class="tab" class:on={tab === tb.id} onclick={() => (tab = tb.id)}><Icon name={tb.icon} size={16} /> {t(tb.label)}</button>
+    <button class="tab" class:on={tab === tb.id} aria-current={tab === tb.id ? "page" : undefined} onclick={() => (tab = tb.id)}>{t(tb.label)}</button>
   {/each}
 </nav>
 
@@ -462,7 +463,7 @@
           <Icon name="refresh" size={18} />
         </button>
       {/if}
-      <button class="btn primary" onclick={() => onBrowse()}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
+      <button class="btn" onclick={() => onBrowse()}><Icon name="plus" size={16} /> {t("Mods hinzufügen")}</button>
     </div>
   </div>
   {/if}
@@ -617,73 +618,93 @@
 {/if}
 
 <style>
-  .tabs { display: flex; gap: var(--s1); margin-bottom: var(--s5); border-bottom: 1px solid var(--border); }
-  .tab { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3) var(--s3); color: var(--text-dim); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .tab:hover { color: var(--text); }
-  .tab.on { color: var(--text); border-bottom-color: var(--accent); }
-  .tab.on :global(svg) { color: var(--accent-soft); }
-  .banner { border-radius: var(--radius); overflow: hidden; margin-bottom: var(--s3); border: 1px solid var(--border); }
-  .photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  /* On a photo the text needs a shadow to stay readable on light spots. */
-  .banner.photo h1, .banner.photo .meta, .banner.photo .back { text-shadow: 0 1px 4px rgb(0 0 0 / 0.85); }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s3); margin-bottom: var(--s5); }
-  .fact { display: flex; flex-direction: column; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); }
+  /* One row of words that never wraps; the picked one sits on a light plate. */
+  .tabs { display: flex; gap: 2px; margin: 0 calc(var(--s2) * -1) var(--s5); padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: none; height: 34px; padding: 0 12px; border-radius: 17px; color: var(--text-dim); font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .tab:hover { color: var(--text); background: var(--bg-hover); }
+  .tab.on { color: var(--selected-text); background: var(--selected); }
+  /* The picture reaches the edges of the page (main has --s6 padding), like a cover. */
+  .banner { overflow: hidden; margin: calc(var(--s6) * -1) calc(var(--s6) * -1) var(--s5); border-top-left-radius: 16px; }
+  /* Own picture: once as a dark, soft backdrop (white text stays readable on any motif) and once
+     sharp, as a square next to the name. Scaled up so the soft edges stay outside. */
+  .photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(28px) brightness(0.42) saturate(1.2); transform: scale(1.2); }
+  /* Name block gives way, buttons never wrap under it (they would cover the back link). */
+  .id { display: flex; align-items: flex-end; gap: var(--s5); min-width: 0; flex: 1 1 0; }
+  .id > div { min-width: 0; }
+  .cover-art { width: 124px; height: 124px; flex: none; object-fit: cover; border-radius: 18px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); }
+  /* Facts in one line with hairlines between them, not four boxes. */
+  .facts { display: flex; flex-wrap: wrap; row-gap: var(--s3); margin-bottom: var(--s5); }
+  .fact { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--s5); }
+  .fact:first-child { padding-left: 0; }
+  .fact + .fact { border-left: 1px solid var(--border); }
   .fact span { font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .fact b { font-size: 15px; }
+  .fact b { font-size: 16px; }
   .fact .ok { color: var(--ok); }
   :global(html[data-motion="calm"]) .fact .pop { animation: pop-in 0.2s ease-out; }
   @keyframes pop-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
   .mosaic { display: flex; align-items: center; gap: 6px; margin-top: var(--s3); }
   .tile-ic { line-height: 0; border-radius: 8px; box-shadow: 0 0 0 2px rgb(12 11 15 / 0.6); overflow: hidden; }
   .more-mods { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: var(--radius-sm); background: rgb(12 11 15 / 0.55); }
-  .fact .warn { color: var(--warn); }
-  .fact .bad { color: var(--danger); }
+  .fact .warn { color: var(--warn-text); }
+  .fact .bad { color: var(--danger-text); }
   .back {
     position: absolute;
     top: var(--s4);
-    left: var(--s5);
+    left: calc(var(--s6) - var(--s2));
     display: inline-flex;
     align-items: center;
     gap: var(--s1);
     color: rgb(255 255 255 / 0.75);
     font-weight: 600;
-    padding: 0;
+    height: 32px;
+    padding: 0 var(--s3) 0 var(--s2);
+    border-radius: var(--radius-sm);
   }
-  .back:hover { color: #fff; }
+  .back:hover { color: #fff; background: rgb(12 11 15 / 0.35); }
   /* Sits at the bottom of the banner; buttons get a dark see-through background so
      they stay readable on every banner color. */
   header {
     position: absolute;
-    left: var(--s5);
-    right: var(--s5);
-    bottom: var(--s4);
+    left: var(--s6);
+    right: var(--s6);
+    bottom: var(--s5);
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     gap: var(--s4);
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   /* The banner is always a colored picture, in the light design too: its text stays white. */
   header { color: #fff; }
-  header .btn:not(.primary) { background: rgb(12 11 15 / 0.55); border-color: transparent; color: #fff; }
-  header .btn:not(.primary):hover:not(:disabled) { background: rgb(12 11 15 / 0.85); }
-  h1 { margin: 0 0 var(--s1); font-size: 24px; line-height: 1.2; }
-  .meta { display: flex; gap: var(--s3); align-items: center; color: rgb(255 255 255 / 0.8); }
+  header .btn:not(.primary):not(.danger) { background: rgb(12 11 15 / 0.72); border-color: transparent; color: #fff; }
+  header .btn:not(.primary):not(.danger):hover:not(:disabled) { background: rgb(12 11 15 / 0.92); }
+  h1 { margin: 0 0 var(--s2); font-size: 38px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding-bottom: 0.12em; }
+  .btn.ic { width: 46px; height: 46px; padding: 0; border-radius: 12px; }
+  .btn.big { height: 46px; padding: 0 28px; border-radius: 12px; font-size: 16px; font-weight: 700; }
+  .meta { display: flex; gap: var(--s3); align-items: center; color: rgb(255 255 255 / 0.88); font-weight: 500; }
   .badge { background: rgb(12 11 15 / 0.55); padding: 2px var(--s2); border-radius: var(--radius-sm); font-weight: 600; color: #fff; font-size: 12px; }
-  .actions { display: flex; gap: var(--s2); }
-  .crashed { display: inline-flex; align-items: center; gap: var(--s1); color: #ff8a80; font-weight: 600; padding: 0; }
+  .actions { display: flex; gap: var(--s2); flex: none; }
+  /* Small window: name on top, buttons below, the mod icons make room. */
+  @media (max-width: 1000px) {
+    header { flex-wrap: wrap; row-gap: var(--s3); }
+    .id { flex-basis: 100%; gap: var(--s4); align-items: center; }
+    h1 { font-size: 28px; -webkit-line-clamp: 1; line-clamp: 1; }
+    .cover-art { width: 72px; height: 72px; border-radius: 14px; }
+    .mosaic { display: none; }
+  }
+  .crashed { display: inline-flex; align-items: center; gap: var(--s1); color: var(--danger-text); font-weight: 600; padding: 0; }
   .crashed:hover { text-decoration: underline; }
   .notice { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
   .skipped { margin: var(--s1) 0 0; padding-left: var(--s5); color: var(--text-dim); font-size: 13px; }
   .skipped b { color: var(--text); }
   .notice-buttons { display: flex; gap: var(--s1); align-items: center; flex-shrink: 0; }
-  .tag.update { background: rgb(122 76 240 / 0.2); color: var(--accent-soft); }
+  .tag.update { background: var(--accent-tint); color: var(--accent-soft); }
 
   /* Fixed height: the selection bar replaces this toolbar and must not push the list down,
      otherwise the next click (e.g. Shift for a range) lands on the wrong row. */
   .toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin-bottom: var(--s3); flex-wrap: wrap; min-height: 44px; }
   .toolbar h2 { margin: 0; font-size: 17px; }
-  .tools { display: flex; gap: var(--s2); }
+  .tools { display: flex; flex-wrap: wrap; min-width: 0; gap: var(--s2); }
 
   /* Problem bar: only exists when something is wrong. Orange tint for warnings, red for errors. */
   .summary {
@@ -695,10 +716,10 @@
     padding: var(--s3) var(--s4);
     border-radius: var(--radius);
     margin-bottom: var(--s3);
-    background: rgb(245 165 36 / 0.1);
-    color: #ffc266;
+    background: var(--warn-tint);
+    color: var(--warn-text);
   }
-  .summary.bad { background: rgb(239 83 80 / 0.12); color: #ff8a80; }
+  .summary.bad { background: var(--danger-tint); color: var(--danger-text); }
   .verdict { display: flex; align-items: center; gap: var(--s3); font-weight: 600; }
   .only { display: flex; gap: 6px; align-items: center; cursor: pointer; color: var(--text-dim); }
 
@@ -706,30 +727,29 @@
   .spin :global(svg) { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .list { display: flex; flex-direction: column; gap: var(--s1); }
+  /* One list, rows split by hairlines. A box around every single mod was just noise. */
+  .list { display: flex; flex-direction: column; background: var(--bg-raised); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--depth); }
+  .list > :global(* + *) { border-top: 1px solid var(--border); }
   .row {
     display: flex;
     align-items: center;
     gap: var(--s3);
-    background: var(--bg-card); box-shadow: var(--depth);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: var(--s2) var(--s3);
+    padding: 10px var(--s4) 10px var(--s3);
   }
   .row.off .info, .row.off :global(img), .row.off :global(.letter) { opacity: 0.5; }
-  .row:hover { border-color: var(--border-strong); }
-  .row.picked { border-color: var(--accent); background: rgb(122 76 240 / 0.08); }
-  .row.inspected { border-color: var(--accent-soft); }
+  .row:hover { background: var(--bg-hover); }
+  .row.picked { background: var(--accent-tint); }
+  .row.inspected { background: var(--selected); }
   /* Selection box: hidden until you hover a row, always visible once something is ticked. */
   .pick { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; opacity: 0; }
   .row:hover .pick, .pick.visible, .pick:focus-visible { opacity: 1; }
   .open { padding: 0; border-radius: 10px; line-height: 0; cursor: pointer; }
   .name-btn { padding: 0; font: inherit; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
   .name-btn:hover { color: var(--accent-soft); text-decoration: underline; text-underline-offset: 3px; }
-  .selbar { background: rgb(122 76 240 / 0.12); border: 1px solid var(--accent); border-radius: var(--radius); padding: 0 var(--s1) 0 var(--s3); }
+  .selbar { background: var(--accent-tint); border: 1px solid var(--accent); border-radius: var(--radius); padding: 0 var(--s1) 0 var(--s3); }
   .pickall { display: flex; align-items: center; gap: var(--s2); cursor: pointer; }
   .pickall input { width: 16px; height: 16px; accent-color: var(--accent); }
-  .danger-ghost:hover:not(:disabled), .danger-ghost.confirm { color: #ff8a80; border-color: rgb(239 83 80 / 0.5); }
+  .danger-ghost:hover:not(:disabled), .danger-ghost.confirm { color: var(--danger-text); border-color: var(--danger); }
   .info { flex: 1; min-width: 0; }
   .name { font-weight: 600; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
   .tag { font-size: 11px; font-weight: 600; background: var(--bg-hover); color: var(--text-dim); padding: 1px 6px; border-radius: var(--radius-sm); }
@@ -737,8 +757,8 @@
   .small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .problem { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; font-size: 13px; margin-top: var(--s1); }
-  .problem.error { color: #ff8a80; }
-  .problem.warn { color: #ffc266; }
+  .problem.error { color: var(--danger-text); }
+  .problem.warn { color: var(--warn-text); }
   .problem.info { color: var(--text-dim); }
   .fix {
     font-size: 12px;
@@ -779,5 +799,5 @@
   .remove.confirm { background: var(--danger); color: white; font-size: 12px; font-weight: 600; }
 
   .empty { text-align: center; margin-top: 8dvh; color: var(--text-dim); }
-  .err-banner { background: rgb(239 83 80 / 0.1); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
+  .err-banner { background: var(--danger-tint); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
 </style>

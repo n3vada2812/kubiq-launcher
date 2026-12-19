@@ -95,7 +95,7 @@
   .field > span, .slider > span { font-size: 12px; font-weight: 600; color: var(--text-dim); }
   .styles { display: flex; flex-wrap: wrap; gap: 4px; }
   .styles button { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-dim); background: var(--bg-hover); }
-  .styles button.on { background: var(--accent); color: #fff; }
+  .styles button.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
   .slider { display: flex; align-items: center; gap: var(--s3); }
   .slider > span { width: 58px; flex: none; }
   .slider input[type="range"] { flex: 1; accent-color: var(--accent); }

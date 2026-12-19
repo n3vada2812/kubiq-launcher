@@ -11,10 +11,10 @@
        part after "#", which browsers never send to the server: the page decodes it itself. */
     @font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
     :root {
-      --bg: #0e0c13; --bg-card: #191621; --bg-inset: #110f17;
-      --border: #262230; --border-strong: #363044;
-      --text: #efedf4; --text-dim: #a9a4b8; --text-faint: #7a7590;
-      --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #b8a3ff;
+      --sky: #1c1338; --bg: #141218; --bg-card: #1e1b24; --bg-inset: #0e0c12;
+      --border: #2d2936; --border-strong: #3b3647;
+      --text: #f4f1fa; --text-dim: #bdb6cb; --text-faint: #a29bb2;
+      --accent: #7a4cf0; --accent-hover: #8a62f6; --accent-soft: #c3b0ff;
       --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
       --radius: 14px; --radius-sm: 9px;
     }
@@ -23,11 +23,11 @@
     body { margin: 0; }
     a { color: inherit; }
     .wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--s5); }
-    nav { display: flex; align-items: center; justify-content: space-between; height: 76px; border-bottom: 1px solid var(--border); }
-    .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 19px; text-decoration: none; }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 68px; background: var(--sky); box-shadow: 0 0 0 100vmax var(--sky); clip-path: inset(0 -100vmax); }
+    .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 20px; letter-spacing: -0.03em; text-decoration: none; }
     .brand img { width: 30px; height: 30px; }
-    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 12px 20px; border-radius: 11px; font: inherit; font-weight: 700; text-decoration: none; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
-    .btn:hover { border-color: #4a4260; background: #1f1b29; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 12px 20px; border-radius: 11px; font: inherit; font-weight: 700; text-decoration: none; border: 1px solid transparent; background: #2a2633; color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+    .btn:hover { background: #38333f; }
     .btn:active { transform: scale(0.97); }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

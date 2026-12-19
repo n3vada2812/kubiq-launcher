@@ -168,7 +168,7 @@
   .meta { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
   .faint { color: var(--text-faint); font-size: 12px; }
   .tag { font-size: 11px; font-weight: 600; color: var(--text-dim); background: var(--bg-hover); padding: 1px 6px; border-radius: 4px; }
-  .tag.bad { color: var(--danger); background: rgb(239 83 80 / 0.12); }
+  .tag.bad { color: var(--danger); background: var(--danger-tint); }
   .actions { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .ask { font-size: 13px; color: var(--text-dim); }
   h3 { margin: var(--s5) 0 var(--s2); font-size: 15px; color: var(--text-dim); }

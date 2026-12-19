@@ -79,7 +79,7 @@
   .steps li { display: flex; align-items: center; gap: var(--s2); color: var(--text-faint); font-weight: 600; font-size: 14px; }
   .mark { width: 24px; height: 24px; flex-shrink: 0; border-radius: 7px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); display: grid; place-items: center; font-size: 12px; }
   .steps li.done { color: var(--text-dim); }
-  .steps li.done .mark { background: rgb(122 76 240 / 0.2); border-color: transparent; color: var(--accent-soft); }
+  .steps li.done .mark { background: var(--accent-tint); border-color: transparent; color: var(--accent-soft); }
   .steps li.now { color: var(--text); }
   .steps li.now .mark { background: var(--accent); border-color: var(--accent); color: #fff; }
   .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }

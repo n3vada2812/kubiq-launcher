@@ -379,7 +379,7 @@
   .page { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: var(--s6); align-items: start; }
   /* Section list: stays in place while the right side scrolls. */
   .secnav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
-  .secnav h1 { margin: 0 0 var(--s4); font-size: 22px; }
+  .secnav h1 { margin: 0 0 var(--s5); font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
   .secnav button { display: flex; align-items: center; gap: var(--s2); padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text-dim); font-weight: 500; text-align: left; }
   .secnav button:hover { background: var(--bg-hover); color: var(--text); }
   .secnav button.on { background: var(--bg-hover); color: var(--text); font-weight: 600; }
@@ -387,7 +387,7 @@
 
   .content { display: flex; flex-direction: column; gap: var(--s6); }
   section { scroll-margin-top: var(--s4); }
-  h2 { margin: 0 0 var(--s3); font-size: 13px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  h2 { margin: 0 0 var(--s3); font-size: 18px; }
   /* One card per group, rows split by hairlines (like system settings). */
   .group { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--depth); }
   .row { display: flex; align-items: center; gap: var(--s4); padding: 14px 18px; }
@@ -404,7 +404,7 @@
   .seg { display: inline-flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex: none; }
   /* Segment radius 10, padding 3 → buttons 7 (concentric). */
   .seg button { padding: 5px 14px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--text-dim); }
-  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
   /* Switch: pill track, round knob (radius = half the height, nested 3px in). */
   .switch { position: relative; width: 42px; height: 24px; border-radius: 999px; background: var(--bg-active); border: 1px solid var(--border); flex: none; }
   .switch span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: oklch(0.95 0.01 295); transition: transform 0.18s var(--ease-in-out), width 0.15s var(--ease-out); }
@@ -417,7 +417,7 @@
   .invalid, .invalid:focus { border-color: var(--danger); }
   .field-error { color: var(--danger); font-size: 12px; }
   .error { background: oklch(0.64 0.2 25 / 0.12); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); }
-  @media (max-width: 760px) {
+  @media (max-width: 980px) {
     .page { grid-template-columns: 1fr; }
     .secnav { position: static; flex-direction: row; flex-wrap: wrap; }
     .secnav h1 { width: 100%; }

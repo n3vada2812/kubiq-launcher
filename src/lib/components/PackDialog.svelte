@@ -141,7 +141,7 @@
   .small { margin: 0; font-size: 12px; }
   .seg { display: flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
   .seg button { flex: 1; padding: 8px 0; border-radius: 9px; font-weight: 600; color: var(--text-dim); }
-  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
   .field { display: flex; flex-direction: column; gap: 6px; flex: 1; }
   .field span { font-size: 12px; font-weight: 600; color: var(--text-dim); }
   .row { display: flex; gap: var(--s3); }

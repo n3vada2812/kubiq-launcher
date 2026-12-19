@@ -39,6 +39,7 @@
   import NotificationBell from "$lib/components/NotificationBell.svelte";
   import { milestoneFor } from "$lib/playstats";
   import InstanceCover from "$lib/components/InstanceCover.svelte";
+  import InstanceThumb from "$lib/components/InstanceThumb.svelte";
   import Logo from "$lib/components/Logo.svelte";
   import ClientLogo from "$lib/components/ClientLogo.svelte";
   import SkinHead from "$lib/components/SkinHead.svelte";
@@ -437,11 +438,6 @@
     goTo("instance");
   }
 
-  // Small text next to "Kubiq" in the title bar: where you are right now.
-  const pageTitle = $derived(
-    page === "client" ? t("Kubiq Client") : page === "instance" ? (current?.name ?? "") : page === "browse" ? t("Entdecken") : page === "settings" ? t("Einstellungen") : page === "manager" ? t("Manager") : page === "friends" ? t("Freunde") : t("Bibliothek"),
-  );
-
   /** Kind Entdecken opens on: modpacks from the sidebar (owner: always first), the instance's kind from its tabs. */
   let browseMode = $state<"mod" | "modpack" | "resourcepack" | "shader">("modpack");
   /** Instance Entdecken fills: only when opened from an instance ("Mods hinzufügen"), never from the sidebar. */
@@ -458,7 +454,19 @@
   }
 </script>
 
-<TitleBar title={pageTitle} />
+<TitleBar>
+  {#snippet brand()}
+    <!-- The logo is a real button: it always brings you home to the library. -->
+    <button class="brand" aria-label={t("Kubiq: zur Bibliothek")} title={t("Zur Bibliothek")} onclick={() => goTo("library")}>
+      <Logo size={26} /><span>{t("Kubiq")}</span>
+    </button>
+  {/snippet}
+  <!-- One search for everything (instances, pages, mods), always in the same place. -->
+  <button class="find" onclick={() => (quickOpen = true)}>
+    <Icon name="search" size={16} /> <span>{t("Suchen …")}</span> <kbd>{t("Strg K")}</kbd>
+  </button>
+  <NotificationBell {instances} onOpenInstance={openInstance} />
+</TitleBar>
 <svelte:window onkeydown={globalKeys} />
 <Toasts />
 <AskHost />
@@ -484,21 +492,23 @@
 <div class="app">
   <!-- Sidebar with names next to the icons, so every page is findable at a glance. -->
   <aside class="side">
-    <!-- The logo is a real button: it always brings you home to the library. -->
-    <div class="brandrow">
-      <button class="brand" aria-label={t("Kubiq: zur Bibliothek")} title={t("Zur Bibliothek")} onclick={() => goTo("library")}>
-        <Logo size={30} /><span>{t("Kubiq")}</span>
-      </button>
-      <NotificationBell {instances} onOpenInstance={openInstance} />
-    </div>
-
     <nav>
       <button class="nav" class:active={page === "client" || (page === "instance" && !!current?.managed)} onclick={() => goTo("client")}><ClientLogo size={20} /> {t("Kubiq Client")}</button>
-      <button class="nav" class:active={page === "library" || (page === "instance" && !current?.managed)} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
+      <button class="nav" class:active={page === "library"} onclick={() => goTo("library")}><Icon name="library" size={20} /> {t("Bibliothek")}</button>
       <button class="nav" class:active={page === "browse"} onclick={() => goTo("browse")}><Icon name="search" size={20} /> {t("Entdecken")}</button>
       <button class="nav" class:active={page === "friends"} onclick={() => goTo("friends")}><Icon name="user" size={20} /> {t("Freunde")}{#if unreadTotal() + incomingCount() > 0}<span class="navcount">{unreadTotal() + incomingCount()}</span>{/if}</button>
       <button class="nav" class:active={page === "manager"} onclick={() => goTo("manager")}><Icon name="star" size={20} /> {t("Manager")}</button>
-      <button class="nav" onclick={() => (showNew = true)}><Icon name="plus" size={20} /> {t("Neue Instanz")}</button>
+
+      <!-- Your instances, last played first: one click opens one from every page. -->
+      <div class="group">
+        <span>{t("Instanzen")}</span>
+        <button aria-label={t("Neue Instanz")} title={t("Neue Instanz")} onclick={() => (showNew = true)}><Icon name="plus" size={16} /></button>
+      </div>
+      {#each (recentlyPlayed.length ? recentlyPlayed : library).slice(0, 5) as i (i.id)}
+        <button class="nav inst" class:active={page === "instance" && currentId === i.id} title={i.name} onclick={() => openInstance(i)}>
+          <InstanceThumb instance={i} {coverVersion} size={24} /> <span>{i.name}</span>
+        </button>
+      {/each}
     </nav>
 
     {#if su.info && su.later !== su.info.version}
@@ -578,7 +588,7 @@
         <div class="tools">
           <SearchField style="width: 240px" placeholder={t("Instanzen durchsuchen …")} bind:value={search} />
           <button class="btn" onclick={() => (showImport = true)}><Icon name="import" /> {t("Importieren")}</button>
-          <button class="btn primary" onclick={() => (showNew = true)}><Icon name="plus" /> {t("Neue Instanz")}</button>
+          <button class="btn" onclick={() => (showNew = true)}><Icon name="plus" /> {t("Neue Instanz")}</button>
         </div>
         {/if}
       </header>
@@ -745,47 +755,52 @@
 {/if}
 
 <style>
-  /* 36px = our own title bar above (TitleBar.svelte). */
-  .app { display: flex; height: calc(100dvh - 36px); }
-  .selbar { background: rgb(122 76 240 / 0.12); border: 1px solid var(--accent); border-radius: var(--radius); padding: var(--s1) var(--s1) var(--s1) var(--s3); align-items: center; }
+  /* 52px = our own title bar above (TitleBar.svelte). The frame color shows around the page. */
+  .app { display: flex; height: calc(100dvh - 52px); background: var(--bg-side); }
+  .selbar { background: var(--accent-tint); border: 1px solid var(--accent); border-radius: var(--radius); padding: var(--s1) var(--s1) var(--s1) var(--s3); align-items: center; }
   .pickall { display: flex; align-items: center; gap: var(--s2); cursor: pointer; margin-right: var(--s2); }
   .pickall input { width: 16px; height: 16px; accent-color: var(--accent); }
-  .danger-ghost:hover { color: #ff8a80; border-color: rgb(239 83 80 / 0.5); }
+  .danger-ghost:hover { color: var(--danger-text); border-color: var(--danger); }
 
   .side {
-    width: 216px;
+    width: 224px;
     flex-shrink: 0;
-    background: var(--bg-side);
-    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    padding: var(--s4) var(--s3);
-    gap: var(--s1);
+    padding: var(--s1) var(--s3) var(--s3);
+    gap: 2px;
   }
-  .brandrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-bottom: var(--s4); }
   .brand {
     display: flex;
     align-items: center;
-    gap: var(--s3);
-    padding: var(--s1) var(--s2);
+    gap: 10px;
+    padding: 6px 10px 6px 8px;
     border-radius: var(--radius-sm);
     font-size: 17px;
     font-weight: 800;
+    letter-spacing: -0.02em;
     color: var(--text);
   }
-  .brand :global(svg) { border-radius: 8px; }
   .brand:hover { background: var(--bg-hover); }
-  /* Pressed: pushed in a little. Instant, no animation. */
-  .brand:active { transform: scale(0.97); }
-  .brand:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
-  nav { display: flex; flex-direction: column; gap: var(--s1); flex: 1; }
+  .find { display: flex; align-items: center; gap: var(--s2); width: min(360px, 60%); height: 34px; padding: 0 8px 0 12px; border-radius: var(--radius-sm); background: var(--bg); color: var(--text-dim); font-size: 13px; text-align: left; }
+  .find:hover { background: var(--bg-hover); color: var(--text); }
+  .find span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find kbd { font: inherit; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--selected); color: var(--text-dim); }
+  nav { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  /* Group title in the sidebar, with the button that adds to the group. */
+  .group { display: flex; align-items: center; justify-content: space-between; margin: var(--s5) 0 var(--s1); padding: 0 4px 0 var(--s3); font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  .group button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--text-dim); }
+  .group button:hover { background: var(--bg-hover); color: var(--text); }
+  .nav.inst { font-weight: 500; height: 36px; padding-left: 10px; }
+  .nav.inst span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Unread messages + friend requests next to "Freunde" (a number, not a dot). */
   .navcount { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
   .nav {
     display: flex;
     align-items: center;
     gap: var(--s3);
-    height: 40px;
+    flex: none;
+    height: 38px;
     padding: 0 var(--s3);
     border-radius: var(--radius-sm);
     color: var(--text-dim);
@@ -821,8 +836,7 @@
     background: var(--accent); color: var(--accent-text); font: inherit; font-size: 13px; cursor: pointer;
   }
   .nav:hover { background: var(--bg-hover); color: var(--text); }
-  .nav.active { background: rgb(122 76 240 / 0.2); color: #d9ccff; }
-  :global(html[data-theme="light"]) .nav.active { color: var(--accent); }
+  .nav.active { background: var(--selected); color: var(--selected-text); }
 
   .account {
     display: flex;
@@ -831,31 +845,32 @@
     margin-top: var(--s2);
     padding: var(--s2);
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
+    background: var(--bg);
     text-align: left;
     min-width: 0;
   }
-  .account:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+  .account:hover { background: var(--bg-hover); }
   .who { display: flex; flex-direction: column; min-width: 0; }
   .who b, .who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .who small { color: var(--text-faint); font-size: 12px; }
 
-  main { flex: 1; overflow-y: auto; padding: var(--s6); }
+  /* The page: one lighter sheet lying on the frame. Content goes all the way to its edges. */
+  main { flex: 1; min-width: 0; overflow-y: auto; padding: var(--s6); background: var(--bg); border-top-left-radius: 16px; box-shadow: inset 1px 1px 0 var(--border); }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
-  h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
 
   .chips { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s5); }
-  .chip { height: 32px; padding: 0 var(--s3); border-radius: 16px; border: 1px solid var(--border); color: var(--text-dim); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  .chip { height: 32px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--border); color: var(--text-dim); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
   .chip span { color: var(--text-faint); font-weight: 500; }
   .chip:hover { border-color: var(--border-strong); color: var(--text); }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .chip.on span { color: rgb(255 255 255 / 0.75); }
+  .chip.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
+  .chip.on span { color: var(--text-dim); }
   .tools { display: flex; gap: var(--s2); }
 
   /* Library: icon grid on the left, selected instance on the right (Prism style). */
   .libwrap { display: flex; gap: var(--s5); align-items: flex-start; }
   .libmain { flex: 1; min-width: 0; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: var(--s1); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(124px, 45%), 1fr)); gap: var(--s2); }
   .grid + .folder-head, .folder-head + .folder-head { margin-top: var(--s5); }
   .folder-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); padding: 4px 8px 4px 4px; border-radius: var(--radius-sm); color: var(--text-dim); }
   .folder-head:hover { background: var(--bg-hover); color: var(--text); }
@@ -886,7 +901,7 @@
     font-weight: 600;
     pointer-events: none;
   }
-  .error { background: rgb(239 83 80 / 0.1); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); }
+  .error { background: var(--danger-tint); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); }
 
   .overlay { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; }
   .backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); cursor: default; }

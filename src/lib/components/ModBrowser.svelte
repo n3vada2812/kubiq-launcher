@@ -307,7 +307,7 @@
     </button>
   {:else}
     <!-- No target chosen: pick an instance (and version) in the dialog. -->
-    <button class="btn primary" class:small onclick={() => { if (mode === "modpack") return; if (id.startsWith("cf:")) cfAdding = hits.find((h) => h.project_id === id) ?? null; else adding = { id, title, iconUrl, kind: mode }; }}>
+    <button class="btn get" class:small onclick={() => { if (mode === "modpack") return; if (id.startsWith("cf:")) cfAdding = hits.find((h) => h.project_id === id) ?? null; else adding = { id, title, iconUrl, kind: mode }; }}>
       <Icon name="plus" size={16} /> {t("Hinzufügen")}
     </button>
   {/if}
@@ -556,7 +556,7 @@
           {#if mode !== "modpack"}
             {@render modButton(hit.project_id, hit.title, hit.icon_url, true)}
           {:else}
-            <button class="btn small primary" disabled={packInstalling !== null} onclick={() => installNewestPack(hit.project_id)}>
+            <button class="btn small get" disabled={packInstalling !== null} onclick={() => installNewestPack(hit.project_id)}>
               {#if packInstalling === hit.project_id}{packStage}{:else}<Icon name="download" size={16} /> {t("Installieren")}{/if}
             </button>
           {/if}
@@ -580,7 +580,7 @@
 
 <style>
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
-  h1 { margin: 0; font-size: 24px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
   .sub { margin: var(--s1) 0 0; color: var(--text-dim); }
 
   /* Quiet target hint: no box, just text, an optional chip and the 4-block button. */
@@ -601,7 +601,7 @@
   /* Menu radius 14, padding 6 → items 8. */
   .m-item { display: flex; align-items: center; gap: var(--s3); padding: 8px; border-radius: 8px; text-align: left; }
   .m-item:hover { background: var(--bg-hover); }
-  .m-item.on { background: var(--bg-hover); box-shadow: inset 2px 0 0 var(--accent); }
+  .m-item.on { background: var(--selected); color: var(--selected-text); }
   .m-text { display: flex; flex-direction: column; min-width: 0; }
   .m-text b { font-weight: 600; font-size: 13px; }
   .m-text span { font-size: 12px; color: var(--text-dim); }
@@ -631,14 +631,14 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--s3);
-    background: rgb(122 76 240 / 0.14);
+    background: var(--accent-tint);
     color: var(--text);
     padding: var(--s2) var(--s2) var(--s2) var(--s4);
     border-radius: var(--radius);
     margin-bottom: var(--s4);
     white-space: pre-line;
   }
-  .notice.bad { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); }
+  .notice.bad { background: var(--danger-tint); color: var(--danger-text); padding: var(--s3) var(--s4); }
 
   /* Cards in a grid instead of one long list: more mods visible at once. */
   .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); }
@@ -701,15 +701,17 @@
      let the banner shine through. */
   .ico { margin-top: -36px; border-radius: 14px; background: var(--bg-opaque); box-shadow: 0 0 0 4px var(--bg-opaque); line-height: 0; flex-shrink: 0; position: relative; }
   .text { flex: 1; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
-  .card:hover { border-color: var(--border-strong); }
+  .card:hover { background: var(--bg-hover); }
+  .card:hover .get:not(:disabled), .get:focus-visible { background: var(--accent); color: var(--accent-text); }
+  .get:hover:not(:disabled) { background: var(--accent-hover) !important; color: var(--accent-text); }
   .card { cursor: pointer; }
   .tabsrow { display: flex; align-items: flex-start; gap: var(--s2); flex-wrap: wrap; }
-  .mine { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); }
+  .mine { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); margin-bottom: var(--s4); }
   .mine:hover { color: var(--text); }
-  .mine.on { background: var(--accent); border-color: transparent; color: #fff; }
-  .modes { display: inline-flex; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: 999px; padding: 3px; margin-bottom: var(--s4); }
+  .mine.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
+  .modes { display: inline-flex; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: 999px; padding: 3px; margin-bottom: var(--s4); flex-wrap: wrap; }
   .modes button { padding: 6px var(--s4); border-radius: 999px; font-weight: 600; color: var(--text-dim); }
-  .modes button.on { background: var(--accent); color: #fff; }
+  .modes button.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
   .filter-btn { height: 50px; display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s4); border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); font-weight: 600; color: var(--text-dim); }
   .filter-btn:hover, .filter-btn.on { color: var(--text); }
   .filter-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; }

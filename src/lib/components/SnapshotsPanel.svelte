@@ -137,8 +137,8 @@
   .form input:not([type]) { height: 36px; width: 220px; }
   .check { display: inline-flex; gap: var(--s1); align-items: center; color: var(--text-dim); font-size: 13px; white-space: nowrap; }
 
-  .note { background: rgb(122 76 240 / 0.14); padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
+  .note { background: var(--accent-tint); padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
 
   /* A vertical line with a dot per snapshot: reads like a timeline. */
   .timeline { position: relative; padding-left: var(--s5); }

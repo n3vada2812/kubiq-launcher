@@ -264,12 +264,12 @@
   .more .hints { margin-top: var(--s2); }
   .pair { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .repair ul { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-dim); }
-  .label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+  .label { font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
   .name { font-weight: 600; }
   .done { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text-dim); font-size: 13px; }
 
   .hints { margin: 0; padding: 0; list-style: none; color: var(--text-dim); display: flex; flex-direction: column; gap: var(--s1); font-size: 13px; word-break: break-word; }
   .buttons { display: flex; justify-content: flex-end; gap: var(--s2); flex-wrap: wrap; }
-  .err-banner { background: rgb(239 83 80 / 0.1); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); }
+  .err-banner { background: var(--danger-tint); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 </style>

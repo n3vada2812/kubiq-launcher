@@ -345,7 +345,7 @@
 
 <style>
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
-  h1 { margin: 0; font-size: 24px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
   .sub { margin: var(--s1) 0 0; color: var(--text-dim); max-width: 560px; }
   .tools { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .add { display: flex; gap: var(--s2); }
@@ -356,7 +356,7 @@
 
   .layout { display: grid; grid-template-columns: 280px 1fr; gap: var(--s4); height: calc(100dvh - 210px); min-height: 380px; }
   .people { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-right: var(--s1); }
-  h3 { margin: var(--s4) 0 var(--s1); font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  h3 { margin: var(--s4) 0 var(--s1); font-size: 12px; font-weight: 600; color: var(--text-faint); }
   h3:first-child { margin-top: 0; }
   .person { display: flex; align-items: center; gap: var(--s2); padding: 6px 8px; border-radius: 10px; text-align: left; width: 100%; }
   button.person:hover { background: var(--bg-hover); }
@@ -399,7 +399,7 @@
   .meta { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
   .composer { display: flex; gap: var(--s2); padding: var(--s3); border-top: 1px solid var(--border); align-items: flex-end; }
   .composer textarea { flex: 1; resize: none; min-height: 38px; max-height: 140px; field-sizing: content; }
-  .pick { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s2); color: var(--text-faint); }
+  .pick { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s2); color: var(--text-faint); padding: var(--s4); text-align: center; }
 
   .backdrop { position: fixed; inset: 0; background: oklch(0 0 0 / 0.5); display: grid; place-items: center; z-index: 50; }
   .dialog { width: min(440px, 92vw); background: var(--bg-opaque); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--depth-pop); padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); animation: pop 180ms var(--ease-out, ease-out); }

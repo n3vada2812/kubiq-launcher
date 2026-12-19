@@ -123,21 +123,21 @@
     flex-direction: column;
     align-items: center;
     gap: var(--s2);
-    padding: var(--s3) var(--s2) var(--s2);
-    border-radius: var(--radius);
+    padding: var(--s4) var(--s2) var(--s3);
+    border-radius: var(--radius-lg);
     text-align: center;
     cursor: pointer;
     outline: none;
   }
   .item:hover { background: var(--bg-hover); }
-  .item.selected { background: oklch(0.6 0.2 289 / 0.2); }
+  .item.selected { background: var(--selected); }
   .item.picked { box-shadow: inset 0 0 0 2px var(--accent); }
   .item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); }
   :global(html[data-motion="calm"]) .item:active { transform: scale(0.97); }
   :global(html[data-motion="calm"]) .item { transition: background-color 0.12s ease, transform 0.12s var(--ease-out, ease-out); }
 
   /* Concentric corners: item radius minus its padding. */
-  .icon { position: relative; width: 72px; height: 72px; border-radius: calc(var(--radius) - 4px); overflow: hidden; box-shadow: var(--depth); flex: none; }
+  .icon { position: relative; width: 92px; height: 92px; border-radius: 16px; overflow: hidden; box-shadow: var(--depth); flex: none; }
   .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .name {
     max-width: 100%;
@@ -151,9 +151,9 @@
     -webkit-box-orient: vertical;
     word-break: break-word;
   }
-  .flag { position: absolute; right: 3px; bottom: 3px; padding: 1px 6px; border-radius: 6px; background: rgb(12 11 15 / 0.82); font-size: 10.5px; font-weight: 800; line-height: 1.4; }
-  .flag.bad { color: #ff8a80; }
-  .flag.warn { color: var(--warn); }
+  .flag { position: absolute; right: 3px; bottom: 3px; padding: 1px 6px; border-radius: 6px; background: rgb(12 11 15 / 0.82); font-size: 10.5px; font-weight: 800; line-height: 1.4; } /* dark plate in both themes, so fixed light colors */
+  .flag.bad { color: oklch(0.78 0.13 25); }
+  .flag.warn { color: oklch(0.82 0.14 75); }
 
   .shade { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(12 11 15 / 0.55); }
   .ring { width: 34px; height: 34px; transform: rotate(-90deg); }

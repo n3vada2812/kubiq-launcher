@@ -187,7 +187,7 @@
   .head { display: flex; justify-content: space-between; align-items: flex-start; }
   h2 { margin: 0; font-size: 18px; }
   .hint { margin: 0; color: var(--text-dim); font-size: 13px; }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 
   .canvas { position: relative; flex: 1; min-height: 0; background: var(--bg-field); border-radius: var(--radius); overflow: hidden; cursor: grab; user-select: none; }
   .canvas:active { cursor: grabbing; }
@@ -204,5 +204,5 @@
   .info { position: absolute; left: var(--s3); bottom: var(--s3); max-width: 420px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s1); font-size: 13px; cursor: default; }
   .info b { font-family: var(--font-display); font-size: 16px; }
   .info span { color: var(--text-faint); font-weight: 600; margin-right: var(--s1); }
-  .info .bad { color: #ff8a80; }
+  .info .bad { color: var(--danger-text); }
 </style>

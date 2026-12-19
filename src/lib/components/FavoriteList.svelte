@@ -234,7 +234,7 @@
   .m-item span { color: var(--text-faint); }
 
   section { margin-bottom: var(--s5); }
-  h2 { margin: 0 0 var(--s3); font-size: 13px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  h2 { margin: 0 0 var(--s3); font-size: 18px; }
   h2 span { font-weight: 500; margin-left: 4px; }
   .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s3); }
   .fav { display: flex; align-items: center; gap: var(--s3); padding: 10px 12px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); }

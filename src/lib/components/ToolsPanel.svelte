@@ -308,16 +308,16 @@
   .card.wide > .btn { align-self: flex-start; }
   .card { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s4); }
   /* The headline tool gets the purple frame. */
-  .card.feature { border-color: var(--accent); }
+  .card.feature { border-color: var(--border); }
   .card > .btn { align-self: flex-start; }
-  .danger-ghost:hover:not(:disabled) { color: #ff8a80; border-color: rgb(239 83 80 / 0.5); }
+  .danger-ghost:hover:not(:disabled) { color: var(--danger-text); border-color: var(--danger); }
   .card-head { display: flex; gap: var(--s3); }
-  .badge { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius); background: rgb(122 76 240 / 0.18); color: var(--accent-soft); display: grid; place-items: center; }
+  .badge { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius); background: var(--accent-tint); color: var(--accent-soft); display: grid; place-items: center; }
   h3 { margin: 0 0 2px; font-size: 16px; }
   h4 { margin: var(--s3) 0 var(--s1); font-size: 13px; font-family: var(--font-display); }
   .hint { margin: 0; color: var(--text-dim); font-size: 13px; }
   .row { display: flex; gap: var(--s2); flex-wrap: wrap; }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); white-space: pre-line; }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); white-space: pre-line; }
 
   .result { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); margin-bottom: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
   .result p { margin: 0; }
@@ -333,7 +333,7 @@
   .cfg { font-size: 12px; background: var(--bg-hover); padding: 2px var(--s2); border-radius: 4px; color: var(--text-dim); }
 
   .finding { font-size: 13px; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); background: var(--bg-hover); }
-  .finding.danger { background: rgb(239 83 80 / 0.14); color: #ff8a80; }
-  .finding.warn { background: rgb(245 165 36 / 0.12); color: #ffc266; }
+  .finding.danger { background: var(--danger-tint); color: var(--danger-text); }
+  .finding.warn { background: var(--warn-tint); color: var(--warn-text); }
   .finding b { margin-right: var(--s1); }
 </style>

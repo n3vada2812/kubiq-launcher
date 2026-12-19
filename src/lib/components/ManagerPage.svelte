@@ -390,12 +390,13 @@
 
 <style>
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }
-  h1 { margin: 0; font-size: 24px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
   .sub { margin: var(--s1) 0 0; color: var(--text-dim); }
-  .tabs { display: inline-flex; gap: 2px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+  .headright > .btn { order: 1; }
+  .tabs { display: inline-flex; gap: 2px; background: var(--bg-field); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
   /* Tabs radius 12, padding 3 → buttons 9 (concentric). */
   .tabs button { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; font-weight: 600; color: var(--text-dim); }
-  .tabs button.on { background: var(--accent); color: #fff; }
+  .tabs button.on { background: var(--selected); color: var(--selected-text); border-color: transparent; }
 
   .packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s3); }
   .pack { display: flex; flex-direction: column; gap: var(--s3); padding: 14px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -421,7 +422,7 @@
   .xh { display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: 12px; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); }
   .xh.used { border-color: var(--accent); }
   .headright { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
-  h3 { margin: var(--s4) 0 var(--s3); font-size: 13px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  h3 { margin: var(--s5) 0 var(--s3); font-size: 18px; }
   .newx { justify-content: center; min-height: 200px; border-style: dashed; color: var(--text-dim); box-shadow: none; background: transparent; }
   .newx:hover { color: var(--text); border-color: var(--border-strong); }
   .plus { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--bg-hover); }

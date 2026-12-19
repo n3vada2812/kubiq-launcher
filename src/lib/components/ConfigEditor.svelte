@@ -170,7 +170,7 @@
   .files { display: flex; flex-direction: column; gap: 2px; max-height: 70dvh; overflow-y: auto; padding-right: var(--s1); }
   .file { text-align: left; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); display: flex; flex-direction: column; color: var(--text-dim); }
   .file:hover { background: var(--bg-hover); color: var(--text); }
-  .file.on { background: rgb(122 76 240 / 0.18); color: var(--text); }
+  .file.on { background: var(--accent-tint); color: var(--text); }
   .fname { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .folder { font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -181,7 +181,7 @@
   .title { flex: 1; min-width: 160px; }
   h3 { margin: 0; font-size: 18px; }
   .hint { color: var(--text-dim); font-size: 13px; margin: 0; }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s2) var(--s4); border-radius: var(--radius); margin-bottom: var(--s3); }
 
   .list { display: flex; flex-direction: column; gap: var(--s1); }
   .setting { display: flex; gap: var(--s4); align-items: center; background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); }

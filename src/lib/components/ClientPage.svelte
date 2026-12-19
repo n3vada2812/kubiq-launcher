@@ -244,16 +244,16 @@
   <!-- Lunar-style hero: full-width scene, big title, one big Play button. -->
   <!-- Lunar-style hero: full-width picture (newest screenshot or the block landscape), logo and name in
        the middle, one wide Play button with the version glued to it at the bottom. -->
-  <section class="hero">
+  <section class="hero" class:scene={!bg}>
     <div class="bg" aria-hidden="true">
       {#if bg}<img class="shot" src={bg} alt="" />{:else}<HeroScene />{/if}
-      <div class="scrim"></div>
+      {#if bg}<div class="scrim"></div>{/if}
     </div>
     {#if inst}
       <button class="corner" onclick={() => inst && onAdvanced(inst)}><Icon name="tool" size={15} weight={1.6} /> {t("Mods, Welten & mehr")}</button>
     {/if}
     <div class="center">
-      <ClientLogo size={88} />
+      <ClientLogo size={64} />
       <h1 class="title">{t("Kubiq Client")}</h1>
       <p class="facts">{facts}</p>
     </div>
@@ -452,7 +452,7 @@
     flex-direction: column;
     gap: var(--s5);
   }
-  h3 { margin: 0 0 var(--s3); font-size: 15px; color: var(--text-dim); font-weight: 600; }
+  h3 { margin: 0 0 var(--s3); font-size: 18px; }
 
   /* Hero: full-bleed (cancels the page padding), picture behind, content centered. */
   .hero {
@@ -461,7 +461,8 @@
     /* main has --s6 padding, .page --s5: pull out by both so the picture touches the window edges. */
     margin: calc((var(--s5) + var(--s6)) * -1) calc((var(--s5) + var(--s6)) * -1) 0;
     padding-top: calc(56px + var(--s5));
-    min-height: clamp(460px, 74dvh, 820px);
+    border-top-left-radius: 16px;
+    min-height: clamp(480px, 78dvh, 860px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -484,16 +485,21 @@
       linear-gradient(to bottom, oklch(0.12 0.02 292 / 0.35) 0%, oklch(0.12 0.02 292 / 0.15) 35%, oklch(0.12 0.02 292 / 0.75) 80%, var(--bg) 100%);
   }
   .center { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s3); margin-top: auto; text-align: center; }
-  .title { margin: 0; font-size: 56px; line-height: 1; letter-spacing: -0.03em; font-weight: 800; text-shadow: 0 2px 24px oklch(0 0 0 / 0.5); }
-  .facts { margin: 0; color: oklch(0.9 0.02 295); font-size: 14px; text-shadow: 0 1px 8px oklch(0 0 0 / 0.6); }
+  /* Block world: the name stands in the empty sky, nothing behind the letters. */
+  .hero.scene { padding-top: 40px; }
+  .hero.scene .center { margin-top: 0; }
+  .hero.scene .title, .hero.scene .facts { text-shadow: none; }
+  .title { margin: 0; font-size: clamp(48px, 6.4vw, 76px); line-height: 1; letter-spacing: -0.045em; font-weight: 800; text-shadow: 0 2px 24px oklch(0 0 0 / 0.5); }
+  .facts { margin: 0; color: oklch(0.9 0.02 295); font-size: 15px; font-weight: 500; text-shadow: 0 1px 8px oklch(0 0 0 / 0.6); }
   .hero-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s3); margin-top: auto; width: 100%; }
   .friends-here { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: oklch(0.86 0.08 289); font-weight: 600; }
   /* Heads overlap a little, like a stack. */
   .heads { display: flex; }
   .heads :global(canvas), .heads :global(span) { margin-right: -6px; border: 2px solid oklch(0.15 0.012 295); border-radius: 7px; }
   .heads + span { margin-left: 8px; }
-  .launch { display: flex; align-items: stretch; height: 58px; border-radius: 14px; overflow: visible; box-shadow: 0 12px 40px oklch(0 0 0 / 0.45); }
-  /* Solid brand purple, no glow, no lift: it stands out by color alone. */
+  .launch { display: flex; align-items: stretch; height: 60px; border-radius: 16px; overflow: visible; box-shadow: 0 12px 32px oklch(0.1 0.04 292 / 0.55); }
+  /* White on the purple world (or on a screenshot): the one thing here that isn't purple is the
+     one you came for. Purple on purple would disappear. */
   .play {
     position: relative;
     overflow: hidden;
@@ -501,24 +507,25 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 58px;
+    height: 60px;
     min-width: 300px;
     padding: 0 var(--s6);
     border: none;
-    border-radius: 14px 0 0 14px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 18px;
-    font-weight: 700;
+    border-radius: 16px 0 0 16px;
+    background: #fff;
+    color: #1c1338;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     cursor: pointer;
     transition: background 0.15s;
   }
-  .play:hover:not(:disabled) { background: var(--accent-hover); }
+  .play:hover:not(:disabled) { background: #ece6ff; }
   .play:disabled { cursor: default; opacity: 0.85; }
-  .play.stop { background: oklch(0.29 0.03 295); }
+  .play.stop { background: oklch(0.29 0.03 295); color: #fff; }
   .play.stop:hover { background: oklch(0.33 0.035 295); }
   /* Setup progress fills the button itself. */
-  .play .fill { position: absolute; inset: 0 auto 0 0; background: oklch(1 0 0 / 0.16); transition: width 0.3s; }
+  .play .fill { position: absolute; inset: 0 auto 0 0; background: oklch(0.553 0.222 289 / 0.28); transition: width 0.3s; }
   .swap { position: relative; display: grid; place-items: center; }
   .swap-item { grid-area: 1 / 1; display: grid; place-items: center; white-space: nowrap; }
   .swap.label { justify-items: start; }
@@ -528,19 +535,17 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    height: 58px;
+    height: 60px;
     padding: 0 16px;
-    border-radius: 0 14px 14px 0;
-    background: var(--accent-hover);
+    border-radius: 0 16px 16px 0;
+    background: #d9ceff;
     border: none;
-    border-left: 1px solid oklch(0 0 0 / 0.25);
-    color: #fff;
-    color: oklch(0.92 0.01 295);
+    color: #1c1338;
     font-size: 13px;
     cursor: pointer;
   }
-  .version:hover:not(:disabled) { background: oklch(0.62 0.2 289); }
-  .v-value { font-weight: 600; }
+  .version:hover:not(:disabled) { background: #c9b9ff; }
+  .v-value { font-weight: 700; }
   .backdrop { position: fixed; inset: 0; background: none; border: none; cursor: default; z-index: 5; }
   /* This menu opens upward from its button, so it grows out of the bottom-left corner. */
   :global(html[data-motion="calm"]) .menu { transform-origin: bottom right; }
@@ -559,7 +564,7 @@
     box-shadow: var(--depth-pop);
     color: oklch(0.94 0.008 295);
   }
-  .m-head { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: oklch(0.66 0.03 295); }
+  .m-head { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; color: oklch(0.66 0.03 295); }
   .m-note { padding: 0 10px 6px; font-size: 12px; color: oklch(0.6 0.03 295); }
   /* Menu radius 14, padding 6 → items 8 (concentric). */
   .m-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 8px 10px; border-radius: 8px; background: none; border: none; color: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -602,7 +607,7 @@
     padding: 10px;
     text-align: left;
     background: var(--surface-1);
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: 18px;
     box-shadow: var(--highlight);
     cursor: pointer;
@@ -610,7 +615,7 @@
     transition: background 0.15s, border-color 0.15s;
   }
   .world:disabled { opacity: 0.55; }
-  .world:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); }
+  .world:hover:not(:disabled) { background: var(--surface-2); }
   .wicon { width: 46px; height: 46px; flex: none; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); color: var(--accent-soft); }
   .wicon img { width: 100%; height: 100%; image-rendering: pixelated; }
   .wtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -619,7 +624,7 @@
   .wtext .ping { color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
   /* One card, rows split by hairlines: calmer than a grid of feature tiles. */
-  .news { list-style: none; margin: 0; padding: 0; background: var(--surface-1); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--highlight); }
+  .news { list-style: none; margin: 0; padding: 0; background: var(--surface-1); border-radius: 18px; box-shadow: var(--highlight); }
   .news li { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; }
   .news li + li { border-top: 1px solid var(--line); }
   .news b { font-weight: 600; }

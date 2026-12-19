@@ -4,10 +4,15 @@
   // tauri.conf.json). The empty area has data-tauri-drag-region: dragging it moves the window,
   // double-clicking it maximizes, like a normal title bar. The three buttons on the right call
   // the Tauri window API (permissions in src-tauri/capabilities/default.json).
-  import { onDestroy } from "svelte";
+  import { onDestroy, type Snippet } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
 
-  let { title }: { title: string } = $props();
+  let { brand, children }: {
+    /** Left end, as wide as the sidebar: logo + name. */
+    brand?: Snippet;
+    /** Between the brand and the window buttons: search, notifications. */
+    children?: Snippet;
+  } = $props();
 
   const win = getCurrentWindow();
   let maximized = $state(false);
@@ -19,10 +24,8 @@
 </script>
 
 <header class="titlebar" data-tauri-drag-region>
-  <span class="title" data-tauri-drag-region>
-    <b data-tauri-drag-region>{t("Kubiq")}</b>
-    {#if title}<span class="sep" data-tauri-drag-region>/</span><span data-tauri-drag-region>{title}</span>{/if}
-  </span>
+  <div class="brand" data-tauri-drag-region>{@render brand?.()}</div>
+  <div class="mid" data-tauri-drag-region>{@render children?.()}</div>
 
   <div class="controls">
     <button aria-label={t("Minimieren")} title={t("Minimieren")} onclick={() => win.minimize()}>
@@ -43,18 +46,17 @@
 </header>
 
 <style>
+  /* Frame and sidebar share one color without a line between them: one quiet frame around the page. */
   .titlebar {
-    height: 36px;
+    height: 52px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    background: var(--bg-side); /* same as the icon rail, so both read as one frame */
-    border-bottom: 1px solid var(--border);
+    background: var(--bg-side);
     user-select: none;
   }
-  .title { flex: 1; height: 100%; display: flex; align-items: center; gap: var(--s2); padding-left: var(--s4); font-size: 12px; color: var(--text-faint); }
-  .title b { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--text-dim); letter-spacing: 0.02em; }
-  .sep { color: var(--border-strong); }
+  .brand { width: 224px; flex: none; height: 100%; display: flex; align-items: center; padding-left: var(--s3); }
+  .mid { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding-right: var(--s2); }
   .controls { display: flex; height: 100%; }
   .controls button { width: 46px; height: 100%; display: grid; place-items: center; color: var(--text-dim); border-radius: 0; }
   .controls button:hover { background: var(--bg-hover); color: var(--text); }

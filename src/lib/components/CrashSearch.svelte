@@ -282,7 +282,7 @@
   .backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); cursor: default; }
   .dialog { position: relative; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); overflow-y: auto; background: var(--bg-raised); border: 1px solid var(--border); padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
   .head { display: flex; gap: var(--s3); align-items: center; }
-  .badge { width: 44px; height: 44px; border-radius: var(--radius); background: rgb(122 76 240 / 0.18); color: var(--accent-soft); display: grid; place-items: center; }
+  .badge { width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-tint); color: var(--accent-soft); display: grid; place-items: center; }
   h2 { margin: 0; font-size: 18px; }
   p { margin: 0; }
   .hint { color: var(--text-dim); font-size: 13px; margin: 0; }
@@ -299,7 +299,7 @@
   .spinner { width: 20px; height: 20px; border-radius: 5px; border: 3px solid var(--accent); animation: turn 1.1s linear infinite; flex-shrink: 0; }
   @keyframes turn { to { transform: rotate(360deg); } }
   .result { background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s1); }
-  .label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
-  .culprit-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #ff8a80; }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); }
+  .label { font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  .culprit-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--danger-text); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 </style>

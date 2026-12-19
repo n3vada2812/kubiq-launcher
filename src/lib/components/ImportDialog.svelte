@@ -143,7 +143,7 @@
   section { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s4); }
   .list-head { margin-top: var(--s2); }
   .list { display: flex; flex-direction: column; gap: var(--s1); overflow-y: auto; min-height: 0; padding-right: var(--s1); }
-  .source { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; margin: var(--s3) 0 var(--s1); }
+  .source { font-size: 12px; font-weight: 600; color: var(--text-faint); margin: var(--s3) 0 var(--s1); }
   .source:first-child { margin-top: 0; }
   .row { display: flex; align-items: center; gap: var(--s3); background: var(--bg-card); box-shadow: var(--depth); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s2) var(--s3); }
   .info { flex: 1; min-width: 0; }
@@ -156,5 +156,5 @@
   .fill { height: 100%; background: var(--accent); transition: width 0.2s; }
   .fill.indeterminate { animation: slide 1.2s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
-  .err-banner { background: rgb(239 83 80 / 0.1); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); white-space: pre-line; }
+  .err-banner { background: var(--danger-tint); color: var(--danger); padding: var(--s3) var(--s4); border-radius: var(--radius); white-space: pre-line; }
 </style>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kubiq: Minecraft the way it should've shipped</title>
   <meta name="description" content="Mods, modpacks, a client with way more FPS, and friends you can chat with right in the game. Free, open source, and it tells you what's broken before it crashes." />
-  <meta name="theme-color" content="#7a4cf0" />
+  <meta name="theme-color" content="#1c1338" />
   <link rel="icon" href="kubiq.svg" type="image/svg+xml" />
   <!-- Link preview on Discord, WhatsApp, X etc. The image must be an absolute URL. -->
   <meta property="og:type" content="website" />
@@ -19,231 +19,221 @@
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');</script>
   <style>
-    /* Solid and calm, like the launcher: dark surfaces, thin borders, one flat brand color
-       (#7a4cf0). Rules from the owner: no gradients, no blurred lights, no badges above
-       headings, no fade-in on scroll, no emojis, no em dashes, own line icons.
-       Orange and red only appear where they mean what they mean in the mod check. */
+    /* One world, three moods: night (the block world and the dark pages), paper (the tour) and
+       Kubiq purple (the client). Every color is flat. Rules from the owner: no gradients, no
+       glass, no badges above headings, no fade-in on scroll, no emojis, no dots, own line icons.
+       Red only appears where it means what it means in the mod check. */
     @font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
-    /* Colors in OKLCH (lightness, chroma, hue 295 = Kubiq purple): equal L steps look equally far
-       apart, so the surface ladder is even. Borders are white with alpha, so one border works on
-       every surface. The brand purple stays the exact hex. */
     :root {
-      --bg: oklch(0.155 0.013 295); --bg-raised: oklch(0.185 0.016 295); --bg-card: oklch(0.21 0.02 295); --bg-hover: oklch(0.25 0.024 295);
-      --border: oklch(1 0 0 / 0.075); --border-strong: oklch(1 0 0 / 0.14);
-      --text: oklch(0.95 0.006 295); --text-dim: oklch(0.76 0.022 295); --text-faint: oklch(0.67 0.026 295);
-      --accent: #7a4cf0; --accent-hover: oklch(0.6 0.21 289); --accent-soft: oklch(0.79 0.11 292); --accent-tint: oklch(0.25 0.06 293);
-      --warn: oklch(0.78 0.15 70); --danger: oklch(0.67 0.19 25);
-      /* Dark-mode depth: shadows vanish on near-black, so raised things get a faint light top edge. */
-      --depth: inset 0 1px 0 oklch(1 0 0 / 0.05);
-      /* Motion: entrances ease out (react at once, land softly), moves ease in-out, exits ~20 % shorter. */
+      --sky: #1c1338; --night: #141218; --raised: #1e1b24;
+      --line: rgb(255 255 255 / 0.1);
+      --text: #f4f1fa; --dim: #bdb6cb; --faint: #a29bb2;
+      --paper: #ebe5ff; --ink: #1c1338; --ink-dim: #4b4168;
+      --accent: #7a4cf0; --accent-hover: #8a60f6; --soft: #c3b0ff; --moon: #d9ceff; --bad: #ff9a8f;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
       --in: 220ms; --out: 180ms;
-      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
-      --r: 16px; --r-sm: 10px;
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 128px;
     }
     * { box-sizing: border-box; }
-    html { interpolate-size: allow-keywords; background: var(--bg); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    html { interpolate-size: allow-keywords; background: var(--night); color: var(--text); font-family: "Manrope", "Segoe UI", system-ui, sans-serif; font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after, ::details-content { transition: none !important; animation: none !important; } }
-    body { margin: 0; }
+    body { margin: 0; overflow-x: clip; }
     a { color: inherit; }
-    img { display: block; max-width: 100%; }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--s5); }
-    svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-    /* Icon stroke follows the text weight next to it: bold labels get a thicker line. */
-    .btn svg.i, .tab svg.i, .yes svg.i, .panel li svg.i, .list li svg.i { stroke-width: 2.1; }
-    .skip { position: absolute; left: var(--s4); top: -60px; z-index: 20; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; transition: top var(--out) var(--ease-out); }
-    .skip:focus { top: var(--s3); }
-    :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; border-radius: 6px; }
-
-    /* ── top bar ── */
-    header { position: sticky; top: 0; z-index: 10; background: oklch(0.155 0.013 295 / 0.94); border-bottom: 1px solid var(--border); }
-    nav.top { display: flex; align-items: center; justify-content: space-between; height: 68px; }
-    .brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: 19px; text-decoration: none; letter-spacing: -0.01em; }
-    .brand img { width: 30px; height: 30px; }
-    .top-links { display: flex; align-items: center; gap: var(--s5); color: var(--text-dim); font-weight: 600; font-size: 15px; }
-    .top-links a { text-decoration: none; }
-    .top-links a:hover { color: var(--text); }
+    img, video { display: block; max-width: 100%; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--s6); }
+    svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     svg.i.fill { fill: currentColor; stroke: none; }
-    .top-links .dc { display: inline-flex; padding: 4px; }
-    footer .dc { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
-    footer .dc svg.i { width: 15px; height: 15px; }
-    .top-links .btn { padding: 8px 16px; font-size: 14px; }
+    .skip { position: absolute; left: var(--s4); top: -60px; z-index: 20; background: #fff; color: var(--ink); padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none; }
+    .skip:focus { top: var(--s3); }
+    :focus-visible { outline: 3px solid var(--soft); outline-offset: 3px; border-radius: 6px; }
+    h1, h2, h3 { text-wrap: balance; }
+    h2 { font-size: clamp(38px, 5.4vw, 72px); line-height: 1; letter-spacing: -0.045em; margin: 0 0 var(--s5); font-weight: 800; }
+    .sub { color: var(--dim); font-size: clamp(17px, 1.5vw, 20px); margin: 0 0 var(--s6); max-width: 34em; text-wrap: pretty; }
+    section { padding: var(--s9) 0; scroll-margin-top: 64px; }
+
+    /* ── top bar: same color as the sky, so page and bar start as one ── */
+    header { position: sticky; top: 0; z-index: 10; background: var(--sky); }
+    nav.top { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; letter-spacing: -0.03em; }
+    .brand img { width: 30px; height: 30px; }
+    .top-links { display: flex; align-items: center; gap: var(--s5); color: var(--dim); font-weight: 600; font-size: 15px; }
+    .top-links a { text-decoration: none; padding: 8px 0; }
+    .top-links a:hover { color: #fff; }
+    .top-links .dc { display: inline-flex; padding: 8px 2px; }
+    .top-links .btn { padding: 9px 18px; font-size: 15px; border-radius: 12px; }
+    .top-links .btn:hover { color: var(--ink); }
 
     /* ── buttons ── */
-    .btn { display: inline-flex; align-items: center; gap: var(--s2); padding: 14px 22px; border-radius: 12px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text); cursor: pointer; font-family: inherit; transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
-    .btn:hover { border-color: oklch(1 0 0 / 0.22); background: var(--bg-hover); }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 16px; font-weight: 700; font-size: 17px; line-height: 1.3; text-decoration: none; border: 0; background: rgb(255 255 255 / 0.12); color: #fff; cursor: pointer; font-family: inherit; transition: background 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+    .btn:hover { background: rgb(255 255 255 / 0.2); }
     .btn:active { transform: scale(0.97); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn small { font-weight: 600; opacity: 0.75; font-size: 13px; }
+    .btn.primary { background: #fff; color: var(--ink); }
+    .btn.primary:hover { background: var(--moon); }
+    .btn small { font-weight: 600; font-size: 14px; }
+    .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; }
 
-    /* ── hero ── */
-    .hero { text-align: center; padding: var(--s9) 0 var(--s7); }
-    h1 { font-size: clamp(40px, 6vw, 76px); line-height: 1.02; letter-spacing: -0.04em; margin: 0 auto var(--s5); font-weight: 800; max-width: 13em; }
-    h1 em { font-style: normal; color: var(--accent-soft); }
-    .lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--text-dim); margin: 0 auto var(--s6); max-width: 36em; }
-    .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; justify-content: center; }
-    .meta { margin: var(--s4) 0 0; color: var(--text-faint); font-size: 14px; }
-    .meta a { color: var(--text-dim); }
+    /* ── hero: big type in the sky of the block world, the app standing in front ── */
+    .hero { position: relative; background: var(--sky); padding: clamp(40px, 7vh, 76px) 0 0; text-align: center; isolation: isolate; }
+    .hero::after { content: ""; position: absolute; inset: auto 0 0; height: 260px; background: var(--night); z-index: -1; }
+    .world { position: absolute; inset: 0 0 260px; z-index: -1; overflow: hidden; }
+    .world img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+    h1 { font-size: clamp(46px, 7.4vw, 106px); line-height: 0.95; letter-spacing: -0.055em; margin: 0 auto var(--s5); font-weight: 800; max-width: 9.6em; }
+    .lead { font-size: clamp(17px, 1.5vw, 20px); color: #e4dcf6; margin: 0 auto var(--s6); max-width: 31em; text-wrap: balance; font-weight: 500; }
+    .hero .buttons, .cta .buttons { justify-content: center; }
+    .hero .btn:not(.primary), .cta .btn:not(.primary) { background: #3a2c68; }
+    .hero .btn:not(.primary):hover, .cta .btn:not(.primary):hover { background: #4a3a80; }
+    .meta { display: inline-block; margin: var(--s4) 0 0; padding: 4px 12px; border-radius: 10px; background: var(--sky); color: #cdc3e8; font-size: 14px; font-weight: 500; }
     .pop span { display: inline-block; animation: pop var(--in) var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
     @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.85); filter: blur(3px); } }
+    .hero .shot { position: relative; margin: clamp(120px, 20vh, 240px) auto 0; max-width: 1120px; }
+    .shot { border-radius: 18px; background: var(--raised); overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 40px 80px rgb(10 5 25 / 0.5); }
+    .shot img, .shot video { width: 100%; height: auto; }
+    .pause { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+    .pause path:last-child, .pause.off path:first-child { display: none; }
+    .pause.off path:last-child { display: inline; }
+    .js .panel .shot img, .js .run .shot img { opacity: 0; filter: blur(6px); transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out); }
+    .js .shot.loaded img { opacity: 1 !important; filter: none !important; }
 
-    /* Screenshot on a flat purple plate. The plate is solid brand color with a block grid
-       drawn on top (lines only, still no gradient). */
-    /* Concentric corners: inner radius = outer radius minus the padding between them. */
-    .stage { --rad: 28px; --pad: var(--s7); position: relative; margin-top: var(--s7); padding: var(--pad) var(--pad) 0; border-radius: var(--rad); background-color: var(--accent); overflow: hidden;
-      background-image: linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
-      background-size: 48px 48px; background-position: center top; }
-    .shot { border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-card); box-shadow: var(--depth), 0 30px 80px oklch(0 0 0 / 0.5); overflow: hidden; }
-    .stage .shot { --r-in: max(8px, calc(var(--rad) - var(--pad))); border-radius: var(--r-in) var(--r-in) 0 0; border-bottom: 0; }
-    .shot img, .shot video { display: block; width: 100%; height: auto; }
-    /* Skeleton, then reveal: until a screenshot has loaded its frame pulses quietly; the picture
-       then comes in sharp from a light blur. Only with JS (otherwise images just show). */
-    .js .shot:not(.loaded) { animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
-    .js .shot img { opacity: 0; filter: blur(6px); transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out); }
-    .js .shot.loaded img { opacity: 1; filter: none; }
+    /* ── mod check: a tower of mods with one block missing. Press the button, it drops in. ── */
+    .check { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8); align-items: center; }
+    .tower { width: 100%; max-width: 520px; height: auto; margin: 0 auto; display: block; overflow: visible; }
+    .tower text { font-weight: 800; font-size: 25px; letter-spacing: -0.02em; text-anchor: middle; }
+    .tower .up { transform: translateY(-22px) rotate(-2.5deg); transform-origin: 260px 300px; transition: transform 420ms var(--ease-in-out); }
+    .tower .api { opacity: 0; transform: translate(150px, -40px); transition: transform 420ms var(--ease-out), opacity 160ms var(--ease-out); }
+    .tower .gap { transition: opacity 160ms; }
+    .fixed .tower .up { transform: none; transition-delay: 240ms; }
+    .fixed .tower .api { opacity: 1; transform: none; }
+    .fixed .tower .gap { opacity: 0; }
+    .verdict { margin: 0 0 var(--s6); padding: var(--s5); border-radius: 22px; background: var(--raised); }
+    .verdict p { margin: 0 0 var(--s4); font-size: 21px; line-height: 1.35; font-weight: 700; letter-spacing: -0.015em; color: var(--bad); min-height: 2.7em; text-wrap: balance; }
+    .fixed .verdict p { color: var(--text); }
+    .verdict .btn { background: var(--accent); }
+    .verdict .btn:hover { background: #6b3fdc; }
+    .fixed .verdict .btn { background: rgb(255 255 255 / 0.12); }
+    .states { margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: var(--s5); font-size: 16px; }
+    .states > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; padding: 12px 0; border-top: 1px solid var(--line); }
+    .states dt { font-weight: 800; }
+    .states dd { margin: 0; color: var(--dim); }
 
-    /* ── latest news (filled from the friends server; stays hidden if it can't be reached) ── */
-    .news-row { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 380px)); justify-content: center; gap: var(--s5); margin: 0 0 var(--s7); text-align: left; }
-    .news-row a { display: block; color: inherit; text-decoration: none; }
-    .news-row .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); transition: border-color 150ms var(--ease-out); }
-    .news-row .pic.art { position: relative; overflow: hidden; background-color: var(--accent);
-      background-image: linear-gradient(oklch(1 0 0 / 0.08) 2px, transparent 2px), linear-gradient(90deg, oklch(1 0 0 / 0.08) 2px, transparent 2px); background-size: 28px 28px; }
-    .news-row .pic.art span { position: absolute; left: 7%; bottom: 9%; color: #fff; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; }
-    .news-row a:hover .pic { border-color: var(--border-strong); }
-    .news-row a:hover h3 { color: var(--accent-soft); }
-    .news-row h3 { margin: var(--s3) 0 var(--s1); font-size: 18px; line-height: 1.3; transition: color 150ms var(--ease-out); }
-    .news-row p { margin: 0 0 var(--s1); color: var(--text-dim); font-size: 15px; }
-    .news-row time { color: var(--text-faint); font-size: 14px; }
-    @media (max-width: 860px) { .news-row { grid-template-columns: 1fr; } }
-    @keyframes pulse { to { background: var(--bg-hover); } }
-
-    /* ── sections ── */
-    section { padding: var(--s9) 0; }
-    section + section { border-top: 1px solid var(--border); }
-    section, .hero { scroll-margin-top: 68px; }
-    h2 { font-size: clamp(30px, 3.8vw, 48px); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 var(--s4); font-weight: 800; }
-    .sub { color: var(--text-dim); font-size: 18px; margin: 0 0 var(--s7); max-width: 36em; }
-    .center { text-align: center; }
-    .center .sub { margin-left: auto; margin-right: auto; }
-
-    /* ── mod check ── */
-    .split { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: var(--s8); align-items: center; }
-    .states { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s2); }
-    .states li { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg-raised); border: 1px solid var(--border); box-shadow: var(--depth); color: var(--text-dim); font-size: 15px; }
-    .states b { color: var(--text); }
-    .quote { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
-    .quote small { display: block; color: var(--text-faint); font-weight: 600; font-size: 13px; margin-top: var(--s1); }
-
-    /* ── tour (tabs with real screenshots) ── */
-    .tabs { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; margin-bottom: var(--s5); }
-    .tab { flex: none; display: inline-flex; align-items: center; gap: var(--s2); padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: background 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+    /* ── tour on paper: dark app pictures pop on a light page ── */
+    #tour { background: var(--paper); color: var(--ink); }
+    #tour :focus-visible { outline-color: var(--accent); }
+    #tour .sub { color: var(--ink-dim); }
+    .tabs { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s5); }
+    .tab { flex: none; padding: 11px 20px; border-radius: 999px; border: 0; background: rgb(28 19 56 / 0.08); color: var(--ink); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; transition: background 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out); }
     .tab:active { transform: scale(0.97); }
-    .tab:hover { color: var(--text); border-color: var(--border-strong); }
-    .tab[aria-selected="true"] { background: var(--accent-tint); color: var(--text); border-color: oklch(0.79 0.11 292 / 0.35); }
-    .tab svg.i { width: 18px; height: 18px; }
-    .panel { display: grid; grid-template-columns: 1fr 300px; gap: var(--s6); align-items: center; }
+    .tab:hover { background: rgb(28 19 56 / 0.16); }
+    .tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+    .tab:focus-visible { border-radius: 999px; }
     .panel[hidden] { display: none; }
-    /* The new panel slides in from the side of the tab you clicked, its list rows follow 30 ms apart. */
+    .panel .shot { box-shadow: 0 30px 70px rgb(60 30 140 / 0.3); }
     .panel.enter .shot { animation: slide-in var(--in) var(--ease-out); }
-    .panel.enter h3, .panel.enter p, .panel.enter li { animation: rise var(--in) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
     @keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 24px)); } }
-    @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-    .panel h3 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 var(--s3); }
-    .panel p { color: var(--text-dim); margin: 0 0 var(--s4); }
-    .panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s2); color: var(--text-dim); font-size: 15px; }
-    .panel li { display: flex; gap: var(--s2); align-items: flex-start; }
-    .panel li svg.i { width: 18px; height: 18px; color: var(--accent-soft); margin-top: 3px; }
+    .say { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--s4) var(--s8); margin-top: var(--s6); }
+    .say h3 { font-size: clamp(26px, 2.8vw, 38px); line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 var(--s3); font-weight: 800; }
+    .say p { margin: 0; color: var(--ink-dim); max-width: 28em; }
+    .say ul { margin: 0; padding: 0; list-style: none; font-weight: 600; }
+    .say li { padding: 12px 0; border-top: 1px solid rgb(28 19 56 / 0.16); }
+    .say li:first-child { border-top: 0; }
 
-    /* ── features ── */
-    /* A plain two-column list with dividers, not a wall of icon boxes. */
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: var(--s7); }
-    .card { padding: var(--s5) 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: 28px 1fr; column-gap: var(--s3); }
-    .card svg.i { grid-row: span 2; width: 20px; height: 20px; color: var(--text-dim); margin-top: 2px; }
-    .card h3 { margin: 0 0 var(--s2); font-size: 17px; letter-spacing: -0.01em; }
-    .card p { margin: 0; color: var(--text-dim); font-size: 15px; }
+    /* ── small stuff: just words, no icon boxes ── */
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s7) var(--s6); margin-top: var(--s7); }
+    .grid h3 { margin: 0 0 var(--s2); font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+    .grid p { margin: 0; color: var(--dim); font-size: 16px; }
 
     /* ── comparison ── */
-    .tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-raised); box-shadow: var(--depth); }
-    /* Masked edges: when the table scrolls sideways (phones), the side with more content fades out. */
+    #compare { padding-top: 0; scroll-margin-top: 110px; }
+    .tablewrap { overflow-x: auto; border-radius: 22px; background: var(--raised); }
     .tablewrap.more-r { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
     .tablewrap.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
     .tablewrap.more-l:not(.more-r) { mask-image: linear-gradient(to right, transparent, #000 40px); }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 15px; }
-    th, td { padding: var(--s4) var(--s5); text-align: center; border-bottom: 1px solid var(--border); }
-    tr:last-child td { border-bottom: 0; }
-    th:first-child, td:first-child { text-align: left; color: var(--text-dim); font-weight: 600; }
-    /* On narrow screens the table scrolls sideways; the row names stay put. */
-    tbody th, thead th:first-child { position: sticky; left: 0; background: var(--bg-raised); }
-    thead th:first-child { background: var(--bg-card); }
-    thead th { font-size: 14px; font-weight: 800; color: var(--text); background: var(--bg-card); }
-    thead th.us { color: #fff; background: var(--accent); }
-    td.us { background: var(--accent-tint); }
-    .yes, .no, .part { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
-    .yes { color: var(--text); } .yes svg.i { color: var(--accent-soft); width: 18px; height: 18px; }
-    .no { color: var(--text-faint); font-weight: 600; }
-    .part { color: var(--text-dim); font-weight: 600; }
-    .fine { color: var(--text-faint); font-size: 13px; margin: var(--s3) 0 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 16px; }
+    th, td { padding: 18px var(--s5); text-align: center; border-top: 1px solid var(--line); }
+    thead th { border-top: 0; font-size: 16px; font-weight: 800; }
+    tbody th { text-align: left; font-weight: 600; }
+    tbody th, thead th:first-child { position: sticky; left: 0; background: var(--raised); }
+    .us { background: var(--accent); color: #fff; border-color: rgb(255 255 255 / 0.2); }
+    .yes { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .no { color: var(--faint); }
+    .fine { color: var(--faint); font-size: 14px; margin: var(--s4) 0 0; }
 
-    /* ── client ── */
-    .list { margin: 0 0 var(--s5); padding: 0; list-style: none; display: grid; gap: var(--s3); }
-    .list li { display: flex; gap: var(--s3); align-items: flex-start; color: var(--text-dim); }
-    .list li svg.i { color: var(--accent-soft); margin-top: 3px; width: 18px; height: 18px; }
-    .list li b { color: var(--text); }
-    .other { color: var(--text-dim); font-size: 15px; margin: 0; }
-    .other a { color: var(--accent-soft); }
-    /* A chevron that grows a stem on hover (› becomes →): says "this goes somewhere". */
-    .go { display: inline-flex; align-items: center; gap: 2px; color: var(--accent-soft); font-weight: 700; text-decoration: none; }
+    /* ── client: Kubiq purple from edge to edge, the app runs out of the page ── */
+    #client { background: var(--accent); color: #fff; overflow: hidden; }
+    #client :focus-visible { outline-color: #fff; }
+    #client .sub { color: #fff; }
+    .run { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: var(--s8); align-items: center; }
+    .run .shot { width: max(760px, 62vw); box-shadow: 0 30px 80px rgb(28 10 90 / 0.5); }
+    .list { margin: 0 0 var(--s6); padding: 0; list-style: none; }
+    .list li { padding: 14px 0; border-top: 1px solid rgb(255 255 255 / 0.28); line-height: 1.5; }
+    .list b { display: block; font-size: 18px; letter-spacing: -0.01em; }
+    .other { font-size: 16px; margin: 0; }
+    .go { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
     .go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
     .go .stem { transform: scaleX(0); transform-origin: 18px 12px; transition: transform var(--out) var(--ease-out); }
     .go .tip { transform: translateX(-4px); transition: transform var(--out) var(--ease-out); }
-    .go:hover .stem, .go:focus-visible .stem { transform: none; transition-duration: var(--in); }
-    .go:hover .tip, .go:focus-visible .tip { transform: none; transition-duration: var(--in); }
-    .more { text-align: center; margin: var(--s6) 0 0; }
+    .go:is(:hover, :focus-visible) :is(.stem, .tip) { transform: none; transition-duration: var(--in); }
+
+    /* ── latest news (filled from the friends server; stays hidden if it can't be reached) ── */
+    #latest-news { padding-bottom: 0; }
+    .news-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s6); }
+    .news-head h2 { margin: 0; }
+    .news-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s5); }
+    .news-row a { display: block; text-decoration: none; }
+    .news-row .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; background: var(--raised); }
+    .news-row .pic.art { position: relative; overflow: hidden; background: var(--accent); }
+    .news-row .pic.art span { position: absolute; left: 7%; bottom: 9%; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; }
+    .news-row h3 { margin: var(--s4) 0 var(--s1); font-size: 21px; line-height: 1.25; letter-spacing: -0.02em; transition: color 150ms var(--ease-out); }
+    .news-row a:hover h3 { color: var(--soft); }
+    .news-row p { margin: 0 0 var(--s1); color: var(--dim); font-size: 16px; }
+    .news-row time { color: var(--faint); font-size: 14px; }
 
     /* ── faq ── */
-    .faq { max-width: 780px; margin: 0 auto; }
-    details { border-bottom: 1px solid var(--border); }
-    summary { cursor: pointer; list-style: none; padding: var(--s5) 0; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); }
+    .faq { display: grid; grid-template-columns: 1fr 1.7fr; gap: var(--s8); align-items: start; }
+    .faq h2 { position: sticky; top: 108px; }
+    details { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; list-style: none; padding: 22px 0; font-weight: 700; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); }
+    summary:hover { color: var(--soft); }
     summary::-webkit-details-marker { display: none; }
     details::details-content { block-size: 0; overflow: hidden; transition: block-size var(--out) var(--ease-out), content-visibility var(--out) allow-discrete; }
     details[open]::details-content { block-size: auto; transition-duration: var(--in); }
-    .pm { position: relative; width: 20px; height: 20px; flex: none; color: var(--text-faint); }
+    .pm { position: relative; width: 20px; height: 20px; flex: none; }
     .pm svg { position: absolute; inset: 0; transition: opacity var(--out) var(--ease-out), filter var(--out) var(--ease-out), transform var(--out) var(--ease-out); }
     .pm .m, details[open] .pm .p { opacity: 0; filter: blur(3px); transform: scale(0.6) rotate(90deg); }
     details[open] .pm .m { opacity: 1; filter: none; transform: none; }
-    summary:hover .pm { color: var(--text-dim); }
-    details p { margin: 0 0 var(--s5); color: var(--text-dim); }
-    details a { color: var(--accent-soft); }
+    details p { margin: 0 0 var(--s5); color: var(--dim); max-width: 40em; }
+    details a, .fine a { color: var(--soft); }
+    code { font-size: 0.92em; overflow-wrap: anywhere; }
 
-    /* ── closing call ── */
-    .cta { text-align: center; padding: var(--s8) var(--s6); border-radius: 24px; background: var(--accent); }
-    .cta h2 { margin-bottom: var(--s3); color: #fff; }
-    .cta p { color: rgb(255 255 255 / 0.82); margin: 0 0 var(--s6); font-size: 18px; }
-    .cta .btn.primary { background: #fff; border-color: #fff; color: #1a1030; }
-    .cta .btn.primary:hover { background: #ece6ff; }
-    .cta .btn:not(.primary) { background: transparent; border-color: rgb(255 255 255 / 0.4); color: #fff; }
-    .cta .btn:not(.primary):hover { background: rgb(255 255 255 / 0.1); }
+    /* ── goodbye: back in the block world ── */
+    .cta { position: relative; background: var(--sky); text-align: center; padding: var(--s9) 0 clamp(300px, 34vw, 520px); isolation: isolate; overflow: hidden; }
+    .cta .world { inset: 0; }
+    .cta h2 { max-width: 10em; margin-left: auto; margin-right: auto; }
 
-    footer { border-top: 1px solid var(--border); padding: var(--s6) 0; color: var(--text-faint); font-size: 13px; }
-    footer .wrap { display: flex; justify-content: space-between; gap: var(--s5); flex-wrap: wrap; }
-    footer a { text-decoration: none; }
+    footer { padding: var(--s6) 0; color: var(--faint); font-size: 14px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: var(--s4) var(--s6); flex-wrap: wrap; }
+    footer nav { display: flex; gap: 0 var(--s5); flex-wrap: wrap; }
+    footer a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
     footer a:hover { color: var(--text); }
+    footer svg.i { width: 15px; height: 15px; }
 
     @media (max-width: 1000px) {
+      .check, .run, .faq { grid-template-columns: minmax(0, 1fr); gap: var(--s7); }
+      .faq h2 { position: static; }
+      .grid { grid-template-columns: 1fr 1fr; }
 
-      .split { grid-template-columns: 1fr; gap: var(--s6); }
-      .panel { grid-template-columns: 1fr; }
       .top-links a:not(.btn):not(.dc) { display: none; }
+      .tower { max-width: 420px; }
     }
     @media (max-width: 620px) {
-      section { padding: var(--s8) 0; }
-      .hero { padding: var(--s8) 0 var(--s5); }
-      .stage { --rad: 24px; --pad: var(--s4); }
-      .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--s5)); margin-right: calc(-1 * var(--s5)); padding: 0 var(--s5);
-        mask-image: linear-gradient(to right, transparent, #000 var(--s5), #000 calc(100% - var(--s5)), transparent); }
-      .grid { grid-template-columns: 1fr; }
-      .cta { padding: var(--s7) var(--s5); }
+      :root { --s9: 88px; }
+      .wrap { padding: 0 20px; }
+      .hero::after { height: 120px; }
+      .hero .world { inset-block-end: 120px; }
+      .hero .shot { margin-top: 170px; border-radius: 10px; }
+      .say, .grid, .states { grid-template-columns: 1fr; }
+      .grid { gap: var(--s6); }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 4px 20px; }
+      .cta { padding-bottom: 280px; }
     }
   </style>
 </head>
@@ -259,21 +249,6 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
-    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.5-3 8-7 9.5-4-1.5-7-5-7-9.5V6z"/></symbol>
-    <symbol id="i-import" viewBox="0 0 24 24"><path d="M4 14v5h16v-5M12 4v10M8 10l4 4 4-4"/></symbol>
-    <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
-    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></symbol>
-    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></symbol>
   </svg>
 
   <header>
@@ -285,7 +260,6 @@
           <a href="#tour">Tour</a>
           <a href="#compare">Compare</a>
           <a href="#client">Kubiq Client</a>
-          <a href="#faq">FAQ</a>
           <a href="/news">News</a>
           <a href="/friends">Friends</a>
           <a class="dc" href="https://discord.gg/PEAd7HHPyw" target="_blank" rel="noopener" aria-label="Kubiq on Discord" title="Discord"><svg class="i fill"><use href="#i-discord"/></svg></a>
@@ -297,103 +271,98 @@
   </header>
 
   <main id="main">
-    <div class="wrap">
-      <div class="hero">
-        <h1>Minecraft the way it <em>should've</em> shipped.</h1>
-        <p class="lead">
-          Mods, modpacks, your own client with way more FPS, and your friends right there in the game.
-          Kubiq even tells you what's broken before it crashes. Free, open source, and made by a player who was done juggling five apps.
-        </p>
-        <!-- download.js below swaps the order on Linux and fills in the version. -->
+    <div class="hero">
+      <div class="world" aria-hidden="true"><img src="scene.svg" alt="" width="1600" height="900" /></div>
+      <div class="wrap">
+        <h1>Minecraft the way it should've shipped.</h1>
+        <p class="lead">Mods, modpacks, a client with way more FPS, and your friends right there in the game. Kubiq even tells you what's broken before it crashes.</p>
+        <!-- The script below swaps the order on Linux and fills in the version. -->
         <div class="buttons" id="dl-buttons">
           <!-- Stable name: release.ps1 copies every new installer here (the auto-updater uses updates/). -->
           <a class="btn primary" id="dl-win" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
           <a class="btn" id="dl-linux" href="/download/linux"><svg class="i"><use href="#i-download"/></svg> Linux <small>AppImage</small></a>
         </div>
-        <p class="meta"><span id="dl-version">Free</span> · Windows 10, 11 and Linux · Needs Minecraft: Java Edition · <a href="https://github.com/n3vada2812/kubiq-launcher">Open source</a></p>
-
-        <div class="stage">
-          <div class="shot"><video id="demo" autoplay muted loop playsinline preload="auto" width="1600" height="1014" poster="shots/demo-poster.webp" aria-label="Kubiq in action: the mod check finds a missing dependency, one click fixes it, then a search for Sodium in Discover"><source src="shots/demo.mp4" type="video/mp4" /></video></div>
+        <p class="meta"><span id="dl-version">Windows and Linux</span>, free and <a href="https://github.com/n3vada2812/kubiq-launcher">open source</a>, needs Minecraft: Java Edition</p>
+        <div class="shot">
+          <video id="demo" autoplay muted loop playsinline preload="auto" width="1600" height="1014" poster="shots/demo-poster.webp" aria-label="Kubiq in action: the mod check finds a missing dependency, one click fixes it, then a search for Sodium in Discover"><source src="shots/demo.mp4" type="video/mp4" /></video>
+          <button class="btn pause" id="pause" aria-label="Pause the video"><svg class="i fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/><path d="M8 5l11 7-11 7z"/></svg></button>
         </div>
       </div>
     </div>
 
     <section id="mod-check">
-      <div class="wrap split">
+      <div class="wrap check" id="check">
+        <svg class="tower" viewBox="0 0 520 560" role="img" aria-label="A tower of blocks, each one a mod. The Fabric API block is missing until you press the button.">
+          <g transform="translate(260 400)"><g><path fill="#463a68" d="M-170 0L0 85V149L-170 64Z"/><path fill="#332950" d="M170 0L0 85V149L170 64Z"/><path fill="#5a4c80" d="M0 -85L170 0L0 85L-170 0Z"/><text transform="matrix(1 .5 0 1 -170 0)" x="85" y="41" fill="#fff">Minecraft</text></g></g>
+          <g transform="translate(260 336)"><g><path fill="#6d5d9c" d="M-170 0L0 85V149L-170 64Z"/><path fill="#51437c" d="M170 0L0 85V149L170 64Z"/><path fill="#8b7bb8" d="M0 -85L170 0L0 85L-170 0Z"/><text transform="matrix(1 .5 0 1 -170 0)" x="85" y="41" fill="#fff">Fabric</text></g></g>
+          <g class="gap" transform="translate(260 272)"><path fill="#ff9a8f" fill-opacity=".14" stroke="#ff9a8f" stroke-width="3" stroke-dasharray="10 8" stroke-linejoin="round" d="M0 -85L170 0V64L0 149L-170 64V0Z"/><path fill="none" stroke="#ff9a8f" stroke-width="3" stroke-dasharray="10 8" d="M-170 0L0 85L170 0M0 85V149"/></g>
+          <g transform="translate(260 272)"><g class="api"><path fill="#c3b0ff" d="M-170 0L0 85V149L-170 64Z"/><path fill="#a48be8" d="M170 0L0 85V149L170 64Z"/><path fill="#e6defc" d="M0 -85L170 0L0 85L-170 0Z"/><text transform="matrix(1 .5 0 1 -170 0)" x="85" y="41" fill="#1c1338">Fabric API</text></g></g>
+          <g class="up">
+            <g transform="translate(260 208)"><g><path fill="#7a4cf0" d="M-170 0L0 85V149L-170 64Z"/><path fill="#5f37c8" d="M170 0L0 85V149L170 64Z"/><path fill="#9a76ff" d="M0 -85L170 0L0 85L-170 0Z"/><text transform="matrix(1 .5 0 1 -170 0)" x="85" y="41" fill="#fff">Create</text></g></g>
+            <g transform="translate(260 144)"><g><path fill="#7f57ee" d="M-170 0L0 85V149L-170 64Z"/><path fill="#6a43d6" d="M170 0L0 85V149L170 64Z"/><path fill="#b08fff" d="M0 -85L170 0L0 85L-170 0Z"/><text transform="matrix(1 .5 0 1 -170 0)" x="85" y="41" fill="#fff">Sodium</text></g></g>
+          </g>
+        </svg>
         <div>
-          <h2>The mod check</h2>
-          <p class="sub">Most launchers just start the game and hope for the best. Kubiq checks first: loader, Minecraft version, dependencies, Java, known conflicts, even two mods messing with the same code.</p>
-          <ul class="states">
-            <li><b>Good to go.</b> Got everything it needs.</li>
-            <li><b>Might act up.</b> Known to clash, or two mods touch the same thing.</li>
-            <li><b>Won't start.</b> Something's missing or the wrong version. Usually one click sorts it.</li>
-            <li><b>No idea.</b> The jar doesn't say what it is, so Kubiq looks it up on Modrinth.</li>
-          </ul>
-          <p class="quote">"Create needs Fabric API, but Fabric API is switched off."<small>Real message from the mod check. Hit the button next to it and it's fixed.</small></p>
+          <h2>One missing block and it all falls over.</h2>
+          <p class="sub">Most launchers just start the game and hope for the best. Kubiq checks every mod first: loader, version, dependencies, Java, known conflicts.</p>
+          <div class="verdict">
+            <p id="verdict" aria-live="polite">"Create needs Fabric API, but Fabric API is turned off."</p>
+            <button class="btn" id="fix">Switch on Fabric API</button>
+          </div>
+          <dl class="states">
+            <div><dt>Good to go</dt><dd>Got everything it needs.</dd></div>
+            <div><dt>Might act up</dt><dd>Known to clash, or two mods touch the same thing.</dd></div>
+            <div><dt>Won't start</dt><dd>Something's missing. Usually one click sorts it.</dd></div>
+            <div><dt>No idea</dt><dd>The jar doesn't say what it is, so Kubiq looks it up.</dd></div>
+          </dl>
         </div>
-        <div class="shot"><img src="shots/mods.webp" width="1200" height="760" alt="The mods tab of an instance: the mod check found two mods that need Fabric API, with a button to switch it on" loading="lazy" /></div>
       </div>
     </section>
 
     <section id="tour">
       <div class="wrap">
-        <div class="center">
-          <h2>Take a look</h2>
-          <p class="sub">Real screenshots, current version, nothing faked.</p>
-        </div>
+        <h2>Take a look around.</h2>
+        <p class="sub">Straight out of the app.</p>
         <div class="tabs" role="tablist" aria-label="Parts of the launcher">
-          <button class="tab" role="tab" aria-selected="true" aria-controls="p-discover" id="t-discover"><svg class="i"><use href="#i-search"/></svg>Discover</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="p-new" id="t-new"><svg class="i"><use href="#i-plus"/></svg>New instance</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="p-time" id="t-time"><svg class="i"><use href="#i-clock"/></svg>Time machine</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="p-tools" id="t-tools"><svg class="i"><use href="#i-sliders"/></svg>Tools</button>
+          <button class="tab" role="tab" aria-selected="true" aria-controls="p-library" id="t-library">Library</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-discover" id="t-discover">Discover</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-new" id="t-new">New instance</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-time" id="t-time">Time machine</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-tools" id="t-tools">Tools</button>
         </div>
-
-        <div class="panel" role="tabpanel" id="p-discover" aria-labelledby="t-discover">
-          <div class="shot"><img src="shots/discover.webp" width="1200" height="760" alt="Searching mods on Modrinth inside Kubiq" loading="lazy" /></div>
-          <div>
-            <h3>Mods, modpacks, shaders</h3>
-            <p>Search Modrinth and CurseForge in one spot. Only stuff that actually fits your version and loader shows up.</p>
-            <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Dependencies get installed for you</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Tested on a copy first, Kubiq asks before it breaks anything</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Save favorites and build your own packs to share</li>
-            </ul>
+        <div class="panel" role="tabpanel" id="p-library" aria-labelledby="t-library">
+          <div class="shot"><img src="shots/library.webp" width="1920" height="1200" alt="The library: instances as little block islands, the picked one with a big Play button on the right" loading="lazy" /></div>
+          <div class="say">
+            <div><h3>Your whole library, one click away</h3><p>Every instance gets its own little block island. Pick one, hit Play.</p></div>
+            <ul><li>Folders, your own pictures, Ctrl+K to jump anywhere</li><li>Play time, servers you joined, your day streak</li><li>Drag .jar files right onto an instance</li></ul>
+          </div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-discover" aria-labelledby="t-discover" hidden>
+          <div class="shot"><img src="shots/discover.webp" width="1920" height="1200" alt="Searching mods on Modrinth inside Kubiq" loading="lazy" /></div>
+          <div class="say">
+            <div><h3>Mods, modpacks, shaders</h3><p>Search Modrinth and CurseForge in one spot. Only stuff that fits your version and loader shows up.</p></div>
+            <ul><li>Dependencies get installed for you</li><li>Tested on a copy first, Kubiq asks before it breaks anything</li><li>Save favorites and build your own packs to share</li></ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-new" aria-labelledby="t-new" hidden>
-          <div class="shot"><img src="shots/new.webp" width="1200" height="760" alt="Creating a new instance in Kubiq" loading="lazy" /></div>
-          <div>
-            <h3>New instance in seconds</h3>
-            <p>Pick a version, pick a loader, done. Kubiq grabs the right Java on its own.</p>
-            <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Vanilla, Fabric, Quilt, Forge and NeoForge</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Optional FPS pack, untick whatever you don't want</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Or bring your stuff over from Modrinth App, Prism, MultiMC, CurseForge</li>
-            </ul>
+          <div class="shot"><img src="shots/new.webp" width="1920" height="1200" alt="Creating a new instance in Kubiq" loading="lazy" /></div>
+          <div class="say">
+            <div><h3>New instance in seconds</h3><p>Pick a version, pick a loader, done. Kubiq grabs the right Java on its own.</p></div>
+            <ul><li>Vanilla, Fabric, Quilt, Forge and NeoForge</li><li>Optional FPS pack, untick whatever you don't want</li><li>Bring your stuff over from Modrinth App, Prism, MultiMC, CurseForge</li></ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-time" aria-labelledby="t-time" hidden>
-          <div class="shot"><img src="shots/time.webp" width="1200" height="760" alt="Snapshots of an instance in the time machine" loading="lazy" /></div>
-          <div>
-            <h3>Ctrl+Z for modpacks</h3>
-            <p>Before updates, removals and crash searches Kubiq saves a snapshot. Messed up? One click and it's back.</p>
-            <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Updates that would break stuff get held back</li>
-              <li><svg class="i"><use href="#i-check"/></svg>World backups as zip, restoring never overwrites anything</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Mod profiles to swap between sets of mods</li>
-            </ul>
+          <div class="shot"><img src="shots/time.webp" width="1920" height="1200" alt="Snapshots of an instance in the time machine" loading="lazy" /></div>
+          <div class="say">
+            <div><h3>Ctrl+Z for modpacks</h3><p>Before updates, removals and crash searches Kubiq saves a snapshot. Messed up? One click and it's back.</p></div>
+            <ul><li>Updates that would break stuff get held back</li><li>World backups as zip, restoring never overwrites anything</li><li>Mod profiles to swap between sets of mods</li></ul>
           </div>
         </div>
         <div class="panel" role="tabpanel" id="p-tools" aria-labelledby="t-tools" hidden>
-          <div class="shot"><img src="shots/tools.webp" width="1200" height="760" alt="Tools of an instance: crash search, server generator and more" loading="lazy" /></div>
-          <div>
-            <h3>Tools for huge modpacks</h3>
-            <p>When something still goes wrong, Kubiq helps you figure out why.</p>
-            <ul>
-              <li><svg class="i"><use href="#i-check"/></svg>Crash search hunts down the guilty mod by itself</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Turn an instance into a server, client-only mods get left out</li>
-              <li><svg class="i"><use href="#i-check"/></svg>Compare modpacks, see what depends on what, edit configs</li>
-            </ul>
+          <div class="shot"><img src="shots/tools.webp" width="1920" height="1200" alt="Tools of an instance: crash search, server generator and more" loading="lazy" /></div>
+          <div class="say">
+            <div><h3>Tools for huge modpacks</h3><p>When something still goes wrong, Kubiq helps you figure out why.</p></div>
+            <ul><li>Crash search hunts down the guilty mod by itself</li><li>Turn an instance into a server, client-only mods get left out</li><li>Compare modpacks, see what depends on what, edit configs</li></ul>
           </div>
         </div>
       </div>
@@ -401,25 +370,25 @@
 
     <section id="features">
       <div class="wrap">
-        <h2>Plus the small stuff</h2>
+        <h2>Plus the small stuff.</h2>
         <p class="sub">Little things you'll notice every day.</p>
         <div class="grid">
-          <div class="card"><svg class="i"><use href="#i-alert"/></svg><h3>Crashes explained</h3><p>Game crashed? Kubiq tells you which mod probably did it and copies a clean report you can send to someone.</p></div>
-          <div class="card"><svg class="i"><use href="#i-shield"/></svg><h3>Malware scan</h3><p>Before every modded launch your mods get checked for known malware like fractureiser.</p></div>
-          <div class="card"><svg class="i"><use href="#i-bolt"/></svg><h3>Fast start</h3><p>On our test PC the launcher side takes about a second. Mod check results get cached.</p></div>
-          <div class="card"><svg class="i"><use href="#i-sliders"/></svg><h3>Your RAM, your call</h3><p>Set RAM down to the megabyte, for everything or per instance.</p></div>
-          <div class="card"><svg class="i"><use href="#i-chart"/></svg><h3>Play stats</h3><p>How long you played each instance, servers you joined, your day streak.</p></div>
-          <div class="card"><svg class="i"><use href="#i-share"/></svg><h3>Share with friends</h3><p>Send a pack as a link or code. Your friend gets the exact same mods in one click.</p></div>
-          <div class="card"><svg class="i"><use href="#i-grid"/></svg><h3>Tidy library</h3><p>Folders, your own cover pics, Ctrl+K to jump anywhere, drag .jar files right onto an instance.</p></div>
-          <div class="card"><svg class="i"><use href="#i-globe"/></svg><h3>English and German</h3><p>Switch it in the settings. Updates install themselves, you don't have to do anything.</p></div>
+          <div><h3>Crashes explained</h3><p>Game crashed? Kubiq tells you which mod probably did it and copies a clean report you can send to someone.</p></div>
+          <div><h3>Malware scan</h3><p>Before every modded launch your mods get checked for known malware like fractureiser.</p></div>
+          <div><h3>Fast start</h3><p>On our test PC the launcher side takes about a second. Mod check results get cached.</p></div>
+          <div><h3>Your RAM, your call</h3><p>Set RAM down to the megabyte, for everything or per instance.</p></div>
+          <div><h3>Play stats</h3><p>How long you played each instance, servers you joined, your day streak.</p></div>
+          <div><h3>Share with friends</h3><p>Send a pack as a link or code. Your friend gets the exact same mods in one click.</p></div>
+          <div><h3>Tidy library</h3><p>Folders, your own cover pics, Ctrl+K to jump anywhere, drag .jar files right onto an instance.</p></div>
+          <div><h3>English and German</h3><p>Switch it in the settings. Updates install themselves, you don't have to do anything.</p></div>
         </div>
       </div>
     </section>
 
     <section id="compare">
       <div class="wrap">
-        <div class="center">
-          <h2>How Kubiq compares</h2>
+        <div>
+          <h2>How it stacks up.</h2>
           <p class="sub">Honestly, these are all good launchers. Kubiq is just obsessed with your modpacks not breaking.</p>
         </div>
         <div class="tablewrap">
@@ -433,7 +402,7 @@
               <tr><th scope="row">Snapshot before every update</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td></tr>
               <tr><th scope="row">Builds a server from an instance</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td></tr>
               <tr><th scope="row">Mods from Modrinth</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="no">No</span></td></tr>
-              <tr><th scope="row">Mods from CurseForge</th><td class="us"><span class="part">Mods, no packs yet</span></td><td><span class="no">No</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td></tr>
+              <tr><th scope="row">Mods from CurseForge</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="no">No</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td></tr>
               <tr><th scope="row">Open source</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="no">No</span></td></tr>
               <tr><th scope="row">Free</th><td class="us"><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td><td><span class="yes"><svg class="i"><use href="#i-check"/></svg>Yes</span></td></tr>
             </tbody>
@@ -444,35 +413,33 @@
     </section>
 
     <section id="client">
-      <div class="wrap split">
+      <div class="wrap run">
         <div>
-          <h2>Kubiq Client</h2>
-          <p class="sub">A fast, fair client that sets itself up. Hit Play and it tunes itself to your PC.</p>
+          <h2>Way more FPS. Zero setup.</h2>
+          <p class="sub">Kubiq Client is a fast, fair client that sets itself up. Hit Play and it tunes itself to your PC.</p>
           <ul class="list">
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>FPS mods already in.</b> Sodium or VulkanMod, whatever fits your graphics card.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Clean HUD.</b> FPS, CPS, keystrokes, coords and armor. Drag them wherever, scroll to resize.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Zoom, toggle sprint, custom crosshairs.</b> All in one menu, just press Right Shift.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>Play with friends.</b> Open your world to your friends over the internet, right from the pause menu.</span></li>
-            <li><svg class="i"><use href="#i-check"/></svg><span><b>No cheating stuff.</b> No freelook, hitboxes, radar or anything else that's unfair.</span></li>
+            <li><b>FPS mods already in</b>Sodium or VulkanMod, whatever fits your graphics card.</li>
+            <li><b>Clean HUD</b>FPS, CPS, keystrokes, coords, armor. Drag them wherever.</li>
+            <li><b>Play with friends</b>Open your world to them right from the pause menu.</li>
+            <li><b>No cheating stuff</b>No freelook, hitboxes, radar or anything unfair.</li>
           </ul>
-          <p class="other">On Prism or the Modrinth App? <a class="go" href="/Kubiq-Client.mrpack" download>Grab the Kubiq Client as a modpack<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a> (.mrpack, Minecraft 1.21.11).</p>
+          <p class="other">On Prism or the Modrinth App? <a class="go" href="/Kubiq-Client.mrpack" download>Grab it as a modpack<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M5 12h13"/><path class="tip" d="M13 7l5 5-5 5"/></svg></a></p>
         </div>
-        <div class="shot"><img src="shots/client.webp" width="1200" height="760" alt="The Kubiq Client start page in the launcher" loading="lazy" /></div>
+        <div class="shot"><img src="shots/client.webp" width="1920" height="1200" alt="The Kubiq Client start page: a purple block landscape at night with a big Let's go button" loading="lazy" /></div>
       </div>
     </section>
 
     <section id="latest-news" hidden>
-      <div class="wrap center">
-        <h2>Latest news</h2>
+      <div class="wrap">
+        <div class="news-head"><h2>Latest news.</h2><a class="btn" href="/news">All news</a></div>
         <div class="news-row" id="news-row"></div>
-        <a class="btn" href="/news"><svg class="i"><use href="#i-globe"/></svg> All news</a>
       </div>
     </section>
 
     <section id="faq">
-      <div class="wrap">
-        <div class="faq">
-          <h2>FAQ</h2>
+      <div class="wrap faq">
+        <h2>Good questions.</h2>
+        <div>
           <details><summary>Does Kubiq cost anything?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nope, it's free. You just need to own Minecraft: Java Edition.</p></details>
           <details><summary>Does Kubiq see my password?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nope. You log in directly with Microsoft. Kubiq only keeps a login token, and that sits in the Windows Credential Manager (on Linux: the system keyring).</p></details>
           <details><summary>Windows yells at me when I install it. Is that bad?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nah. Kubiq doesn't have a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway" and you're good.</p></details>
@@ -487,15 +454,13 @@
       </div>
     </section>
 
-    <section>
+    <section class="cta">
+      <div class="world" aria-hidden="true"><img src="scene.svg" alt="" width="1600" height="900" loading="lazy" /></div>
       <div class="wrap">
-        <div class="cta">
-          <h2>Try it with your own modpack.</h2>
-          <p>Download Kubiq, log in with Microsoft and you're playing a checked modpack in a few minutes.</p>
-          <div class="buttons">
-            <a class="btn primary" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
-            <a class="btn" href="/download/linux">Linux</a>
-          </div>
+        <h2>Somebody left the light on for you.</h2>
+        <div class="buttons">
+          <a class="btn primary" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
+          <a class="btn" href="/download/linux">Linux</a>
         </div>
       </div>
     </section>
@@ -503,8 +468,12 @@
 
   <footer>
     <div class="wrap">
-      <span>© 2026 Kubiq · <a href="/news">News</a> · <a href="/friends">Friends</a> · <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a> · <a class="dc" href="https://discord.gg/PEAd7HHPyw" target="_blank" rel="noopener"><svg class="i fill" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a> · <a class="dc" href="https://bsky.app/profile/kubiq1.bsky.social" target="_blank" rel="noopener"><svg class="i fill" aria-hidden="true"><use href="#i-bluesky"/></svg>Bluesky</a></span>
-      <span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
+      <nav aria-label="More">
+        <a href="/news">News</a><a href="/friends">Friends</a><a href="#faq">FAQ</a><a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>
+        <a href="https://discord.gg/PEAd7HHPyw" target="_blank" rel="noopener"><svg class="i fill" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a>
+        <a href="https://bsky.app/profile/kubiq1.bsky.social" target="_blank" rel="noopener"><svg class="i fill" aria-hidden="true"><use href="#i-bluesky"/></svg>Bluesky</a>
+      </nav>
+      <span>© 2026 Kubiq. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
     </div>
   </footer>
 
@@ -521,10 +490,9 @@
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
       }
-      // Directional slide: the panel comes from the side of the tab you picked; rows stagger.
+      // Directional slide: the panel comes from the side of the tab you picked.
       const panel = document.getElementById(tab.getAttribute('aria-controls'));
       panel.style.setProperty('--dir', idx > current ? 1 : -1);
-      panel.querySelectorAll('h3, p, li').forEach((el, i) => el.style.setProperty('--i', i));
       panel.classList.remove('enter'); void panel.offsetWidth; panel.classList.add('enter');
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       current = idx;
@@ -540,18 +508,32 @@
       });
     });
 
+    // The tower: the button drops the missing block in, or knocks it out again.
+    const check = document.getElementById('check'), fix = document.getElementById('fix');
+    fix.addEventListener('click', () => {
+      const ok = check.classList.toggle('fixed');
+      document.getElementById('verdict').textContent = ok ? 'Good to go. Every mod has what it needs.' : '"Create needs Fabric API, but Fabric API is turned off."';
+      fix.textContent = ok ? 'Take it out again' : 'Switch on Fabric API';
+    });
+
+    // Pause button on the demo video (it follows the video, whoever paused it).
+    const demoVideo = document.getElementById('demo'), pause = document.getElementById('pause');
+    pause.addEventListener('click', () => (demoVideo.paused ? demoVideo.play() : demoVideo.pause()));
+    const syncPause = () => { pause.classList.toggle('off', demoVideo.paused); pause.setAttribute('aria-label', demoVideo.paused ? 'Play the video' : 'Pause the video'); };
+    for (const e of ['play', 'pause', 'loadeddata']) demoVideo.addEventListener(e, syncPause);
+
     // Skeleton, then reveal: mark each screenshot frame once its picture is there.
     for (const img of document.querySelectorAll('.shot img')) {
       const done = () => img.parentElement.classList.add('loaded');
       if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done); img.addEventListener('error', done); }
     }
 
-    // Demo video: counts as "loaded" once it can play. With reduced motion it stays paused and gets controls.
+    // Demo video: counts as "loaded" once it can play. With reduced motion it stays paused, the play button starts it.
     const demo = document.getElementById('demo');
     if (demo) {
       const ok = () => demo.parentElement.classList.add('loaded');
       if (demo.readyState >= 2) ok(); else { demo.addEventListener('loadeddata', ok); demo.addEventListener('error', ok); setTimeout(ok, 4000); }
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { demo.removeAttribute('autoplay'); demo.pause(); demo.controls = true; }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { demo.removeAttribute('autoplay'); demo.pause(); }
     }
 
     // Latest news: the 3 newest posts from our friends server. Built from text nodes only, never HTML.
@@ -564,7 +546,6 @@
         if (!posts.length) return;
         const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
         const row = document.getElementById('news-row');
-        row.style.setProperty('--n', posts.length); // fewer than 3 posts: keep the row centered
         for (const p of posts) {
           const a = mk('a'); a.href = '/news#post-' + p.id;
           let pic;
@@ -603,7 +584,7 @@
         const r = await fetch('/updates/latest.json', { cache: 'no-store' });
         const j = await r.json();
         const v = document.getElementById('dl-version');
-        v.textContent = 'Free · Version ';
+        v.textContent = 'Version ';
         const pop = document.createElement('span'); pop.className = 'pop';
         [...String(j.version)].forEach((c, i) => { const d = document.createElement('span'); d.textContent = c; d.style.setProperty('--i', i); pop.append(d); });
         v.append(pop);

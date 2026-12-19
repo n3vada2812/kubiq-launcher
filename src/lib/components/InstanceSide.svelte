@@ -72,7 +72,7 @@
   const check = $derived(instance.loader === "vanilla" ? null : instance.lastCheck);
   const checkTone = $derived(!check ? null : check.errors > 0 ? "bad" : check.warnings > 0 ? "warn" : "ok");
   const checkText = $derived(
-    !check ? "" : check.errors > 0 ? t("Mod-Check: {errors} Fehler", { errors: check.errors }) : check.warnings > 0 ? t("Mod-Check: {warnings} {v}", { warnings: check.warnings, v: check.warnings === 1 ? t("Warnung") : t("Warnungen") }) : "", // all good = say nothing (owner: no "all good" line)
+    !check ? "" : check.errors === 1 ? t("Mod-Check: 1 Fehler") : check.errors > 0 ? t("Mod-Check: {errors} Fehler", { errors: check.errors }) : check.warnings > 0 ? t("Mod-Check: {warnings} {v}", { warnings: check.warnings, v: check.warnings === 1 ? t("Warnung") : t("Warnungen") }) : "", // all good = say nothing (owner: no "all good" line)
   );
   const busy = $derived(run?.state === "preparing" || run?.state === "running");
   const percent = $derived(run && run.total > 0 ? Math.round((run.done / run.total) * 100) : null);
@@ -80,9 +80,10 @@
 </script>
 
 <aside class="side">
-  <div class="icon">
-    {#if coverUrl}<img src={coverUrl} alt="" />{:else}<InstanceCover name={instance.name} height="100%" variant="icon" gameVersion={instance.gameVersion} />{/if}
+  <div class="art">
+    {#if coverUrl}<img src={coverUrl} alt="" />{:else}<InstanceCover name={instance.name} height="100%" variant="panel" gameVersion={instance.gameVersion} />{/if}
   </div>
+  <div class="body">
   <h2 title={instance.name}>{instance.name}</h2>
   <p class="facts" title={instance.loaderVersion ? `${loaderLabel(instance.loader)} ${shortLoaderVersion(instance)}` : ""}>
     {loaderLabel(instance.loader)} {instance.gameVersion}{instance.loader !== "vanilla" ? `, ${instance.modCount} ${instance.modCount === 1 ? t("Mod") : t("Mods")}` : ""}
@@ -112,13 +113,17 @@
     {#if updates > 0}
       <button class="act upd" onclick={onOpen}><Icon name="download" size={16} /> {updates === 1 ? t("1 Mod-Update") : t("{n} Mod-Updates", { n: updates })}</button>
     {/if}
+    <hr />
     <button class="act" onclick={onShowLog}><Icon name="log" size={16} /> {t("Log anzeigen")}</button>
     <button class="act" onclick={onOpenFolder}><Icon name="folder" size={16} /> {t("Ordner öffnen")}</button>
+    <hr />
     <button class="act" onclick={onDuplicate}><Icon name="copy" size={16} /> {t("Duplizieren")}</button>
     <button class="act" onclick={onMoveToFolder}><Icon name="folder" size={16} /> {t("In Ordner …")}</button>
     <button class="act" onclick={changeCover}><Icon name="import" size={16} /> {t("Bild ändern …")}</button>
     {#if coverUrl}<button class="act" onclick={resetCover}><Icon name="undo" size={16} /> {t("Standardbild")}</button>{/if}
+    <hr />
     <button class="act danger" disabled={busy} onclick={onDelete}><Icon name="trash" size={16} /> {t("Löschen")}</button>
+  </div>
   </div>
 </aside>
 
@@ -126,33 +131,33 @@
   .side {
     position: sticky;
     top: var(--s4);
-    width: 250px;
+    width: 288px;
     flex: none;
     align-self: flex-start;
     display: flex;
     flex-direction: column;
-    padding: var(--s4);
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 84px);
+    scrollbar-width: none;
     overflow-y: auto;
     background: var(--bg-raised, var(--bg-card));
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg, 16px);
     box-shadow: var(--depth);
   }
-  .icon { width: 80px; height: 80px; align-self: center; border-radius: 14px; overflow: hidden; box-shadow: var(--depth); }
-  .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  h2 { margin: var(--s3) 0 0; text-align: center; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .facts { margin: 4px 0 0; text-align: center; font-size: 13px; color: var(--text-dim); }
-  .when { margin: 2px 0 0; text-align: center; font-size: 12.5px; color: var(--text-faint); }
-  .check { margin: var(--s2) 0 0; text-align: center; font-size: 12.5px; font-weight: 700; }
+  .art { height: 120px; flex: none; }
+  .body { display: flex; flex-direction: column; padding: var(--s4); }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .facts { margin: 4px 0 0; font-size: 13px; color: var(--text-dim); }
+  .when { margin: 2px 0 0; font-size: 13px; color: var(--text-faint); }
+  .check { margin: var(--s2) 0 0; font-size: 13px; font-weight: 700; }
   .check.ok { color: var(--ok); }
-  .check.warn { color: var(--warn); }
-  .check.bad { color: #ff8a80; }
+  .check.warn { color: var(--warn-text); }
+  .check.bad { color: var(--danger-text); }
 
-  .btn.big { margin-top: var(--s3); flex: none; height: 40px; justify-content: center; font-size: 15px; font-weight: 700; }
+  .btn.big { margin-top: var(--s4); flex: none; height: 46px; border-radius: 12px; justify-content: center; font-size: 16px; font-weight: 700; }
   .btn.stop { background: var(--bg-active); }
   .btn.stop:hover { background: oklch(0.45 0.15 25); color: #fff; }
-  .warnbtn { margin-top: var(--s2); justify-content: center; color: #ff8a80; }
+  .warnbtn { margin-top: var(--s2); justify-content: center; color: var(--danger-text); }
   .failed { margin: var(--s2) 0 0; font-size: 12.5px; color: var(--text-dim); padding: 8px 10px; border-radius: 10px; background: var(--bg-hover); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; }
   .progress { margin-top: var(--s4); display: flex; flex-direction: column; gap: 6px; }
   .stage { font-size: 12.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -161,10 +166,12 @@
   .fill.indeterminate { animation: slide 1.2s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
 
-  .actions { display: flex; flex-direction: column; gap: 1px; margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--border); }
+  .actions { display: flex; flex-direction: column; gap: 1px; margin: var(--s3) calc(var(--s2) * -1) calc(var(--s2) * -1); }
+  hr { width: calc(100% - var(--s4)); margin: 4px auto; border: 0; border-top: 1px solid var(--border); }
   .act { display: flex; align-items: center; gap: var(--s2); flex: none; height: 30px; padding: 0 var(--s2); border-radius: var(--radius-sm); color: var(--text-dim); font-size: 13.5px; text-align: left; }
   .act:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
   .act:disabled { opacity: 0.5; cursor: default; }
   .act.upd { color: var(--accent-soft); font-weight: 600; }
-  .act.danger { color: var(--danger); }
+  .act.danger { color: var(--danger-text); }
+  @media (max-width: 960px) { .side { width: 232px; } }
 </style>

@@ -90,5 +90,5 @@
   .code { font-family: ui-monospace, Consolas, monospace; font-size: 32px; font-weight: 700; letter-spacing: 0.12em; text-align: center; padding: var(--s4); margin: var(--s2) 0; background: var(--bg-field); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--accent-soft); user-select: all; }
   .wide { justify-content: center; }
   .buttons { display: flex; justify-content: flex-end; gap: var(--s2); }
-  .err { background: rgb(239 83 80 / 0.12); color: #ff8a80; padding: var(--s3) var(--s4); border-radius: var(--radius); }
+  .err { background: var(--danger-tint); color: var(--danger-text); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 </style>

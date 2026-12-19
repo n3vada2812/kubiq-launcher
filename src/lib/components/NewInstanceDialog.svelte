@@ -255,7 +255,7 @@
 
   .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
   .segmented button { padding: 7px var(--s4); border-radius: var(--radius-sm); background: var(--bg-field); border: 1px solid var(--border); font-size: 14px; }
-  .segmented button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  .segmented button.active { background: var(--selected); color: var(--selected-text); border-color: transparent; }
 
   .loading { color: var(--text-dim); padding: 9px 0; }
   .modes { margin-top: calc(-1 * var(--s2)); }

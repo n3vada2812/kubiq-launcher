@@ -76,7 +76,7 @@
   .bell:hover, .bell.on { background: var(--bg-hover); color: var(--text); }
   .badge { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
   .menu-backdrop { position: fixed; inset: 0; z-index: 40; cursor: default; background: none; border: none; }
-  .panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 41; width: 340px; max-height: 440px; overflow-y: auto; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--depth-pop); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 41; width: 340px; max-height: 440px; overflow-y: auto; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--depth-pop); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
   .head { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 8px; }
   .clear { font-size: 12px; color: var(--text-faint); }
   .clear:hover { color: var(--text); }
