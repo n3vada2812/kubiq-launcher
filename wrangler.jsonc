@@ -1,0 +1,12 @@
+// Website (Cloudflare Pages). Deploy from this folder, so functions/ goes up too:
+//   npx wrangler@4 pages deploy website --project-name kubiq-launcher --branch main
+// (The dashboard zip upload would leave out functions/ and stop the counter.)
+{
+  "name": "kubiq-launcher",
+  "pages_build_output_dir": "./website",
+  "compatibility_date": "2026-12-01",
+  // Same database as the social server: it holds the counter table `stats`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kubiq-social", "database_id": "ed8a2913-926e-48f5-9d38-3446f40e308c" }
+  ]
+}

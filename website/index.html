@@ -308,7 +308,7 @@
         <div class="buttons" id="dl-buttons">
           <!-- Stable name: release.ps1 copies every new installer here (the auto-updater uses updates/). -->
           <a class="btn primary" id="dl-win" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
-          <a class="btn" id="dl-linux" href="https://github.com/n3vada2812/kubiq-launcher/releases/latest"><svg class="i"><use href="#i-download"/></svg> Linux <small>AppImage</small></a>
+          <a class="btn" id="dl-linux" href="/download/linux"><svg class="i"><use href="#i-download"/></svg> Linux <small>AppImage</small></a>
         </div>
         <p class="meta"><span id="dl-version">Free</span> · Windows 10, 11 and Linux · Needs Minecraft: Java Edition · <a href="https://github.com/n3vada2812/kubiq-launcher">Open source</a></p>
 
@@ -478,7 +478,7 @@
           <details><summary>Windows yells at me when I install it. Is that bad?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Nah. Kubiq doesn't have a paid certificate yet, so Windows shows "Windows protected your PC". Click "More info", then "Run anyway" and you're good.</p></details>
           <details><summary>How do I run it on Linux?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Grab the AppImage, make it executable (right click, Properties, or <code>chmod +x</code>) and run it. There's also a .deb on the <a href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">GitHub release page</a> too.</p></details>
           <details><summary>Can I bring my modpacks over?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yep. Kubiq imports from the Modrinth App, Prism Launcher, MultiMC and CurseForge, and opens .mrpack files too. Your original files stay untouched.</p></details>
-          <details><summary>Does this website use cookies or tracking?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No. No cookies, no analytics, no ads, nothing loaded from other sites (even the font is hosted here). The site runs on Cloudflare Pages, which needs your IP address to send you the page, that's it.</p></details>
+          <details><summary>Does Kubiq use cookies or tracking?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No cookies, no ads, nothing loaded from other sites (even the font is hosted here). We do count two things: how often Kubiq gets downloaded and how many launchers are in use. That's just a number per day. When the launcher looks for updates it adds "first time today", "first time this month" or "first time ever", with no name, ID or IP saved, so we can't tell who it was. The site runs on Cloudflare Pages, which needs your IP address to send you the page, that's it.</p></details>
           <details><summary>How do I delete everything Kubiq stored?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Your instances and settings stay on your PC. If you use Friends, our server (Cloudflare) keeps your Minecraft name, UUID, your friends list and your messages, nothing else. In Kubiq go to Friends and hit "Delete friends account" to wipe all of that. Then sign out in the settings (this removes the login token), uninstall Kubiq, then delete the folder <code>%APPDATA%\app.kubiq.launcher</code> with your instances and settings.</p></details>
           <details><summary>How does signing in for Friends work?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>No extra password. Kubiq proves you own your Minecraft account with the signed key Mojang gives every account, the same one the game uses for chat. Your Microsoft login never leaves your PC. You can block and report players, and reports go to the Kubiq team.</p></details>
           <details><summary>Is the code open?<span class="pm" aria-hidden="true"><svg class="i p"><use href="#i-plus"/></svg><svg class="i m"><use href="#i-minus"/></svg></span></summary><p>Yep. Kubiq is open source (AGPL-3.0), it's all on <a href="https://github.com/n3vada2812/kubiq-launcher">GitHub</a>.</p></details>
@@ -494,7 +494,7 @@
           <p>Download Kubiq, log in with Microsoft and you're playing a checked modpack in a few minutes.</p>
           <div class="buttons">
             <a class="btn primary" href="/Kubiq-Setup.exe" download><svg class="i"><use href="#i-download"/></svg> Download for Windows</a>
-            <a class="btn dl-linux-link" href="https://github.com/n3vada2812/kubiq-launcher/releases/latest">Linux</a>
+            <a class="btn" href="/download/linux">Linux</a>
           </div>
         </div>
       </div>
@@ -588,8 +588,8 @@
     };
     tw.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges); edges();
 
-    // Downloads: the version and the Linux file come from the auto-updater's latest.json, so
-    // the page never needs editing for a release. Without it the links still work (fallbacks).
+    // Downloads: the version comes from the auto-updater's latest.json, so the page never needs
+    // editing for a release. /download/linux (functions/) finds the newest AppImage.
     (async () => {
       const linux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
       if (linux) {
@@ -607,10 +607,6 @@
         const pop = document.createElement('span'); pop.className = 'pop';
         [...String(j.version)].forEach((c, i) => { const d = document.createElement('span'); d.textContent = c; d.style.setProperty('--i', i); pop.append(d); });
         v.append(pop);
-        const url = j.platforms?.['linux-x86_64']?.url;
-        if (url && url.startsWith('https://github.com/n3vada2812/kubiq-launcher/')) {
-          for (const a of document.querySelectorAll('#dl-linux, .dl-linux-link' + (linux ? ', .dl-main' : ''))) a.href = url;
-        }
       } catch { /* offline or file missing: keep the fallback links */ }
     })();
   </script>

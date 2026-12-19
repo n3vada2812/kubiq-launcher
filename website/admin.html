@@ -35,6 +35,11 @@
     .drop { border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: var(--s3) var(--s4); color: var(--text-dim); font-size: 14px; }
     .drop.over { border-color: var(--accent-soft); background: var(--bg-hover); }
     .preview .cover { margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s4); border-radius: var(--radius) var(--radius) 0 0; }
+    .numbers { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: var(--s2) 0 var(--s5); }
+    .numbers th, .numbers td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); text-align: right; }
+    .numbers th { color: var(--text-dim); font-size: 13px; font-weight: 700; }
+    .numbers :is(th, td):first-child { text-align: left; padding-left: 0; }
+    .scroll { overflow-x: auto; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -52,7 +57,7 @@
   <script>
     const main = document.getElementById("main");
     let me = null;
-    const TABS = [["write", "Write"], ["posts", "Posts"], ["reports", "Reports"], ["players", "Players"]];
+    const TABS = [["write", "Write"], ["posts", "Posts"], ["reports", "Reports"], ["players", "Players"], ["numbers", "Numbers"]];
     let tab = "write";
     let editing = null; // post being edited, null = new post
 
@@ -66,7 +71,7 @@
       const box = el("div", {}, el("p", { class: "dim" }, "Loading …"));
       shell(box);
       try {
-        box.replaceChildren(await ({ write, posts, reports, players })[tab]());
+        box.replaceChildren(await ({ write, posts, reports, players, numbers })[tab]());
       } catch (e) {
         box.replaceChildren(el("p", { class: "err" }, e.message));
       }
@@ -214,6 +219,31 @@
       q.oninput = () => { clearTimeout(q.t); q.t = setTimeout(search, 250); };
       search();
       return el("div", {}, q, out);
+    }
+
+    // ---- Numbers (downloads + launchers, only visible here) ----
+    async function numbers() {
+      const s = await api("/admin/stats");
+      const table = (head, rows) => el("div", { class: "scroll" }, el("table", { class: "numbers" },
+        el("thead", {}, el("tr", {}, head.map((h) => el("th", { scope: "col" }, h)))),
+        el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c) => el("td", {}, String(c))))))));
+      const total = (name) => s.totals.find((t) => t.name === name)?.n ?? 0;
+      // [{ day, name, n }] → one row per day (or month) with the wanted columns.
+      const pivot = (list, key, cols) => [...new Set(list.map((r) => r[key]))].map((k) =>
+        [k, ...cols.map((c) => list.find((r) => r[key] === k && r.name === c)?.n ?? 0)]);
+      const cols = (active) => ["download_windows", "download_linux", active, "launcher_new", "check_old"];
+      const head = (first) => [first, "Windows downloads", "Linux downloads", "Active launchers", "New launchers", "Old version checks"];
+      return el("div", {},
+        table(["All time", ""], [
+          ["Downloads", total("download_windows") + total("download_linux")],
+          ["Launchers seen", total("launcher_new")],
+          ["Friends accounts", s.accounts],
+        ]),
+        el("h2", {}, "Last 30 days"),
+        s.days.length ? table(head("Day"), pivot(s.days, "day", cols("active_day"))) : el("p", { class: "dim" }, "Nothing counted yet."),
+        el("h2", {}, "Months"),
+        s.months.length ? table(head("Month"), pivot(s.months, "month", cols("active_month"))) : el("p", { class: "dim" }, "Nothing counted yet."),
+        el("p", { class: "help" }, "Active = launchers that were open that day or month. \"New\" also includes people who updated to 0.14.1 from an older version. Launchers before 0.14.1 can't be counted one by one, so for them you only see how often they asked for updates (every start and every 6 hours). Days are in UTC."));
     }
 
     (async () => {

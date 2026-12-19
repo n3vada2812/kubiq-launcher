@@ -629,6 +629,17 @@ async function adminUsers(url: URL, env: Env): Promise<Response> {
   return json({ users: results });
 }
 
+/** GET /admin/stats: the private counter (see migrate-stats.sql) plus friends accounts. */
+async function adminStats(env: Env): Promise<Response> {
+  const [totals, days, months, users] = await env.DB.batch([
+    env.DB.prepare("SELECT name, SUM(n) AS n FROM stats GROUP BY name"),
+    env.DB.prepare("SELECT day, name, n FROM stats WHERE day > date('now', '-30 days') ORDER BY day DESC"),
+    env.DB.prepare("SELECT substr(day, 1, 7) AS month, name, SUM(n) AS n FROM stats GROUP BY month, name ORDER BY month DESC LIMIT 72"),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM users"),
+  ]);
+  return json({ totals: totals.results, days: days.results, months: months.results, accounts: (users.results[0] as { n: number }).n });
+}
+
 // ---------- router ----------
 
 export default {
@@ -695,6 +706,7 @@ export default {
         if (p === "/admin/unban" && m === "POST") return await adminBan(req, env, false);
         if (p === "/admin/handled" && m === "POST") return await adminHandled(req, env);
         if (p === "/admin/users" && m === "GET") return await adminUsers(url, env);
+        if (p === "/admin/stats" && m === "GET") return await adminStats(env);
       }
       return fail(404, "not_found", "No such endpoint.");
     } catch (e) {

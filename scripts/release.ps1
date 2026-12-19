@@ -7,7 +7,8 @@
 #  2. builds the installer, signed with the updater key (src-tauri\.keys, never in git!)
 #  3. copies installer + signature into website\updates\ and writes latest.json there
 #  4. packs website\ as website-upload.zip (forward-slash paths, Cloudflare needs those)
-# Then upload website-upload.zip to the Cloudflare Pages project "kubiq-launcher".
+# Then, in the project folder: npx wrangler@4 pages deploy website --project-name kubiq-launcher --branch main
+# (not the zip: that leaves out functions/, which count downloads and launchers).
 # Every Kubiq that is running checks https://kubiq-launcher.pages.dev/updates/latest.json
 # and offers the update. Without the key file no update can ever be published: back it up!
 param(
@@ -72,4 +73,4 @@ try {
 } finally { $zip.Dispose() }
 
 Write-Host ""
-Write-Host "Kubiq $Version fertig. Jetzt website-upload.zip bei Cloudflare Pages (kubiq-launcher) hochladen."
+Write-Host "Kubiq $Version fertig. Jetzt: npx wrangler@4 pages deploy website --project-name kubiq-launcher --branch main"
