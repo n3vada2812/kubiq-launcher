@@ -6,6 +6,10 @@
                       "windows-x86_64":  {
                                              "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMDlaNXpmYVp5bjlhWmxOd3pGSW5FUHkrSXgxOGR4eFVDUTYvaTM2aVordFZTNVdoakkzWVlwajBTeXRhWjk5YkZlTXNQV3pmMnpDMXl3dWNCb3hNVHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjkzNjg4CWZpbGU6S3ViaXFfMC4xNS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjE1LjAKTnRQdjR5V1FKdEVFSkJIamZISmx0aThuS0pDRTB4UTZEc3NySmZaNEQyVkV4VlZ4SHlES0JOSXM4Z0JLdkhJV2JqYjMyWG9ueFlibzR2TkJjQmxUQkE9PQo=",
                                              "url":  "https://kubiq-launcher.pages.dev/updates/Kubiq_0.15.0_x64-setup.exe"
-                                         }
+                                         },
+                      "linux-x86_64":  {
+                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVVZ2ME1xMVVMMCtjRXB6WUU5a3R4SlNtQ0lGTmNqRnMzZjdrZFQyT2ZiekFDbmJ0NWtXeWZ1OUJyRDhheWc1RGZwYUJiUkFlcDhHQURYeFI4NVNQSlg1YStDb1BaTEFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njk0Mzk2CWZpbGU6S3ViaXFfMC4xNS4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xNS4wClh4WVB1ZE84U0luN0pxNGNYMUR5VFh6c1ZoQ0o0TllTdHJKRU9rZGYramhIeFdSbEN0K083TDRFbHQ3YUpFc1Q0cXJIMnhJM08zcjR6QVJ5U1dHbkJnPT0K",
+                                           "url":  "https://github.com/n3vada2812/kubiq-launcher/releases/download/v0.15.0/Kubiq_0.15.0_amd64.AppImage"
+                                       }
                   }
 }
